@@ -615,4 +615,92 @@ describe('App Integration', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('reads a HITL task from a link and writes a picked task back in place', async () => {
+    const task = (id: string, title: string) => ({
+      id,
+      kind: 'artifact-review',
+      title,
+      status: 'answered',
+      revision: 1,
+      subjectDigest: null,
+      binding: {},
+      prompt: { instruction: 'Review the change' },
+      assignment: {},
+      decisionSchema: {
+        allowed: ['approve', 'reject'],
+        reasonRequiredFor: ['reject'],
+        annotationsRequiredFor: [],
+        approvalVerdicts: ['approve'],
+      },
+      requestedBy: 'agent:planner',
+      createdAt: 100,
+      expiresAt: null,
+      approvals: [],
+      answer: null,
+      cancelReason: null,
+    });
+    const reviewFor = (id: string) => ({
+      reviewId: `review-${id}`,
+      changeSetId: null,
+      revision: 1,
+      taskId: id,
+      at: 100,
+      files: [
+        {
+          path: 'src/order.ts',
+          before: 'export const total = 1;\n',
+          after: 'export const total = 2;\n',
+          diff: '--- a/src/order.ts\n+++ b/src/order.ts\n@@ -1 +1 @@\n-export const total = 1;\n+export const total = 2;\n',
+        },
+      ],
+      annotations: [],
+      decisions: [],
+    });
+    const tasks: Record<string, ReturnType<typeof task>> = {
+      'task-1': task('task-1', 'First review'),
+      'task-2': task('task-2', 'Second review'),
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: unknown) => {
+        const path = String(url);
+        if (path === '/api/v1/hitl/tasks') {
+          return { ok: true, json: async () => ({ tasks: Object.values(tasks) }) };
+        }
+        const review = /^\/api\/v1\/hitl\/tasks\/([^/]+)\/review$/.exec(path);
+        if (review) {
+          return {
+            ok: true,
+            json: async () => ({ review: reviewFor(decodeURIComponent(review[1]!)) }),
+          };
+        }
+        const one = /^\/api\/v1\/hitl\/tasks\/([^/]+)$/.exec(path);
+        if (one) {
+          return { ok: true, json: async () => ({ task: tasks[decodeURIComponent(one[1]!)] }) };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/hitl-review?task=task-2');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const push = vi.spyOn(window.history, 'pushState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        expect(await screen.findByRole('heading', { name: 'Second review' })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /First review/ }));
+        expect(await screen.findByRole('heading', { name: 'First review' })).toBeInTheDocument();
+        expect(window.location.hash).toBe('#/hitl-review?task=task-1');
+        expect(replace).toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        replace.mockRestore();
+        push.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

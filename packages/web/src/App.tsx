@@ -136,6 +136,13 @@ const App: React.FC = () => {
     [applyParams],
   );
 
+  const setHitlTask = useCallback(
+    (taskId: string): void => {
+      applyParams('hitl-review', { task: taskId });
+    },
+    [applyParams],
+  );
+
   const runCommand = (item: CommandItem): void => {
     setPaletteOpen(false);
     if (item.kind === 'search') {
@@ -209,7 +216,12 @@ const App: React.FC = () => {
         )}
         {activeTab === 'tools' && <ToolWorkbench />}
         {activeTab === 'repo-groups' && <RepoGroupManager onNavigate={navigate} />}
-        {activeTab === 'hitl-review' && <HitlReviewPanel />}
+        {activeTab === 'hitl-review' && (
+          <HitlReviewPanel
+            initialTaskId={route.params['task'] ?? null}
+            onTaskSelect={setHitlTask}
+          />
+        )}
         {activeTab === 'telemetry' && (
           <TelemetryPanel
             initialName={route.params['name'] ?? ''}

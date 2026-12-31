@@ -38398,3 +38398,57 @@ failure counts, which no committed artifact yet carries) and W9 (host pilot, ≥
 reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call; every test is local and deterministic.
+
+### 448 R-380 (2026-12-31): the selected HITL task is a link — `#/hitl-review?task=<id>`, a panel that reports a pick, and a bare tab that stays bare
+
+**1. What was built.** _Routing (`packages/web/src/routing.ts`)._ `hitl-review` joins the declared key table:
+`TAB_PARAMS['hitl-review'] = ['task']`, so `parseRoute` drops a foreign key and a blank value on that tab, `buildParams`
+keeps a non-blank `task`, `formatRoute` writes `#/hitl-review?task=<id>`, and the round trip stays exact.
+
+_Panel (`packages/web/src/components/HitlReviewPanel.tsx`)._ `initialTaskId` is now `string | null`, so the shell can pass
+a bare tab's null; `onTaskSelect?: (taskId: string) => void` reports a pick. The task detail effect no longer reads the
+prop; a dedicated effect sets the selection to `initialTaskId ?? defaultTaskId`, where `defaultTaskId` is the first task
+in the loaded list. A click moves the local selection at once and reports the id, so a panel mounted without a shell
+stays usable. **A bare tab therefore selects the first task without writing a parameter**, while a link naming a task
+selects it — the address bar and the review body cannot disagree even when a new link arrives in the same mounted panel.
+
+_Shell (`packages/web/src/App.tsx`)._ `setHitlTask` calls `applyParams('hitl-review', { task })` — a `replaceState` write,
+not a history entry, matching every other filter change — and the panel is rendered with
+`initialTaskId={route.params['task'] ?? null}` and `onTaskSelect={setHitlTask}`.
+
+**2. Why the selected task earns a link.** It is the second queue item recorded after R-379 and the last view state that
+was still local: a reviewer who sends a colleague a task to look at could share the tab but not the task. The selection
+is a filter over the queue, like the severity chip over findings and the language over the dead-code record, so it takes
+the same contract: an initial prop, a change callback, a `replaceState` write and a declared key — no fourth nullable
+route field and no new mechanism.
+
+**3. Cases.** 2 new tests (web suite **24 files / 415 tests**, 100 % statements, branches, functions and lines):
+`hitl-review-panel` 29 from 28 (a pick reports `task-2`, a null link falls back to the first task in the list, a link
+naming `task-2` moves the selection back, and the pick callback fires once for the click only), `App` 30 from 29 (a
+fresh document at `#/hitl-review?task=task-2` opens the second task, clicking the first writes
+`#/hitl-review?task=task-1` with `replaceState` and no `pushState`); `routing` keeps 11 tests with the new key's
+parse/format/round-trip assertions folded into the existing cases. The HITL browser gate (`scripts/hitl-browser-gate.ts`)
+is now **29/29** checks in Chromium with two new ones — `task-selection-in-url` (a bare tab stays `#/hitl-review` while
+the first task is auto-selected, and picking the queued task at phone width writes
+`#/hitl-review?task=hitl-queued` with its row active) and `deep-link-task` (a fresh document at
+`/?deep=1#/hitl-review?task=hitl-queued` opens the queued task with its row active, its diff drawn and the title
+`HITL Review · Code Analyzer`) — zero console errors and zero external requests; the E2E
+`a-reviewer-reviews-and-annotates-in-a-real-browser` asserts both checks. The register gains row 206 (the HITL review
+surface: `hitl-review-panel` 29, `hitl-api` 9, `routing` 11, `App` 30; E2E
+`a-reviewer-reviews-and-annotates-in-a-real-browser`; `O`; `DONE`), rows 198 and 203 carry the R-380 sentence and the
+landing gate's current 50 checks / 13 screenshots, and the page is regenerated (**206 capabilities**, 375,880 bytes).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter and
+VS Code Extension CI (the HITL browser gate runs inside CI's `hitl:browser-gate` step).
+
+**5. Deviations and open items.** A bare `#/hitl-review` keeps its bare hash while the panel falls back to the first
+task instead of canonicalising the URL on load, so a deep link does not rewrite itself the moment it opens; an unknown
+task id in a link keeps the panel's stated task error rather than falling back to the first task; the view mode
+(unified/split), the active file and the draft annotations stay local and unlinked because they are transient working
+state rather than a view a reader would hand to someone else. W8 (¥25 diagnostic draw, conditional on W3 failure counts
+that no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family, 4–6 weeks) stay open;
+the four `PART` rows stay `PART` with §444.5; the docs repository's Documentation CI still reports `runner_id 0` / zero
+steps on GitHub while its local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call; every test, gate and screenshot is local and deterministic.

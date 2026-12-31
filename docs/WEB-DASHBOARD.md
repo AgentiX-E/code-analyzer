@@ -39,11 +39,12 @@ The address bar names the open view — the tab and the parameters that narrow i
 | `#/search?q=order`                                       | Search with the query typed and every type              |
 | `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file` | Telemetry with the filter row already filled            |
 | `#/pr-review?severity=high`                              | PR Review with the High chip pressed and its findings   |
+| `#/hitl-review?task=hitl-queued`                         | HITL Review with that review task selected              |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q`, `search: q, type`, `dead-code: lang`,
-`telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so a tab cannot read a key the hash never
-writes or write a key it never reads. `parseRoute` reads a hash, keeps only the tab's own keys and drops a blank value;
+`hitl-review: task`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so a tab cannot read
+a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the tab's own keys and drops a blank value;
 `buildParams` turns a shell change into the same shape in declared key order; `formatRoute` writes `#/<tab>` plus
 those keys, dropping anything blank, so `parseRoute(formatRoute(route))` is the route; and `routeTitle` names the
 browser tab (`Dead Code · Code Analyzer`). `App.tsx` reads its first view from the hash on mount, listens to
@@ -53,14 +54,15 @@ already current pushes no second entry, and the open tab carries `aria-current="
 may also carry a question (Ask) or a query (Search): typing text that matches no command leaves one row,
 `Search the codebase for “…”`, so the keyboard door never ends in a dead end.
 
-**Filter changes refine the open view in place.** `SearchView` (`onParamsChange`), `DeadCodePanel`
-(`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value) and
-`PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`) take their initial filter as a prop and
-report a change to the shell; the shell rebuilds the tab's own parameters with `buildParams` and writes the hash with
-`replaceState`, so the address bar stays shareable and a linked view reopens with the same filter, while a typed
-keystroke adds no history entry and Back still walks between tabs. Picking the filter the link already names rewrites
-nothing. The PR Review severity is the view's state, so it survives a project reload; a link's unknown severity opens
-unfiltered.
+**Filter changes and task picks refine the open view in place.** `SearchView` (`onParamsChange`), `DeadCodePanel`
+(`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
+`PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`) and `HitlReviewPanel` (`onTaskSelect`)
+take their initial state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
+`buildParams` and writes the hash with `replaceState`, so the address bar stays shareable and a linked view reopens
+with the same filter, while a typed keystroke adds no history entry and Back still walks between tabs. Picking the
+filter the link already names rewrites nothing. The PR Review severity and the selected HITL task are the view's
+state, so they survive a project reload; a link's unknown severity opens unfiltered, and a bare HITL tab selects the
+first task in the list while keeping its bare hash.
 
 ### 1. Graph Explorer
 

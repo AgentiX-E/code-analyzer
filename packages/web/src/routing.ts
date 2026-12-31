@@ -2,10 +2,11 @@
 //
 // **A view is a place, so the address bar carries it.** The shell reads its first tab — and the parameters that
 // narrow a view: the question written into the Ask composer, the query and type filter of Search, the language
-// filter of the Dead Code record, the name/attribute/value row of Telemetry, the severity chips of PR Review —
-// from `window.location.hash`, writes every navigation back as a history entry, and a reload or a shared link
-// opens the same view narrowed the same way. The route is a hash, so one static bundle is served from any path
-// without a server rewrite, and Back/Forward move between visited views the way they move between pages.
+// filter of the Dead Code record, the task selected on the HITL Review surface, the name/attribute/value row of
+// Telemetry, the severity chips of PR Review — from `window.location.hash`, writes every navigation back as a
+// history entry, and a reload or a shared link opens the same view narrowed the same way. The route is a hash, so
+// one static bundle is served from any path without a server rewrite, and Back/Forward move between visited views
+// the way they move between pages.
 //
 // **One table says which keys a tab owns.** `TAB_PARAMS` is read by both `parseRoute` and `formatRoute`, so a
 // tab cannot read a key the hash never writes or write a key it never reads; a foreign key in a shared link is
@@ -35,7 +36,7 @@ export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
   'dead-code': ['lang'],
   tools: [],
   'repo-groups': [],
-  'hitl-review': [],
+  'hitl-review': ['task'],
   telemetry: ['name', 'attr', 'value'],
 };
 
@@ -82,8 +83,9 @@ export function buildParams(
  * Read a hash into a route. Anything that is not one of the thirteen tabs — an empty hash, an unknown name, a path
  * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q` on Ask is the
  * question, `q` and `type` on Search are the query and the type filter, `lang` on Dead Code is the language,
- * `name`/`attr`/`value` on Telemetry are the filter row, `severity` on PR Review is the severity chip; a blank
- * value is no value and a key belonging to another tab is dropped. `#/ask?q=…` and `#ask?q=…` parse the same.
+ * `task` on HITL Review is the selected review task, `name`/`attr`/`value` on Telemetry are the filter row,
+ * `severity` on PR Review is the severity chip; a blank value is no value and a key belonging to another tab is
+ * dropped. `#/ask?q=…` and `#ask?q=…` parse the same.
  */
 export function parseRoute(hash: string): Route {
   const raw = hash.startsWith('#') ? hash.slice(1) : hash;

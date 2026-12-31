@@ -1,7 +1,9 @@
 // The user story: a reviewer reaches the HITL Review tab through an authenticating same-origin proxy
 // that injects the API key server-side, selects line 2 with the keyboard, types an inline annotation,
 // sends feedback and sees the answer bound to the principal the proxy authenticated; a second queued
-// task is readable at phone width with no horizontal overflow.
+// task is readable at phone width with no horizontal overflow. The selected task is the address bar's
+// view state: a bare tab stays bare, picking the queued task writes `#/hitl-review?task=hitl-queued`,
+// and a fresh document at that link opens the queued task directly.
 //
 // This drives the shipped browser gate against a real Chromium, the real server with RBAC principals
 // and the real auth proxy: the gate builds the web bundle, rejects unauthenticated/forged requests,
@@ -75,6 +77,8 @@ describe('HITL review panel in a real browser', () => {
         'keyboard-line-selection',
         'answer-bound-to-principal',
         'annotation-bound-to-principal',
+        'task-selection-in-url',
+        'deep-link-task',
       ]) {
         expect(record.checks[check]).toBe(true);
       }

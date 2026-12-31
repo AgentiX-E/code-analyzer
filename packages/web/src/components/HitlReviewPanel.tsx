@@ -163,13 +163,17 @@ function statusLabel(status: HitlTaskStatus): string {
 export interface HitlReviewPanelProps {
   apiBase?: string;
   reviewer?: string;
-  initialTaskId?: string;
+  /** The task a link names, or null for a bare tab (which falls back to the first task in the list). */
+  initialTaskId?: string | null;
+  /** Reports the task a reader picks so the shell can carry the selection in the address bar. */
+  onTaskSelect?: (taskId: string) => void;
 }
 
 const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
   apiBase = '/api/v1',
   reviewer = 'human:reviewer',
   initialTaskId,
+  onTaskSelect,
 }) => {
   const [tasks, setTasks] = useState<HitlTask[]>([]);
   const [tasksLoading, setTasksLoading] = useState(true);
@@ -201,7 +205,6 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
       .then((list) => {
         if (cancelled) return;
         setTasks(list);
-        setSelectedTaskId((current) => current ?? initialTaskId ?? list[0]?.id ?? null);
       })
       .catch((loadError: unknown) => {
         if (!cancelled) setListError(errorMessage(loadError));
@@ -212,7 +215,20 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [apiBase, initialTaskId]);
+  }, [apiBase]);
+
+  // **The selected task is view state.** A link that names a task selects it, and a bare tab falls back to the
+  // first task in the list, so the address bar and the review body cannot disagree. A pick reports the task to the
+  // shell (which rebuilds the hash) and moves the selection at once, so a panel mounted without a shell stays live.
+  const defaultTaskId = tasks[0]?.id ?? null;
+  useEffect(() => {
+    setSelectedTaskId(initialTaskId ?? defaultTaskId);
+  }, [initialTaskId, defaultTaskId]);
+
+  const selectTask = (taskId: string): void => {
+    setSelectedTaskId(taskId);
+    onTaskSelect?.(taskId);
+  };
 
   useEffect(() => {
     if (!selectedTaskId) {
@@ -520,7 +536,7 @@ const HitlReviewPanel: React.FC<HitlReviewPanelProps> = ({
             <li key={item.id}>
               <button
                 className={`hitl-task-item ${item.id === selectedTaskId ? 'active' : ''}`}
-                onClick={() => setSelectedTaskId(item.id)}
+                onClick={() => selectTask(item.id)}
               >
                 <span className="hitl-task-title">{item.title}</span>
                 <span className={`hitl-status hitl-status-${item.status}`}>

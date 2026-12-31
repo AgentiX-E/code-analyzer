@@ -212,6 +212,14 @@ task prompt and decision schema. Diff lines are native buttons with `aria-presse
 and every panel control has a `:focus-visible` outline, so line selection and review work from the
 keyboard as well as the pointer.
 
+**The selected task is view state in the address bar** (R-380, §448). A bare `#/hitl-review` selects
+the first task in the list and writes no parameter; picking a task reports it to the shell
+(`onTaskSelect`), which writes `#/hitl-review?task=<id>` with `replaceState` so typing never grows Back
+while a shared link reopens the same task; and a fresh document at a link naming a task (for example
+`#/hitl-review?task=hitl-queued`) opens that task, marks its row active and titles the browser tab
+`HITL Review · Code Analyzer`. A link naming an unknown task keeps its honest task error, and a bare
+tab falling back to the first task keeps the bare hash rather than rewriting it on load.
+
 ## Tests
 
 - `packages/server/src/__tests__/hitl-hub.test.ts` — hub contract, validation order, replay, quorum, cancel.
@@ -236,7 +244,8 @@ keyboard as well as the pointer.
   per-principal keys: audit, CI annotation, impersonation refusal, assigned reviewer, quorum, cancel.
 - `tests/e2e/a-reviewer-reviews-and-annotates-in-a-real-browser.test.ts` +
   `scripts/hitl-browser-gate.ts` — real Chromium review flow behind the authenticated proxy
-  (desktop + phone, keyboard line selection, principal-bound answer/annotation, 27 checks).
+  (desktop + phone, keyboard line selection, principal-bound answer/annotation, the selected task in
+  the address bar and a deep link to it, 29 checks).
 - `packages/mcp/src/__tests__/hitl-bridge.test.ts` — MCP bridge and `review_task_*` tools against a
   real HTTP fixture: key forwarding, custom prefix, protocol errors, non-object responses,
   unconfigured context and network failure.

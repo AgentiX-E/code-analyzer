@@ -228,17 +228,23 @@ function installApi(options: ApiOptions = {}) {
 }
 
 async function renderLoaded(
-  options: ApiOptions & { initialTaskId?: string; reviewer?: string } = {},
+  options: ApiOptions & {
+    initialTaskId?: string | null;
+    reviewer?: string;
+    onTaskSelect?: (taskId: string) => void;
+  } = {},
 ) {
   installApi(options);
-  render(
+  const view = render(
     <HitlReviewPanel
       apiBase="/api/v1"
       initialTaskId={options.initialTaskId}
       reviewer={options.reviewer ?? 'human:reviewer'}
+      onTaskSelect={options.onTaskSelect}
     />,
   );
   await screen.findByTestId('unified-diff');
+  return view;
 }
 
 async function waitForEventSource(): Promise<FakeEventSource> {
@@ -456,6 +462,34 @@ describe('HitlReviewPanel loading', () => {
       '/api/v1/hitl/tasks/task-2/review',
     );
     expect(screen.getByText('rev 2')).toBeInTheDocument();
+  });
+
+  it('reports a pick and follows a task named by a link, falling back to the first task', async () => {
+    const first = makeTask();
+    const second = makeTask({ id: 'task-2', title: 'Second task', revision: 2 });
+    const onTaskSelect = vi.fn();
+    const options: ApiOptions = {
+      tasks: [first, second],
+      tasksById: { 'task-1': first, 'task-2': second },
+      reviewsById: {
+        'task-1': makeReview(),
+        'task-2': makeReview({ taskId: 'task-2', reviewId: 'review-2' }),
+      },
+    };
+    const view = await renderLoaded({ ...options, onTaskSelect });
+    fireEvent.click(screen.getByRole('button', { name: /Second task/ }));
+    expect(await screen.findByRole('heading', { name: 'Second task' })).toBeInTheDocument();
+    expect(onTaskSelect).toHaveBeenCalledWith('task-2');
+    // A bare tab falls back to the first task in the list, and a link naming a task moves the selection to it.
+    view.rerender(
+      <HitlReviewPanel apiBase="/api/v1" initialTaskId={null} onTaskSelect={onTaskSelect} />,
+    );
+    expect(await screen.findByRole('heading', { name: 'Review revision 1' })).toBeInTheDocument();
+    view.rerender(
+      <HitlReviewPanel apiBase="/api/v1" initialTaskId="task-2" onTaskSelect={onTaskSelect} />,
+    );
+    expect(await screen.findByRole('heading', { name: 'Second task' })).toBeInTheDocument();
+    expect(onTaskSelect).toHaveBeenCalledTimes(1);
   });
 });
 

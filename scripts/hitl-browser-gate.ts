@@ -399,6 +399,13 @@ export async function runHitlBrowserGate(
     );
     checks['task-list-loaded'] = initial.tasks === 2;
     checks['task-selected'] = initial.title === 'Review refund calculation';
+    // **A bare tab selects the first task without writing a parameter**, so `#/hitl-review` stays bare until
+    // a reader picks a task (which writes `?task=<id>` through the shell).
+    const bareTabInUrl = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/hitl-review'",
+    );
     checks['files-rendered'] = initial.files === 2;
     checks['diff-rows-rendered'] = initial.rows > 0 && initial.zeroSized === 0;
     checks['external-annotation-visible'] = initial.annotations === 1;
@@ -570,6 +577,11 @@ export async function runHitlBrowserGate(
       'second task at phone width',
     );
     await sleep(200);
+    const queuedTaskInUrl = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/hitl-review?task=hitl-queued' && document.querySelector('.hitl-task-item.active')?.textContent?.includes('Review release notes') === true",
+    );
     const phone = await evaluate<{ scrollWidth: number; innerWidth: number; rows: number }>(
       chrome.cdp,
       sessionId,
@@ -587,6 +599,27 @@ export async function runHitlBrowserGate(
       await captureScreenshot(chrome.cdp, sessionId, file);
       screenshots.push(file);
     }
+
+    // **A link that names a task opens it directly**: a fresh document at `#/hitl-review?task=hitl-queued` selects
+    // the queued task, marks its row active and keeps the address bar and the browser title.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=1#/hitl-review?task=hitl-queued` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.hitl-review-panel') && document.querySelector('.hitl-task-header h2')?.textContent === 'Review release notes' && document.querySelector('.hitl-task-item.active')?.textContent?.includes('Review release notes') === true && Boolean(document.querySelector('[data-testid=\"unified-diff\"]'))",
+      'deep link opened the queued task',
+    );
+    const deepLinkTask = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/hitl-review?task=hitl-queued' && document.title === 'HITL Review · Code Analyzer'",
+    );
+    checks['task-selection-in-url'] = bareTabInUrl && queuedTaskInUrl;
+    checks['deep-link-task'] = deepLinkTask;
 
     const externalUrls = [
       ...new Set(
@@ -615,6 +648,9 @@ export async function runHitlBrowserGate(
         initial,
         afterSubmit,
         phone,
+        bareTabInUrl,
+        queuedTaskInUrl,
+        deepLinkTask,
         answerBy: answeredTaskBody.task?.answer?.by ?? null,
         consoleErrorTexts,
         externalUrls,

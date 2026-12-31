@@ -56,6 +56,10 @@ describe('parseRoute', () => {
       tab: 'pr-review',
       params: { severity: 'high' },
     });
+    expect(parseRoute('#/hitl-review?task=task-2&q=order&lang=java&severity=high')).toEqual({
+      tab: 'hitl-review',
+      params: { task: 'task-2' },
+    });
     expect(parseRoute('#/graph?q=order&lang=java&severity=high')).toEqual(at('graph'));
   });
 
@@ -79,6 +83,8 @@ describe('parseRoute', () => {
     });
     expect(parseRoute('#/pr-review?severity=')).toEqual(at('pr-review'));
     expect(parseRoute('#/pr-review?severity=%20%20')).toEqual(at('pr-review'));
+    expect(parseRoute('#/hitl-review?task=')).toEqual(at('hitl-review'));
+    expect(parseRoute('#/hitl-review?task=%20')).toEqual(at('hitl-review'));
   });
 
   it('decodes the question, query, filters and language a shared link carries', () => {
@@ -103,6 +109,10 @@ describe('parseRoute', () => {
       tab: 'pr-review',
       params: { severity: 'critical' },
     });
+    expect(parseRoute('#/hitl-review?task=review%2Fqueued')).toEqual({
+      tab: 'hitl-review',
+      params: { task: 'review/queued' },
+    });
   });
 });
 
@@ -118,6 +128,9 @@ describe('buildParams', () => {
       value: '7',
     });
     expect(buildParams('pr-review', { severity: 'high', q: 'x' })).toEqual({ severity: 'high' });
+    expect(buildParams('hitl-review', { task: 'hitl-queued', q: 'x' })).toEqual({
+      task: 'hitl-queued',
+    });
     expect(buildParams('graph', { q: 'order', lang: 'java' })).toEqual({});
   });
 
@@ -158,6 +171,11 @@ describe('formatRoute', () => {
     expect(formatRoute({ tab: 'pr-review', params: { severity: 'high' } })).toBe(
       '#/pr-review?severity=high',
     );
+    expect(formatRoute({ tab: 'hitl-review', params: { q: 'dropped' } })).toBe('#/hitl-review');
+    expect(formatRoute({ tab: 'hitl-review', params: { task: '   ' } })).toBe('#/hitl-review');
+    expect(formatRoute({ tab: 'hitl-review', params: { task: 'hitl-queued' } })).toBe(
+      '#/hitl-review?task=hitl-queued',
+    );
   });
 
   it('encodes every value so the URLSearchParams round trip survives', () => {
@@ -188,6 +206,7 @@ describe('formatRoute', () => {
         params: { name: 'mcp.tool', attr: 'deployment.environment', value: 'a+b' },
       },
       { tab: 'pr-review', params: { severity: 'critical' } },
+      { tab: 'hitl-review', params: { task: 'review/queued?x=1' } },
     ];
     for (const route of routes) {
       expect(parseRoute(formatRoute(route))).toEqual(route);
