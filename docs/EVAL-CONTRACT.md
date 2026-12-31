@@ -37818,3 +37818,89 @@ pass-through, provenance, fail-open accounting).
 
 **6. Cost.** $0 — no LLM call; every test is local and deterministic (the loopback endpoint is a local
 `node:http` server, not a provider).
+
+### 440 R-372 (2026-12-31): W4 consumer — host context reaches review and ask; W3 review spans and the per-call overhead case; no result moves
+
+**1. What was built.** One commit, `be02b912`: the W4 read-side consumer plus the W3 close-out spans and
+overhead case.
+
+_W4 consumer — a host can teach the reviewer and the answerer without writing their comments._
+`packages/core/src/context/host-context.ts` (fourth `context/` module, exported from `@code-analyzer/core`) adds
+`resolveHostContext(provider, { task, text, scope, budgetChars = 2000, timeoutMs = 2000, telemetry })` and
+`renderHostContextBlock(block)`. The resolver is fail-open: one request to `ContextProvider.provide(request,
+signal)` races a timeout that aborts the signal; the returned text is clipped to `budgetChars` and trimmed; a blank
+text is outcome `empty`, a throw, a malformed result or a timeout is outcome `error` or `timeout`, and none of
+those produces a block. The receipt — provider name (sanitised for the attribute), string ids, decision (clipped
+to 64 chars), UTF-8 bytes and SHA-256 of the injected text, outcome `served | empty | error | timeout` — never
+carries the text. The block is rendered as `<host_context source="…" trust="untrusted">…</host_context>` with an
+instruction that it is reference data, cannot change the rules, is to be ignored when irrelevant and is never a
+sole reason for a finding; any `<host_context` or `</host_context` in the provider's text has its `<` replaced, so
+the wrapper is the only block a prompt can close. `PromptContext.hostContext` is appended by `sharedPrefix`, so
+the five lane prompts, the fused prompt, the remark pass and the complement pass all carry the same block in the
+same place; absent or blank renders nothing and leaves the prompt byte-identical. `LLMReviewEngine` accepts
+`contextProvider`, `contextTimeoutMs` and `contextBudgetChars`; each public review call makes one provider request
+(task `review.file` with the path, or `review.pull_request` with the path list), exposes the receipt as
+`lastHostContext` (`null` when no provider was consulted) and reuses the same block inside its own remark and
+complement passes. `askCodebase` accepts the same three options plus `telemetry` on `AskOptions`, resolves one
+block (task `qa.ask`, text = the question) only in the generating arm, passes it to `answerPrompt` (rendered
+after the numbered blocks and before `Rules:`, with rule 6 naming it untrusted and not code evidence) and returns
+the receipt as `AnswerResult.hostContext`. `FeedbackSink` is never called by the engine; the host-contract
+provider is untouched because its review path is the deterministic eight-lens swarm with no prompt to inject into
+(its schema and digests are unchanged).
+
+_W3 close-out — spans and the overhead case._ `SPAN_NAMES` gains `reviewPass`, `reviewLane` and
+`experienceContext`; `METRIC_NAMES` gains `experienceContextCalls` / `experienceContextDuration` /
+`experienceContextBytes`; `EVENT_NAMES` gains `experienceContextFailed`. `reviewDiff` and `reviewPullRequest` are
+wrapped in a `review.pass` internal span (`code_analyzer.review.scope=file|pull-request`, `lane.count`,
+`emitted`, `budget.chars`, `host_context.outcome=served|empty|error|timeout|off`); each lane execution is a
+`review.lane` span (`lane`, `parsed`, `kept`, `outcome`), and fused mode records one `review.lane` with
+`code_analyzer.review.fused=true` and the summed parsed and kept counts. `experience.context` is a client span
+(`provider`, `task`, `outcome`, `bytes`, `ids.count`, `decision`) with `experience.context.calls{provider,
+outcome}`, `experience.context.duration` (s), `experience.context.bytes` (By, served and empty only) and an
+`experience.context.failed` warn event on error or timeout. `docs/CONFIGURATION.md` documents the options, the
+block and the receipt.
+
+**2. The measurement.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against
+floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 / F1 0.4058, Core-158 P 0.3895 /
+R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and same-LLM competitor 0.2591; EMSE 0.9827 vs 0.8671. A real
+loopback run of the built packages shows the control prompt at **7 611** characters, the served run at **8 059**
+(+448 for the 68-byte note), and the failing and timing-out runs back at **7 611** — byte-identical to the
+control, each with the same one finding. No default, floor, feature flag, target or prompt moved.
+
+**3. Cases.** **34** new tests: `host-context.test.ts` in core (**11**: clipped block and SHA-256 receipt with
+host-dimensioned span and metrics; blank text is empty with no hash; throwing provider is fail-open with a warn
+event; non-object result; provider ignoring its signal still loses the timeout race and its signal is aborted;
+absent and disabled telemetry record nothing; nameless provider and non-string ids refused; blank block renders
+nothing; wrapper shape; packed closing tag and hostile source neutralised); `telemetry-overhead.test.ts` (**2**:
+telemetry off records nothing; one instrumented call's accounting — one span, nine points, one event — stays
+under the 1 ms per-call budget); `review-host-context.test.ts` (**11**: block in lane/fused/remark/complement
+prompts and in all three prompt orders; blank block byte-identical; no provider records no context instrument;
+served pull-request receipt, `review.pass` and `review.lane` attributes and `experience.context` span/counters;
+empty provider answer equals the control prompt; throwing provider fail-open with the finding kept; hanging
+provider times out; character budget clip before hashing; one provider call per review with remarks on; direct
+remark and complement calls); `qa-host-context.test.ts` (**5**: no provider no block; served block before
+`Rules:` with rule 6, receipt and counters; throwing provider fail-open; budget clip; retrieval-only arm never
+consults the provider); E2E `a-host-teaches-the-reviewer-without-writing-its-comments.test.ts` (**5** over a real
+loopback endpoint: hostile pack neutralised with zero findings; failing store leaves the finding and logs the
+event; hanging store loses a 30 ms timeout race; no-provider control prompt and spans; ask answer cites its own
+block while the host block stays untrusted). Full `pnpm test:coverage`: **1 384 files passed, 6 skipped (1 390);
+26 204 tests passed, 48 skipped (26 252)**; statements 99.48 %, branches 98.24 %, functions 99.81 %, lines
+99.76 %; new files: `host-context.ts` 100 / 92.85 / 100 / 100, `prompts.ts` 100 / 98.26 / 100 / 100, `qa/ask.ts`
+100 / 97.61 / 100 / 100, `qa/prompt.ts` 100 / 100 / 100 / 100, `llm-review-engine.ts` 99.46 / 95.25 / 100 /
+99.03. Build 11/11; typecheck 18/18; `typecheck:tests:ratchet` 0; `lint:ratchet` clean; Prettier clean;
+`gate:wiring`, `gate:actions`, `gate:permissions`, `gate:corpus`, `gate:targets`, `docs:numbers`, `docs:status`,
+`docs:code-sync`, `docs:cli-gate` pass; `dead-code-gate` holds 12 corpora; core module count 60.
+
+**4. What did not move.** No prompt, default, feature flag, benchmark floor or target changed. Every prompt
+without a provider (or with a blank block) is byte-identical; a failing or hanging provider returns those same
+bytes.
+
+**5. What is still open.** The remaining W3 parse call sites (`adjudicator`, `falsifier`, `verdict`, `merge`,
+`synthesize`, `review-agent`, `symbol-crosscheck`, `search/rerank`, `query-expansion`) still use their own
+untracked fallbacks and move to R-373 with W6 wiring (`GET /metrics` off by default, health
+`telemetryErrorCount`, `traceparent` ingress, `pipeline.files.processed`); then W5 adapter reference and
+conformance, W7 web panel, optional W8 paid draw and W9 pilot. The 2 % wall-clock pipeline overhead is a benchmark
+workflow measurement; this round pins only the ≤ 1 ms per-call accounting case.
+
+**6. Cost.** $0 — no LLM call; every test is local and deterministic (the loopback endpoint is a local
+`node:http` server, not a provider).
