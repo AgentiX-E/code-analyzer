@@ -37730,3 +37730,91 @@ instrumentation (provider spans/metrics and per-parser validation failures) is t
 `code_analyzer.llm.validation.*` instruments exist and are tested but no parser calls them yet.
 
 **6. Cost.** $0 — no LLM call; every test is local and deterministic.
+
+### 439 R-371 (2026-12-31): W3 instrumentation and W4 ports — every model call and every rejected answer is observable; no result moves
+
+**1. What was built.** Two work packages of the R-369 design plus a test pin for the dependency override
+committed as `72f22514` (remote `30d691d2`), each its own commit: the override pin `50e1e2fa`, W3
+(instrumentation) `7f1aae69` and W4 (host context/feedback ports) `7c36a1c6`.
+
+_W3 — provider and review instrumentation (`packages/intelligence/src/review/llm/`, no prompt, model or
+default changed)._ `sendRequest` opens one client span — `llm.complete`, or `llm.complete_with_tools` when
+the call offers tools — carrying `gen_ai.operation.name` (`chat`), `gen_ai.system`, `gen_ai.request.model`,
+`code_analyzer.llm.tag`, `code_analyzer.llm.tool.count` when tools are present, and after the response
+`gen_ai.response.model`, `gen_ai.response.finish_reasons`, `code_analyzer.llm.attempt`,
+`gen_ai.usage.input_tokens` / `output_tokens` / `cache_read_input_tokens` (only when the response reports
+usage), and either `code_analyzer.llm.cost.usd` or `code_analyzer.llm.unpriced`. `gen_ai.input.messages` and
+`gen_ai.output.messages` are written only while the telemetry content capture is on. Every attempt produces
+`llm.attempts{provider, outcome}`; the call produces `llm.calls{provider, tag, outcome}`,
+`llm.duration{provider, tag, outcome}`, `llm.tokens{provider, tag, kind=input|output|cache_hit|cache_miss}`,
+`llm.cost{provider, tag, model}` and `llm.unpriced_calls{provider, tag, model}`; a retry records
+`llm.retries{provider, reason=rate_limit|transient}` plus an `llm.retry` span event and a `warn` event; a
+budget refusal records `llm.budget_exhausted` without sending; failures end the span with `error.type` in
+`auth|timeout|rate_limit|budget|http|transport`, `recordException` and status `error`, and add `llm.calls`
+with `outcome=error`. `parseLLMResponseDetailed` and `parseFusedResponseDetailed` return
+`{ value, failure? }` with `failure.reason` in `invalid-json | truncated | not-object | missing-findings`
+(`truncated` when `finishReason === 'length'`); the old parsers delegate to them and keep their shape.
+`LLMReviewEngine` takes `telemetry` and rejects into `llm.validation.failures{feature, stage, validator,
+reason, outcome=rejected}` — `review.lane`, `review.remarks`, `review.complements` at `stage=parse` /
+`validator=json` for an unreadable answer, and `review.lane` at `stage=field` / `validator=finding-fields` for
+`missing-path | unknown-path | invalid-line | beyond-diff | bad-severity | bad-category`; `review.findings`
+is counted at each of `parsed | kept | emitted` under `{stage, lane, category}`; `review.dropped{reason}` counts
+`missingPath | unknownPath | invalidLine | beyondDiffLength | capped`. Public return values, ordering, and
+every gate are unchanged.
+
+_W4 — host context and feedback ports (`packages/core/src/context/`, 3 modules, exported from
+`@code-analyzer/core`)._ `ContextRequest` (`task`, bounded `text`, `scope` keys, `budgetChars`, optional
+`traceId`) and `ContextResult` (`text`, `ids`, `decision?`, `provider`) are what `ContextProvider.provide(
+request, signal?)` answers with; `FeedbackKind` is a closed six-value vocabulary (`outcome`, `rating`,
+`edit`, `preference`, `clarification`, `abstain`) and `FeedbackSink.record(event)` takes a `FeedbackEvent`
+(`idempotencyKey`, `taskId`, `task`, `scope`, `kind`, and optional `attempt`, `reasonCode`, `knowledgeIds`,
+`payload`, `trustCeiling`, `actor`), so a sink deduplicates on `idempotencyKey`; `ExperiencePort` pairs an
+optional `context` and `feedback` side. `EMPTY_CONTEXT`, `NOOP_CONTEXT_PROVIDER` (resolves the frozen empty
+result even when the signal is already aborted), `NOOP_FEEDBACK_SINK` (records and resolves) and
+`NOOP_EXPERIENCE` are the defaults. Ports only: no call site invokes them yet, and the engine never invents
+feedback from its own output.
+
+**2. The measurement.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against
+floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 / F1 0.4058, Core-158
+P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and same-LLM competitor 0.2591; EMSE 0.9827
+vs 0.8671. No default, floor, feature flag, target or prompt moved.
+
+**3. Cases.** `provider-telemetry.test.ts` **13** (span and counters for a valid call; tool-call span name
+and tool count; content capture on/off; unpriced model; response without usage; rate-limit retry then
+success; transient retry; rate-limit exhaustion; auth/http/transport classes; timeout class; budget refusal
+with no request sent; disabled recorder records nothing; `llm.cost` agrees with the `CostLedger` totals);
+`prompts-parse-outcome.test.ts` **9** (both shapes, fences, non-object JSON, missing array, non-object
+entries, all four failure reasons); `review-telemetry.test.ts` **10** (invalid-json once with the public
+result unchanged; truncated; empty answer distinguished from unreadable; fused failure; missing-path /
+unknown-path / bad-severity with the valid finding kept; beyond-diff / bad-category; three count stages;
+capped via `reviewPullRequest`; remarks and complements); `context-ports.test.ts` **6** (frozen empty
+answer, determinism, aborted signal resolves, sink accepts any event, `NOOP_EXPERIENCE` pairing, host
+provider receives request and signal and its result passes through);
+`a-review-says-what-its-model-failed-to-answer.test.ts` **3** E2E (real `DeepSeekProvider` +
+`LLMReviewEngine` + `RecordingTelemetry` with host dimensions over loopback HTTP: valid answer joins the
+provider span and engine counters on one host-dimensioned trace; prose answer records one validation
+failure while still counting the call and leaving findings empty; legitimate empty answer records no
+failure). 41 new tests; `telemetry-semconv.test.ts` pins the new names in `SPAN_NAMES` / `METRIC_NAMES` /
+`EVENT_NAMES`; `docs/CONFIGURATION.md` gains the recorded-instruments list and the validation reason
+vocabulary.
+
+**4. Gates.** `pnpm test:coverage` **1,379 files passed / 6 skipped (1,385)**, **26,170 tests passed / 48
+skipped (26,218)**, lines 54,372/54,495 99.8 % · branches 39,127/39,821 98.3 % · functions 8,917/8,934
+99.8 % · statements 61,265/61,578 99.5 %; `coverage:per-file` green; `pnpm build` 11/11; `pnpm typecheck`
+18/18; `typecheck:tests:ratchet` 0 errors; `lint:ratchet` 357 files / 5,203 findings / 26 improved / no new;
+Prettier clean; `gate:telemetry-deps` 12 manifests, 1,497 source files; `gate:wiring`, `gate:actions`,
+`gate:permissions`, `gate:corpus`, `gate:targets`, `docs:numbers`, `docs:status`, `docs:code-sync`,
+`docs:cli-gate`, `dead-code-gate` (12 corpora held) green. Module counts move to core 59 (the three
+`context/` modules), with `context/index.ts` excluded from coverage as a barrel. `pnpm audit` reports no
+advisory at any severity after the `js-yaml >=4.3.3` and `semver 6.x >=6.3.2` overrides, and
+`override-sources.test.ts` pins the nine override entries on both sides.
+
+**5. What did not move.** No model call, no benchmark re-read and no product default change: the shipped
+reviewer, its prompts, the emission profiles and every floor/target stay at the R-368 state. The remaining
+W3 call sites (`adjudicator`, `falsifier`, merge/synthesis, the review agent, `symbol-crosscheck`, rerank,
+query expansion, `qa.ask`), `review.pass`/`review.lane` spans and the ≤2 % overhead benchmark are the next
+round, as is the W4 consumer side (untrusted `<host_context>` blocks in review/ask, host-contract
+pass-through, provenance, fail-open accounting).
+
+**6. Cost.** $0 — no LLM call; every test is local and deterministic (the loopback endpoint is a local
+`node:http` server, not a provider).
