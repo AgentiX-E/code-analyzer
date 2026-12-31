@@ -3,7 +3,7 @@
 // Plugins can contribute analysis rules, review lenses, project standards,
 // and MCP tools without modifying core code.
 
-import type { ReviewCategory, Severity } from '@code-analyzer/shared';
+import type { PipelineHooks, ReviewCategory, Severity } from '@code-analyzer/shared';
 
 // ---------------------------------------------------------------------------
 // Plugin Rule Types
@@ -124,6 +124,8 @@ export interface CodeAnalyzerPlugin {
   standards?: PluginStandard[];
   /** Custom MCP tools contributed by this plugin */
   mcpTools?: PluginMCPTool[];
+  /** Pipeline observer hooks contributed by this plugin; collected by `PluginRegistry.getHooks()`. */
+  hooks?: PipelineHooks;
 }
 
 // ---------------------------------------------------------------------------

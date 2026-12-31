@@ -21,12 +21,13 @@ import {
   getLanguageFromFilename,
 } from '@code-analyzer/shared';
 
-import { detectPackageIdentities, resolvePackageMember } from './package-identity.js';
 import { mergePipelineGraph } from './group-graph.js';
+import { detectPackageIdentities, resolvePackageMember } from './package-identity.js';
 
 import type { PackageIdentity } from './package-identity.js';
 import type { RepoGroupManager } from './repo-group-manager.js';
 import type { ExecutablePhase, LanguageProvider } from '@code-analyzer/analyzer';
+import type { Telemetry } from '@code-analyzer/core';
 import type {
   Contract,
   GraphEdge,
@@ -34,6 +35,7 @@ import type {
   GroupRepo,
   NodeLabel,
   PipelineContext,
+  PipelineHooks,
   UnifiedCapture,
 } from '@code-analyzer/shared';
 
@@ -71,6 +73,10 @@ export interface IndexOptions {
    * called for it. The phase is therefore **not run**, and a caller that wants the vectors can ask for them.
    */
   embed?: boolean;
+  /** Telemetry port for the pipeline runs an index performs; defaults to the no-op port. */
+  telemetry?: Telemetry;
+  /** Observer hooks registered on the pipeline runs an index performs. */
+  hooks?: PipelineHooks | readonly PipelineHooks[];
 }
 
 export interface IndexResult {
@@ -496,9 +502,10 @@ export class CrossRepoIndexer {
       metadata: {},
     } as unknown as PipelineContext;
 
-    const result = await new PipelineOrchestrator(workspacePhases(options.embed === true)).execute(
-      context,
-    );
+    const result = await new PipelineOrchestrator(workspacePhases(options.embed === true), {
+      ...(options.telemetry ? { telemetry: options.telemetry } : {}),
+      ...(options.hooks ? { hooks: options.hooks } : {}),
+    }).execute(context);
     const merged = mergePipelineGraph(result.graph, {
       rootPath: localPath,
       projectId,

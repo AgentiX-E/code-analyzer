@@ -1,8 +1,11 @@
 // @code-analyzer/core — Plugin Registry Tests
 
 import { describe, it, expect, beforeEach } from 'vitest';
+
 import { PluginRegistry } from '../plugins/plugin-registry.js';
+
 import type { CodeAnalyzerPlugin } from '../plugins/plugin-interface.js';
+import type { PipelineHooks } from '@code-analyzer/shared';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -229,6 +232,25 @@ describe('PluginRegistry', () => {
 
     it('should return false for unknown plugin', () => {
       expect(registry.has('no')).toBe(false);
+    });
+  });
+
+  describe('getHooks', () => {
+    it('returns the hooks of registered plugins in registration order', () => {
+      const first: PipelineHooks = { onPipelineStart() {} };
+      const second: PipelineHooks = { onNode() {} };
+      registry.register(makePlugin({ name: 'first', hooks: first }));
+      registry.register(makePlugin({ name: 'plain' }));
+      registry.register(makePlugin({ name: 'second', hooks: second }));
+      const hooks = registry.getHooks();
+      expect(hooks).toEqual([first, second]);
+      expect(hooks[0]).toBe(first);
+      expect(hooks[1]).toBe(second);
+    });
+
+    it('returns an empty list when no plugin contributes hooks', () => {
+      registry.register(makePlugin());
+      expect(registry.getHooks()).toEqual([]);
     });
   });
 

@@ -9,6 +9,8 @@ import type {
   PluginStandard,
   PluginMCPTool,
 } from './plugin-interface.js';
+import type { PipelineHooks } from '@code-analyzer/shared';
+
 
 // ---------------------------------------------------------------------------
 // Plugin Registry
@@ -121,6 +123,17 @@ export class PluginRegistry {
       }
     }
     return tools;
+  }
+
+  /**
+   * Get pipeline hooks from all registered plugins, in registration order.
+   */
+  getHooks(): PipelineHooks[] {
+    const hooks: PipelineHooks[] = [];
+    for (const plugin of this.plugins.values()) {
+      if (plugin.hooks) hooks.push(plugin.hooks);
+    }
+    return hooks;
   }
 
   /**

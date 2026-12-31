@@ -2,7 +2,7 @@
 // Provides pipeline orchestration, language parsing, scope resolution, and knowledge graph construction.
 
 // Pipeline
-export { PipelineOrchestrator } from './pipeline/orchestrator.js';
+export { PipelineOrchestrator, DEFAULT_HOOK_TIMEOUT_MS } from './pipeline/orchestrator.js';
 // **Writing a pipeline result into a store is not a tool's job.** It lives here so that the CLI can index a checkout
 // without depending on the MCP server package, which would pull a graph server and a transport into an image whose
 // whole purpose is to answer one question about one directory.
@@ -14,7 +14,28 @@ export type {
   PhaseError,
   ValidationResult,
   ValidationError,
+  PipelineOrchestratorOptions,
 } from './pipeline/orchestrator.js';
+export {
+  createGraphView,
+  freezeEdgeProjection,
+  freezeNodeProjection,
+  hookErrorMessage,
+  invokeLifecycleHook,
+} from './pipeline/hooks.js';
+export type { HookInvocationResult } from './pipeline/hooks.js';
+export type {
+  GraphDeltaEvent,
+  GraphEdgeEvent,
+  GraphNodeEvent,
+  GraphStats,
+  GraphView,
+  PhaseEndEvent,
+  PhaseEvent,
+  PipelineHooks,
+  PipelinePhaseStatus,
+  PipelineStatus,
+} from '@code-analyzer/shared';
 
 export {
   createAllPhases,
