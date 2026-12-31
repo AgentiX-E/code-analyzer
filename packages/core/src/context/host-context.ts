@@ -228,7 +228,7 @@ export function renderHostContextBlock(block: HostContextBlock | undefined): str
   const text = block.text.trim();
   if (text.length === 0) return '';
   const source = sanitizeSource(block.source);
-  const neutralised = text.replace(/<\/?host_context/giu, (tag) => tag.replace('<', '&lt;'));
+  const neutralised = text.replace(/<\/?host_context/giu, (tag) => `&lt;${tag.slice(1)}`);
   return [
     '',
     `<host_context source="${source}" trust="untrusted">`,
