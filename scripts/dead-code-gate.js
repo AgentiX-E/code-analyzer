@@ -78,6 +78,18 @@ const FLOORS = {
   // `2` rather than the default ten because this rule is narrower than vulture — it asks only about private methods,
   // and a run that failed to install PMD prints zero, which the floor still refuses.
   'JodaOrg/joda-time': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 2 },
+  // **The second and third Java corpora, both measured with PMD 7.7.0's `UnusedPrivateMethod` and `javac`'s tree
+  // API.** `google/gson@gson-parent-2.15.0` (`gson/src/main/java`, 86 files, 140 private methods in the oracle's
+  // universe) and `apache/commons-lang@rel/commons-lang-3.17.0` (`src/main/java`, 249 files, 227 private methods).
+  // PMD, the oracle and the product all report zero dead code on both. Between them the checkouts exposed one product
+  // defect: the per-file name index filed a class and its own constructor as two declarations of one name and refused
+  // every mention of the type, which reported six private rule classes of commons-lang dead (the public formatter
+  // selects them through `TwoDigitMonthField.INSTANCE`) and Gson's anonymously extended `BoundField` and
+  // `LinkedTreeMapIterator` dead (the type reference of `new BoundField(...) { ... }` resolved to nothing). The type
+  // now owns the name and the constructor yields to it. `competitorMinimum: 0` is the observed count;
+  // `assertCompetitorRan` still refuses a PMD run that crashed.
+  'google/gson': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 0 },
+  'apache/commons-lang': { findings: 0, recall: null, confirmed: 0, competitorMinimum: 0 },
   // **Kotlin measured with detekt 1.23.8 `UnusedPrivateMember` on `JetBrains/Exposed@0.50.1`
   // (`exposed-core/src/main/kotlin`, 77 files, 68 private functions in the oracle's universe).** Both the oracle and
   // detekt report zero dead private functions on a detekt-linted library, and the product reports zero too: the 48
@@ -141,6 +153,8 @@ const VERIFIED = {
   'colinhacks/zod': [],
   'redis/ioredis': [],
   'JodaOrg/joda-time': [],
+  'google/gson': [],
+  'apache/commons-lang': [],
   'JetBrains/Exposed': [],
   'square/okio': [],
   'apache/groovy': [],

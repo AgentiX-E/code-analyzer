@@ -8,7 +8,7 @@ name: Dead Code Accuracy
 # `pallets/flask@3.0.3` — nine tenths of a published library, which is a report about the question rather than about
 # the code.
 #
-# This job measures the question the way the field measures it, on twelve real checkouts in seven languages, against
+# This job measures the question the way the field measures it, on fourteen real checkouts in seven languages, against
 # the reference tool of each language, and against a third reader that shares nothing with either:
 #
 #   * **`vulture`** for Python, **`ts-prune`** for TypeScript and JavaScript, **PMD 7.7.0** (`UnusedPrivateMethod`)
@@ -77,6 +77,9 @@ env:
   IOREDIS_TAG: 'v5.4.2'
   PREACT_TAG: '10.25.4'
   JODA_TAG: 'v2.13.0'
+  GSON_TAG: 'gson-parent-2.15.0'
+  # **A tag with a slash in it**, which codeload accepts as a path under `refs/tags/`: the release is `rel/commons-lang-3.17.0`.
+  COMMONS_LANG_TAG: 'rel/commons-lang-3.17.0'
   PMD_VERSION: '7.7.0'
   EXPOSED_TAG: '0.50.1'
   # **The upstream tag, not `3.19.0`.** okio's GitHub tags are `parent-<version>`, which is the release the Maven
@@ -290,11 +293,11 @@ jobs:
           retention-days: 90
 
   java:
-    name: PMD's UnusedPrivateMethod and javac's tree API, on Joda-Time
+    name: PMD's UnusedPrivateMethod and javac's tree API, on Joda-Time, Gson and commons-lang
     runs-on: ubuntu-latest
-    # **Twenty minutes.** Joda-Time's `src/main/java` is 166 files; the cost is the 71 MB PMD distribution, dependency
-    # installation and one javac parse of the package.
-    timeout-minutes: 20
+    # **Twenty-five minutes.** The three packages are 166, 86 and 249 Java files; the cost is the 71 MB PMD distribution,
+    # dependency installation and one javac parse of each package.
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -338,23 +341,31 @@ jobs:
           unzip -q pmd.zip
           "pmd-bin-${PMD_VERSION}/bin/pmd" --version | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Fetch the checkout
+      - name: Fetch the checkouts
         run: |
           set -euo pipefail
           mkdir -p benchmarks/corpora
           cd benchmarks/corpora
           curl -fsSL "https://codeload.github.com/JodaOrg/joda-time/tar.gz/refs/tags/${JODA_TAG}" -o joda-time.tgz
-          sha256sum joda-time.tgz | tee -a "$GITHUB_STEP_SUMMARY"
+          curl -fsSL "https://codeload.github.com/google/gson/tar.gz/refs/tags/${GSON_TAG}" -o gson.tgz
+          curl -fsSL "https://codeload.github.com/apache/commons-lang/tar.gz/refs/tags/${COMMONS_LANG_TAG}" -o commons-lang.tgz
+          sha256sum joda-time.tgz gson.tgz commons-lang.tgz | tee -a "$GITHUB_STEP_SUMMARY"
           tar xzf joda-time.tgz
-          ls -d joda-time-*
+          tar xzf gson.tgz
+          tar xzf commons-lang.tgz
+          ls -d joda-time-* gson-* commons-lang-*
 
       - name: Ask both readers the same question
         run: |
           set -euo pipefail
           joda_dir=$(ls -d benchmarks/corpora/joda-time-* | head -1)
+          gson_dir=$(ls -d benchmarks/corpora/gson-* | head -1)
+          commons_lang_dir=$(ls -d benchmarks/corpora/commons-lang-* | head -1)
           PMD_BIN="$(pwd)/benchmarks/tools/pmd-bin-${PMD_VERSION}/bin/pmd" \
             npx tsx scripts/dead-code-quality.ts \
             --repo "JodaOrg/joda-time=$joda_dir@src/main/java" \
+            --repo "google/gson=$gson_dir@gson/src/main/java" \
+            --repo "apache/commons-lang=$commons_lang_dir@src/main/java" \
             --lang java \
             --out benchmarks/dead-code.json | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p artifact
@@ -793,7 +804,7 @@ jobs:
                 .concat(Object.entries(swift.byRepo ?? {})),
             ),
           };
-          if (merged.corpora.length !== 12 || merged.languages.length !== 7) {
+          if (merged.corpora.length !== 14 || merged.languages.length !== 7) {
             console.error(`merged record has ${merged.corpora.length} corpora and ${merged.languages.length} languages`);
             process.exit(1);
           }

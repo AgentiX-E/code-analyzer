@@ -299,6 +299,109 @@ describe('ScopeResolution — a call resolves in the scope the language gives it
     expect(callEdges(graph).map((edge) => edge.targetId)).toEqual([2]);
   });
 
+  it('answers a mention of a class with a same-named constructor with the class', async () => {
+    // **The constructor yields the simple name to its type in the file index too.** The call arm above resolved a
+    // construction of `Inner` because it reads the type separately; a *mention* - `Inner.INSTANCE`, `Inner x;` - reads
+    // the file index through `mentionOf`, and the index had filed the class beside its own constructor as two answers
+    // and refused the name. Measured on `apache/commons-lang@3.17.0`, six private rule classes that the public
+    // formatter names this way were reported dead, and on `google/gson@2.15.0` the two abstract classes it constructs
+    // through anonymous subclasses were too: the type reference was written and named nothing.
+    const graph = graphOf(
+      [
+        node(1, 'Class', 'Outer', FILE_A, 1, 20),
+        node(2, 'Class', 'Inner', FILE_A, 3, 10),
+        node(3, 'Constructor', 'Inner', FILE_A, 4, 6),
+        node(4, 'Method', 'run', FILE_A, 12, 18),
+      ],
+      [FILE_A],
+    );
+    const files = [
+      parsedFile(
+        FILE_A,
+        [
+          symbol('Class', 'Outer', 1, 20),
+          symbol('Class', 'Inner', 3, 10),
+          symbol('Constructor', 'Inner', 4, 6),
+          symbol('Method', 'run', 12, 18),
+        ],
+        [{ ...reference('Inner', 15), referenceKind: 'access' }],
+        'java',
+      ),
+    ];
+    await new ScopeResolutionPhase().execute(ctxOf(new InMemoryGraphStore(), graph, files));
+
+    const targets = [...graph.edges.values()]
+      .filter((edge) => edge.type === 'ACCESSES' && edge.sourceId === 4)
+      .map((edge) => edge.targetId);
+    expect(targets).toEqual([2]);
+  });
+
+  it('lets the type take the name back when the constructor is seen first', async () => {
+    // The node order follows the parse, and a body may file its constructor before its class. The type is still the
+    // one declaration that owns the name: a field written `Inner value;` depends on the class, not on its body.
+    const graph = graphOf(
+      [
+        node(1, 'Class', 'Outer', FILE_A, 1, 20),
+        node(2, 'Constructor', 'Inner', FILE_A, 4, 6),
+        node(3, 'Class', 'Inner', FILE_A, 3, 10),
+        node(4, 'Method', 'run', FILE_A, 12, 18),
+      ],
+      [FILE_A],
+    );
+    const files = [
+      parsedFile(
+        FILE_A,
+        [
+          symbol('Class', 'Outer', 1, 20),
+          symbol('Constructor', 'Inner', 4, 6),
+          symbol('Class', 'Inner', 3, 10),
+          symbol('Method', 'run', 12, 18),
+        ],
+        [{ ...reference('Inner', 15), referenceKind: 'type' }],
+        'java',
+      ),
+    ];
+    await new ScopeResolutionPhase().execute(ctxOf(new InMemoryGraphStore(), graph, files));
+
+    const targets = [...graph.edges.values()]
+      .filter((edge) => edge.type === 'USES_TYPE' && edge.sourceId === 4)
+      .map((edge) => edge.targetId);
+    expect(targets).toEqual([3]);
+  });
+
+  it('still refuses a mention when two declarations share a name and neither is a constructor', async () => {
+    // **The rule widens to a constructor, not to any duplicate.** Two nested types with one name stay two answers, and
+    // a mention of that name still names neither.
+    const graph = graphOf(
+      [
+        node(1, 'Class', 'Outer', FILE_A, 1, 20),
+        node(2, 'Class', 'Inner', FILE_A, 3, 6),
+        node(3, 'Function', 'Inner', FILE_A, 8, 10),
+        node(4, 'Method', 'run', FILE_A, 12, 18),
+      ],
+      [FILE_A],
+    );
+    const files = [
+      parsedFile(
+        FILE_A,
+        [
+          symbol('Class', 'Outer', 1, 20),
+          symbol('Class', 'Inner', 3, 6),
+          symbol('Function', 'Inner', 8, 10),
+          symbol('Method', 'run', 12, 18),
+        ],
+        [{ ...reference('Inner', 15), referenceKind: 'access' }],
+        'java',
+      ),
+    ];
+    await new ScopeResolutionPhase().execute(ctxOf(new InMemoryGraphStore(), graph, files));
+
+    const edges = [...graph.edges.values()].filter(
+      (edge) => edge.type === 'ACCESSES' && edge.sourceId === 4,
+    );
+    expect(edges).toEqual([]);
+  });
+
   it('constructs a class whose name is shared with type-only interfaces', async () => {
     // **redis/ioredis@5.4.2 declares `class Redis` (lib/Redis.ts:64) and two `interface Redis` (862, 907) in one
     // file; `class Cluster` and two `interface Cluster` do the same in lib/cluster/index.ts.** TypeScript permits

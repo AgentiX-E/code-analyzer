@@ -641,12 +641,38 @@ export class ScopeResolutionPhase implements ExecutablePhase {
               fileSymbolIndex.set(filePath, fileMap);
             }
             // Store by simple name (in context of this file)
-            if (node.name && !fileMap.has(node.name)) {
-              fileMap.set(node.name, { nodeId: node.id, label: node.label });
-            } else if (node.name) {
-              const known = ambiguousNames.get(filePath);
-              if (known === undefined) ambiguousNames.set(filePath, new Set([node.name]));
-              else known.add(node.name);
+            //
+            // **A class and its constructor are one name rather than two declarations that disagree.** Java writes
+            // `private static class TwoDigitMonthField { TwoDigitMonthField() {} }` in every nested class that
+            // declares its own constructor, and filing both under the simple name marked the type ambiguous: every
+            // mention of `TwoDigitMonthField` answered nothing, so parsePattern naming it on the line it selects the
+            // rule produced no edge and six private rule classes of `apache/commons-lang@3.17.0` were reported dead
+            // while the public `format` reaches each of them. `google/gson@2.15.0` reported two abstract classes
+            // dead for the same reason: `BoundField` and `LinkedTreeMapIterator` are named in type position by the
+            // anonymous subclass that constructs them, and that type reference resolved through this same index
+            // and answered nothing. The local-scope map below states the rule - a constructor is reached through its
+            // type, never through a name of its own - and the file index is the same fact one scope out: a
+            // constructor yields the name to the type, and where it is seen first the type takes the name back
+            // rather than becoming ambiguous with it.
+            if (node.name) {
+              const existing = fileMap.get(node.name);
+              const constructorOfType =
+                node.label === 'Constructor' &&
+                existing !== undefined &&
+                isTypeLabel(existing.label);
+              const typeOfConstructor =
+                isTypeLabel(node.label) &&
+                existing !== undefined &&
+                existing.label === 'Constructor';
+              if (existing === undefined) {
+                fileMap.set(node.name, { nodeId: node.id, label: node.label });
+              } else if (typeOfConstructor) {
+                fileMap.set(node.name, { nodeId: node.id, label: node.label });
+              } else if (!constructorOfType) {
+                const known = ambiguousNames.get(filePath);
+                if (known === undefined) ambiguousNames.set(filePath, new Set([node.name]));
+                else known.add(node.name);
+              }
             }
             // Also store by qualifiedName for full path matching
             fileMap.set(node.qualifiedName, { nodeId: node.id, label: node.label });
