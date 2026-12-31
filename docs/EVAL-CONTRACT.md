@@ -37650,3 +37650,83 @@ vs 0.8671. No default, feature flag or target moved.
 
 **6. Cost.** $0 — no LLM call; the two Swift checkouts are pinned and measured with the pinned Swift 6.0.3 toolchain,
 SwiftLint 0.65.1 and the `swift-syntax` 600.0.1 oracle already built from source.
+
+### 438 R-370 (2026-12-31): W1 + W2 — the telemetry port and the pipeline hooks land; no result moves
+
+**1. What was built.** Two work packages of the R-369 design, each its own commit: `0403ddb2` (W1,
+telemetry) and `6af321fd` (W2, hooks), pushed as `2e47d35d` and `c3ab93c3`.
+
+_W1 — telemetry port (`packages/core/src/telemetry/`, 11 modules, zero runtime dependencies)._ `Telemetry`
+is the one object a call site receives: `startSpan`, `counter`, `histogram`, `gauge`, `event`,
+`validation`, `child`, `flush`, `diagnostics`. Four implementations share one validation core:
+`NoopTelemetry` (a frozen singleton with the disabled path), `RecordingTelemetry` (bounded ring buffers:
+1 000 spans / 10 000 metric points / 10 000 events by default), `createTelemetry` (factory over a
+caller-owned `TelemetrySink`, default off), and `createOtelTelemetry` (the structural bridge over a host
+`tracer`/`meter`/`logger`; no `@opentelemetry/*` import exists). Host dimensions merge in the documented
+order — call site > scoped child > host defaults > resource — with reserved prefixes `code_analyzer.`,
+`gen_ai.`, `mcp.`, `http.`, `error.` refused for host layers, a metric-dimension allowlist, forbidden
+metric keys (`trace.id`, `span.id`, `finding.id`, `file.path`, `pr.number`, `user.id`, `prompt`,
+`completion`, message-content keys), caps (20 metric attributes / 64 span attributes; 128 / 1 024
+character values; 8 192 for content with a truncation marker), and diagnostics counters instead of throws.
+The OTEL bridge maps spans (kind, parent context from a W3C `traceparent`, events, `recordException`,
+status), cached counters/histograms, last-value observable gauges, logger/event emission, and the
+validation instrument pair `code_analyzer.llm.validation.failures` / `.repairs` plus
+`llm.validation.failed` / `.repaired` events. `telemetryConfigFromEnv` reads `CODE_ANALYZER_TELEMETRY`
+(`off|metrics|traces|logs|all`), `CODE_ANALYZER_TELEMETRY_ATTRIBUTES` (JSON object) and
+`CODE_ANALYZER_TELEMETRY_METRIC_DIMENSIONS` (comma-separated), warning once per bad value and ignoring it.
+`LogEntry` gains `trace_id`/`span_id` written by an optional `Logger` `traceContext` provider, and
+`onEntry` observes each formatted entry without being able to break it. `SPAN_NAMES` / `METRIC_NAMES` /
+`EVENT_NAMES` are the single vocabulary (`semconv.ts`). `gate:telemetry-deps` fails when any manifest or
+source file names `@opentelemetry/*` or `microglia`; `docs/CONFIGURATION.md` documents the environment
+contract and the PromQL query contract.
+
+_W2 — pipeline hooks (`packages/analyzer/src/pipeline/hooks.ts` + `orchestrator.ts`, plugin
+registration)._ `PipelineOrchestrator(phases, { hooks, telemetry, hookTimeoutMs, runId })` accepts one hook
+object or a list. Lifecycle hooks (`onPipelineStart`, `onPhaseStart`, `onPhaseEnd`, `onGraphDelta`,
+`onError`, `onPipelineEnd`) are awaited in registration order with a 5 000 ms default bound and errors
+isolated; `onNode`/`onEdge` are synchronous only. With hooks registered the orchestrator snapshots
+node/edge ids before each phase, reports added elements in id order (frozen projections with frozen
+`properties`), removed ids in `removed`, monotonic sequence numbers across node and edge events, and one
+`hook.slow` warning per phase when callbacks average over 1 ms. With no hooks the delta path does not run
+and the graph digest is identical. Telemetry wiring emits `pipeline.run` / `pipeline.phase` spans,
+`pipeline.duration`, `pipeline.phase.duration`, `pipeline.graph.nodes`, `pipeline.graph.edges`,
+`hooks.invocations` / `hooks.errors` / `hooks.duration`, `pipeline.phase.failed`, `hook.failed`,
+`hook.timeout` and `hook.slow`; `ctx.telemetry` is the run-scoped child carrying `pipeline.id`.
+`CodeAnalyzerPlugin.hooks` is collected by `PluginRegistry.getHooks()` in registration order, and
+`CrossRepoIndexer`'s `IndexOptions` forwards optional `telemetry` / `hooks` into its pipeline runs.
+
+**2. The measurement.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against
+floor 0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 / F1 0.4058, Core-158
+P 0.3895 / R 0.4241 / F1 0.4061 against floors 0.3858 / 0.3735 and same-LLM competitor 0.2591; EMSE 0.9827
+vs 0.8671. No default, floor, feature flag or target moved.
+
+**3. Cases.** `telemetry-port.test.ts` **38** (no-op path, mode helpers, merge precedence, reserved
+prefixes, metric allowlist, forbidden keys, caps and truncation, content capture/redaction, recording
+snapshots, `createTelemetry` sink failures, live-span guards, `diagnostics`); `telemetry-otel-bridge.test.ts`
+**15** (capability detection, span kind/parent context, `gen_ai.` filtering, exception/status mapping,
+counter/histogram caching, observable gauge, events/logs, flush); `telemetry-env.test.ts` **7**;
+`telemetry-semconv.test.ts` **3**; `logging-correlation.test.ts` **5** (`trace_id`/`span_id`, filter
+ordering, observer isolation); `the-telemetry-boundary-holds.test.ts` **7** (the real tree plus synthetic
+manifests, all four dependency sections, three microglia spellings, six import forms, malformed JSON);
+`plugin-registry.test.ts` **+2** (`getHooks` order and empty); `pipeline-hooks.test.ts` **14** (lifecycle
+order, delta and removed ids, frozen snapshots, multi-hook order and `this` binding, skipped/failed
+phases, thrown phase, early validation/cycle failure, hook throws and timeouts swallowed, slow-hook
+warning, digest equality, timeout fallback, `GraphView`, `hookErrorMessage`, `invokeLifecycleHook`);
+`cross-repo-indexer-observability.test.ts` **2** (options forwarded to the pipeline);
+`a-plugin-hook-observes-a-real-pipeline-run.test.ts` **1** E2E (a plugin-registered hook on a real
+`createAllPhases()` run over a TypeScript checkout). 94 new tests.
+
+**4. Gates.** `pnpm test:coverage` **1,374 files passed / 6 skipped (1,380)**, **26,129 tests passed / 48
+skipped (26,177)**, lines 54,259/54,384 99.8 % · branches 39,047/39,741 98.3 % · functions 8,907/8,924
+99.8 % · statements 61,144/61,460 99.5 %; `coverage:per-file` green; `pnpm build` 11/11; `pnpm typecheck`
+18/18; `typecheck:tests:ratchet` 0 errors; `lint:ratchet` 357 files / 5,203 findings / 26 improved / no new;
+Prettier clean; `gate:telemetry-deps` 12 manifests, 1,490 source files; `gate:wiring`, `gate:actions`,
+`gate:permissions`, `gate:corpus`, `gate:targets`, `docs:numbers`, `docs:status`, `docs:code-sync`,
+`docs:cli-gate` green. Module counts in the architecture register move to analyzer 94, core 56, shared 18.
+
+**5. What did not move.** No model call, no benchmark re-read and no product default change: the shipped
+reviewer, its prompt, the emission profiles and every floor/target stay at the R-368 state. The W3 baseline
+instrumentation (provider spans/metrics and per-parser validation failures) is the next round; the
+`code_analyzer.llm.validation.*` instruments exist and are tested but no parser calls them yet.
+
+**6. Cost.** $0 — no LLM call; every test is local and deterministic.

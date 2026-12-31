@@ -11,7 +11,6 @@ import type {
 } from './plugin-interface.js';
 import type { PipelineHooks } from '@code-analyzer/shared';
 
-
 // ---------------------------------------------------------------------------
 // Plugin Registry
 // ---------------------------------------------------------------------------
