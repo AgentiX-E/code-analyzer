@@ -1,13 +1,15 @@
 // @code-analyzer/intelligence — LLM Review Engine
 // Orchestrates LLM-powered code review across multiple lanes.
 
+import { METRIC_NAMES } from '@code-analyzer/core';
+
 import {
   FUSED_REVIEW_PROMPT,
   LANE_LABELS,
   LANE_OF_CATEGORY,
   LANE_PROMPTS,
-  parseFusedResponse,
-  parseLLMResponse,
+  parseFusedResponseDetailed,
+  parseLLMResponseDetailed,
   type LaneMode,
   type LLMFinding,
   type PromptContext,
@@ -54,6 +56,7 @@ import { selectIndexedContext } from '../index/symbols.js';
 
 import type { LLMProvider, CompletionOptions } from './provider.js';
 import type { FileSymbolIndex } from '../index/symbols.js';
+import type { Telemetry } from '@code-analyzer/core';
 import type { ReviewComment, ReviewCategory, Severity, GitDiff } from '@code-analyzer/shared';
 
 // ---------------------------------------------------------------------------
@@ -408,6 +411,12 @@ export interface LLMReviewOptions {
    * `review/index/cross-file.ts` is the implementation for a caller that has one.
    */
   reach?: (path: string) => ReachNote | null;
+  /**
+   * **The telemetry port, when a host supplies one.** The engine records the parse and field rejections a run
+   * otherwise reports only as a zero, and the `review.findings` / `review.dropped` counters. A malformed answer and
+   * a legitimately empty one therefore stop being the same figure; with no telemetry every recording call is skipped.
+   */
+  telemetry?: Telemetry | undefined;
 }
 
 /** Result of an LLM review for a single diff. */
@@ -573,7 +582,15 @@ export const PER_LANE_SLOTS = 3;
  */
 const sameConstructLines = 30;
 
-const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
+/**
+ * Every option resolved to its default. Telemetry is kept outside `Required` because "no port" is a meaningful
+ * value rather than a missing one, and `Required<...>` would turn it into a port that must exist.
+ */
+type ResolvedReviewOptions = Required<Omit<LLMReviewOptions, 'telemetry'>> & {
+  telemetry: Telemetry | undefined;
+};
+
+const DEFAULT_OPTIONS: ResolvedReviewOptions = {
   lanes: ['security', 'architecture', 'performance', 'maintainability', 'testing'],
   maxTokensPerLane: 4096,
   parallel: true,
@@ -647,6 +664,8 @@ const DEFAULT_OPTIONS: Required<LLMReviewOptions> = {
   // missing key: a caller that sets nothing gets prompts byte-identical to the ones every published figure was measured
   // on, which is the only defensible default for a device that changes what the model is told.
   reach: () => null,
+  // **No telemetry by default**: a run that was not asked to record one allocates nothing and sends nothing.
+  telemetry: undefined,
 };
 
 /**
@@ -748,7 +767,7 @@ export interface DroppedFinding {
 export const DROPPED_FINDINGS_CEILING = 400;
 
 export class LLMReviewEngine {
-  private readonly options: Required<LLMReviewOptions>;
+  private readonly options: ResolvedReviewOptions;
 
   constructor(
     private readonly provider: LLMProvider,
@@ -807,6 +826,60 @@ export class LLMReviewEngine {
       lines.push(paths.length === 1 ? line : `${path}: ${line}`);
     }
     return lines.length === 0 ? undefined : lines.join('\n');
+  }
+
+  // -------------------------------------------------------------------------
+  // Telemetry
+  // -------------------------------------------------------------------------
+
+  /**
+   * One rejected validation outcome. The `feature`/`stage`/`validator`/`reason` tuple is the bounded vocabulary
+   * `llm.validation.failures` is grouped by; `count` defaults to one finding.
+   */
+  private reject(
+    feature: string,
+    stage: string,
+    validator: string,
+    reason: string,
+    count = 1,
+  ): void {
+    this.options.telemetry?.validation({
+      feature,
+      stage,
+      validator,
+      reason,
+      outcome: 'rejected',
+      count,
+    });
+  }
+
+  /** The findings one stage saw, counted per category so the series stays low-cardinality. */
+  private countFindings(
+    stage: 'parsed' | 'kept' | 'emitted',
+    lane: string,
+    findings: readonly LLMFinding[],
+  ): void {
+    const telemetry = this.options.telemetry;
+    if (telemetry?.enabled !== true) return;
+    const byCategory = new Map<string, number>();
+    for (const finding of findings) {
+      byCategory.set(finding.category, (byCategory.get(finding.category) ?? 0) + 1);
+    }
+    for (const [category, count] of byCategory) {
+      telemetry.counter(METRIC_NAMES.reviewFindings, count, { stage, lane, category });
+    }
+  }
+
+  /** The findings a review hands back to its caller, counted once on the way out. */
+  private countEmitted(results: readonly LLMReviewResult[]): void {
+    for (const result of results) {
+      if (result.success) this.countFindings('emitted', result.lane, result.findings);
+    }
+  }
+
+  /** One drop-bucket sample for `review.dropped`. */
+  private countDropped(reason: string, count = 1): void {
+    this.options.telemetry?.counter(METRIC_NAMES.reviewDropped, count, { reason });
   }
 
   /**
@@ -884,8 +957,11 @@ export class LLMReviewEngine {
     const gated = this.options.falsify
       ? await this.gateClaims(withComplement, diff, fileContext)
       : withComplement;
-    if (!this.options.adjudicate) return gated;
-    return this.checkClaims(gated, diff, fileContext);
+    const emitted = this.options.adjudicate
+      ? await this.checkClaims(gated, diff, fileContext)
+      : gated;
+    this.countEmitted(emitted);
+    return emitted;
   }
 
   /**
@@ -947,7 +1023,13 @@ export class LLMReviewEngine {
       }
       this.spend.costUsd += result.costUsd ?? 0;
 
-      const parsed = parseLLMResponse(result.content);
+      const parsedAnswer = parseLLMResponseDetailed(result.content, {
+        truncated: result.finishReason === 'length',
+      });
+      if (parsedAnswer.failure) {
+        this.reject('review.remarks', 'parse', 'json', parsedAnswer.failure.reason);
+      }
+      const parsed = parsedAnswer.value;
       // **The coordinate filter runs first and the rail second**, because the two answer different questions: the filter
       // asks whether the line is inside a hunk the model was shown, and the rail asks whether the pull request added it.
       const selection = selectRemarks(this.filterFindings(parsed, ctx), patch);
@@ -1044,7 +1126,13 @@ export class LLMReviewEngine {
         this.spend.cacheHitTokens += result.usage.cacheHitTokens ?? 0;
       }
       this.spend.costUsd += result.costUsd ?? 0;
-      const parsed = parseLLMResponse(result.content);
+      const parsedAnswer = parseLLMResponseDetailed(result.content, {
+        truncated: result.finishReason === 'length',
+      });
+      if (parsedAnswer.failure) {
+        this.reject('review.complements', 'parse', 'json', parsedAnswer.failure.reason);
+      }
+      const parsed = parsedAnswer.value;
       const selection = selectComplements(this.filterFindings(parsed, ctx), prior, patch);
       this.lastComplement = selection;
       return {
@@ -1881,6 +1969,8 @@ export class LLMReviewEngine {
       { invalidLine: 0, beyondDiffLength: 0, missingPath: 0, unknownPath: 0, capped: 0 },
     );
     dropped.capped = capped;
+    if (capped > 0) this.countDropped('capped', capped);
+    this.countEmitted(deduplicated);
     this.lastCounts = {
       parsed,
       kept: deduplicated.reduce((sum, result) => sum + result.findings.length, 0),
@@ -1969,7 +2059,13 @@ export class LLMReviewEngine {
       // **Read as one list per question, because that is the contract the prompt asks for**: six arrays, one per
       // lane, and an empty array is a lane that looked and found nothing. A finding that arrived under a lane this run
       // did not buy - or under no lane at all - is filed by `laneOf`, which reads the category it asserted.
-      const answers = parseFusedResponse(result.content);
+      const answersResult = parseFusedResponseDetailed(result.content, {
+        truncated: result.finishReason === 'length',
+      });
+      if (answersResult.failure) {
+        this.reject('review.lane', 'parse', 'json', answersResult.failure.reason);
+      }
+      const answers = answersResult.value;
       const byLane = new Map<ReviewLane, LLMFinding[]>(lanes.map((lane) => [lane, []]));
       for (const [named, findings] of answers) {
         for (const found of findings) {
@@ -1983,6 +2079,8 @@ export class LLMReviewEngine {
         // **`laneOf` may have filed a finding under a lane other than the one it labelled**, so the stamp is applied
         // where the destination is known rather than copied from the answer.
         const findings = filedBy(this.filterFindings(own, ctx), lane);
+        this.countFindings('parsed', lane, own);
+        this.countFindings('kept', lane, findings);
         this.parsedByLane.set(lane, own.length);
         this.droppedByLane.set(lane, this.lastDropped);
         return {
@@ -2061,8 +2159,16 @@ export class LLMReviewEngine {
       const result = await this.provider.complete(prompt, llmOptions);
       // **The parse and the filter are counted separately**, because **`parseLLMResponse` returning an empty array and
       // `filterFindings` removing everything produce the same zero and are different defects.**
-      const parsedFindings = parseLLMResponse(result.content);
+      const parsedAnswer = parseLLMResponseDetailed(result.content, {
+        truncated: result.finishReason === 'length',
+      });
+      if (parsedAnswer.failure) {
+        this.reject('review.lane', 'parse', 'json', parsedAnswer.failure.reason);
+      }
+      const parsedFindings = parsedAnswer.value;
       const findings = this.filterFindings(parsedFindings, ctx);
+      this.countFindings('parsed', lane, parsedFindings);
+      this.countFindings('kept', lane, findings);
       // **Kept per lane as well as last**, because a pull-request call has five lanes and one report, and a caller
       // reading only the last lane's counters would be reading a fifth of the story.
       this.parsedByLane.set(lane, parsedFindings.length);
@@ -2304,6 +2410,8 @@ export class LLMReviewEngine {
           if (typeof f.path !== 'string' || f.path === '') {
             dropped.missingPath += 1;
             this.noteDrop({ path: f.path, title: f.title, rule: 'missingPath' });
+            this.reject('review.lane', 'field', 'finding-fields', 'missing-path');
+            this.countDropped('missingPath');
             return false;
           }
           // **One lookup that both validates and resolves**, rather than a `has` followed by a `get` whose fallback no
@@ -2313,6 +2421,8 @@ export class LLMReviewEngine {
           if (canonical === undefined || ownRanges === undefined) {
             dropped.unknownPath += 1;
             this.noteDrop({ path: f.path, title: f.title, rule: 'unknownPath' });
+            this.reject('review.lane', 'field', 'finding-fields', 'unknown-path');
+            this.countDropped('unknownPath');
             return false;
           }
           // **The path is rewritten to the spelling the diff used**, which is the same file rather than a relocated
@@ -2329,6 +2439,8 @@ export class LLMReviewEngine {
         // Must have valid line numbers
         if (f.startLine < 1 || f.endLine < 1) {
           dropped.invalidLine += 1;
+          this.reject('review.lane', 'field', 'finding-fields', 'invalid-line');
+          this.countDropped('invalidLine');
           return false;
         }
         // **A hint outside every hunk is counted and left alone.** With no hunk header there is no evidence either
@@ -2337,6 +2449,8 @@ export class LLMReviewEngine {
           own.some((hunk) => line >= hunk.start && line <= hunk.end);
         if (own.length > 0 && !(inside(f.startLine) && inside(f.endLine))) {
           dropped.beyondDiffLength += 1;
+          this.reject('review.lane', 'field', 'finding-fields', 'beyond-diff');
+          this.countDropped('beyondDiffLength');
         }
         // Start must be before or equal to end
         if (f.startLine > f.endLine) {
@@ -2344,13 +2458,25 @@ export class LLMReviewEngine {
         }
         return true;
       })
-      .map((f) => ({
-        ...f,
-        // Normalize severity
-        severity: this.normalizeSeverity(f.severity),
-        // Normalize category
-        category: this.normalizeCategory(f.category),
-      }));
+      .map((f) => {
+        const severity = this.normalizeSeverity(f.severity);
+        const category = this.normalizeCategory(f.category);
+        // **A value the vocabulary does not know is a rejected finding field, not a silent default**: the map after the
+        // filter is where the substitution used to be invisible, and both substitutions are recorded where they happen.
+        if (severity !== f.severity.toLowerCase()) {
+          this.reject('review.lane', 'field', 'finding-fields', 'bad-severity');
+        }
+        if (category !== f.category.toLowerCase()) {
+          this.reject('review.lane', 'field', 'finding-fields', 'bad-category');
+        }
+        return {
+          ...f,
+          // Normalize severity
+          severity,
+          // Normalize category
+          category,
+        };
+      });
   }
 
   /**

@@ -12,6 +12,7 @@
 // arm every figure in `docs/EVAL-CONTRACT.md` was measured on and stays the default; `ZhipuProvider` is the second
 // family §125 read as the reason a single-model recall figure is an understatement.
 
+import { EVENT_NAMES, METRIC_NAMES, SPAN_NAMES } from '@code-analyzer/core';
 import {
   PhaseLogger,
   createNoopPhaseLogger,
@@ -19,7 +20,9 @@ import {
   parseRetryAfterMs,
 } from '@code-analyzer/shared';
 
-import { CostBudget, CostLedger, costUsdOf, type LLMTokenUsage } from './cost.js';
+import { CostBudget, CostLedger, LLMBudgetError, costUsdOf, type LLMTokenUsage } from './cost.js';
+
+import type { Telemetry, TelemetrySpan } from '@code-analyzer/core';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -320,6 +323,25 @@ export interface ProviderOptions {
   ceilingUsd?: number;
   /** The clock. Defaults to `Date`, injected by tests that price a call at a known hour. */
   now?: () => Date;
+  /**
+   * **The telemetry port, when a host supplies one.** Every completion records a `llm.complete` span, call-level
+   * counters/histograms and (when the host enabled content capture) the truncated prompt and completion. Without a
+   * port every check below is one property read, so the measured benchmark arm is untouched.
+   */
+  telemetry?: Telemetry;
+}
+
+/**
+ * The low-cardinality class of a failed call, used for the `error_type` metric label and the span's `error.type`.
+ * A closed vocabulary rather than a message, because a dashboard groups by it and a message is unbounded.
+ */
+function errorTypeOf(error: unknown): string {
+  if (error instanceof LLMAuthError) return 'auth';
+  if (error instanceof LLMTimeoutError) return 'timeout';
+  if (error instanceof LLMRateLimitError) return 'rate_limit';
+  if (error instanceof LLMBudgetError) return 'budget';
+  if (error instanceof LLMError) return 'http';
+  return 'transport';
 }
 
 /**
@@ -349,6 +371,8 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
   private readonly budget: CostBudget | undefined;
   /** The clock, injected so a price that depends on the hour can be tested at a chosen hour. */
   private readonly now: () => Date;
+  /** The telemetry port, when the host supplied one. `undefined` means every call-site check is skipped. */
+  private readonly telemetry: Telemetry | undefined;
 
   constructor(
     vendor: {
@@ -373,6 +397,7 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
     this.maxRateLimitWaitMs = options?.maxRateLimitWaitMs ?? RATE_LIMIT_MAX_WAIT_MS;
     this.ledger = options?.ledger;
     this.now = options?.now ?? (() => new Date());
+    this.telemetry = options?.telemetry;
 
     if (options?.ceilingUsd !== undefined) {
       if (!options.ledger) {
@@ -461,9 +486,30 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
     tools?: WireTool[],
     options?: CompletionOptions,
   ): Promise<CompletionResult> {
+    const telemetry = this.telemetry?.enabled === true ? this.telemetry : undefined;
+    const tag = options?.tag ?? 'untagged';
+    const hasTools = tools !== undefined && tools.length > 0;
+    const span = telemetry?.startSpan(
+      hasTools ? SPAN_NAMES.llmCompleteWithTools : SPAN_NAMES.llmComplete,
+      {
+        kind: 'client',
+        attributes: {
+          'gen_ai.operation.name': 'chat',
+          'gen_ai.system': this.name.toLowerCase(),
+          'gen_ai.request.model': this.model,
+          'code_analyzer.llm.tag': tag,
+          ...(hasTools ? { 'code_analyzer.llm.tool.count': tools.length } : {}),
+        },
+      },
+    );
+    // **Content is carried only when the host enabled it**, because the port already refuses the key otherwise and
+    // serialising a prompt nobody asked for is the cost this check exists to avoid.
+    if (telemetry?.capturesContent === true) {
+      span?.setAttribute('gen_ai.input.messages', JSON.stringify(messages));
+    }
+    const callStartedAt = Date.now();
     const timeout = options?.timeout ?? this.defaultTimeout;
     const maxRetries = this.maxRetries;
-    const tag = options?.tag ?? 'untagged';
     /** The index of the next request, for the ledger: every retry is another attempt that can be billed or refused. */
     let totalAttempts = 0;
     /** Transient failures (5xx and transport errors) retried so far. */
@@ -473,185 +519,335 @@ export abstract class OpenAICompatibleProvider implements LLMProvider {
 
     // **Two budgets and one exit rule.** A 429 spends the rate-limit budget; a 5xx or transport failure spends the
     // transient budget; neither consumes the other. Every path out of the loop is a `return` or a `throw`, which is
-    // why nothing is carried after it.
-    for (;;) {
-      // **The ceiling is checked before the request is built**, so a refused call costs nothing - not the network, not
-      // the tokens, not the retry budget. See `CostBudget` for why this is the only guarantee that can be exact.
-      this.budget?.assertAffordable(tag);
-      const attempt = totalAttempts;
-      totalAttempts += 1;
-      const startedAt = Date.now();
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), timeout);
-
-        const body: Record<string, unknown> = {
-          model: this.model,
-          messages: messages.map((m) => ({ ...m, type: m.type ?? 'text' })),
-          max_tokens: options?.maxTokens ?? 4096,
-          temperature: options?.temperature ?? 0.3,
-          top_p: options?.topP ?? 1.0,
-        };
-
-        if (options?.stop && options.stop.length > 0) {
-          body['stop'] = options.stop;
-        }
-
-        if (tools && tools.length > 0) {
-          body['tools'] = tools;
-        }
-
-        const response = await fetch(`${this.baseUrl}/chat/completions`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.apiKey}`,
-          },
-          body: JSON.stringify(body),
-          signal: controller.signal,
-        });
-
-        clearTimeout(timeoutId);
-
-        if (!response.ok) {
-          const status = response.status;
-
-          if (status === 401) {
-            throw new LLMAuthError(this.name);
-          }
-          if (status === 429) {
-            const retryAfter = response.headers.get('Retry-After') ?? undefined;
-            throw new LLMRateLimitError(this.name, retryAfter);
-          }
-
-          const errorText = await response.text().catch((err) => {
-            this.logger.error(
-              'Failed to read LLM API error response body',
-              err instanceof Error ? err : new Error(String(err)),
-              { phaseId: 'llm.provider' },
-            );
-            return 'Unknown error';
-          });
-          throw new LLMError(
-            `${this.name} API returned status ${status}: ${errorText.slice(0, 200)}`,
-            status,
-            this.name,
+    // why nothing is carried after it — and the `try` around the loop is what turns those exits into one call-level
+    // record: a call is counted once whether it answered on its first attempt or its third.
+    try {
+      for (;;) {
+        // **The ceiling is checked before the request is built**, so a refused call costs nothing - not the network, not
+        // the tokens, not the retry budget. See `CostBudget` for why this is the only guarantee that can be exact.
+        try {
+          this.budget?.assertAffordable(tag);
+        } catch (error) {
+          telemetry?.event(
+            EVENT_NAMES.llmBudgetExhausted,
+            { provider: this.name, model: this.model, tag },
+            'error',
           );
+          throw error;
         }
+        const attempt = totalAttempts;
+        totalAttempts += 1;
+        const startedAt = Date.now();
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), timeout);
 
-        const data = (await response.json()) as WireResponse;
+          const body: Record<string, unknown> = {
+            model: this.model,
+            messages: messages.map((m) => ({ ...m, type: m.type ?? 'text' })),
+            max_tokens: options?.maxTokens ?? 4096,
+            temperature: options?.temperature ?? 0.3,
+            top_p: options?.topP ?? 1.0,
+          };
 
-        const choice = data.choices[0];
-        if (!choice) {
-          throw new LLMError(`${this.name} API returned empty choices array`, undefined, this.name);
-        }
+          if (options?.stop && options.stop.length > 0) {
+            body['stop'] = options.stop;
+          }
 
-        const content =
-          choice.message.content ??
-          choice.message.tool_calls
-            ?.map((tc) => `${tc.function.name}(${tc.function.arguments})`)
-            .join('\n') ??
-          '';
+          if (tools && tools.length > 0) {
+            body['tools'] = tools;
+          }
 
-        // **`data.model` rather than `this.model`, because the alias is not always what was billed.** A request sent as
-        // `deepseek-chat` is answered by whichever model serves that name, and pricing the name we asked for instead of
-        // the model that answered would put the wrong row's price on the bill.
-        const billedModel = data.model || this.model;
-        const at = this.now();
-        // **The split comes from the vendor's own reader**, because the field that carries it is the one thing about the
-        // wire format the two families do not share: DeepSeek names it on `usage`, GLM nests it under
-        // `prompt_tokens_details.cached_tokens`. **Spreading rather than defaulting, because `undefined` means "the
-        // vendor did not report a split"** and a zero means "the vendor reported no cache hits" - the two are billed the
-        // same way here and must not read the same in a report.
-        const split = data.usage ? this.cacheSplit(data.usage) : {};
-        const usage: LLMTokenUsage | undefined = data.usage
-          ? {
-              promptTokens: data.usage.prompt_tokens,
-              completionTokens: data.usage.completion_tokens,
-              totalTokens: data.usage.total_tokens,
-              ...(split.hit !== undefined ? { cacheHitTokens: split.hit } : {}),
-              ...(split.miss !== undefined ? { cacheMissTokens: split.miss } : {}),
+          const response = await fetch(`${this.baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${this.apiKey}`,
+            },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+
+          if (!response.ok) {
+            const status = response.status;
+
+            if (status === 401) {
+              throw new LLMAuthError(this.name);
             }
-          : undefined;
-        const costUsd = usage ? costUsdOf(usage, billedModel, at) : null;
+            if (status === 429) {
+              const retryAfter = response.headers.get('Retry-After') ?? undefined;
+              throw new LLMRateLimitError(this.name, retryAfter);
+            }
 
-        this.ledger?.record({
-          at: at.toISOString(),
-          model: billedModel,
-          tag,
-          usage: usage ?? { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-          costUsd,
-          attempt,
-          outcome: 'ok',
-          durationMs: Date.now() - startedAt,
-        });
+            const errorText = await response.text().catch((err) => {
+              this.logger.error(
+                'Failed to read LLM API error response body',
+                err instanceof Error ? err : new Error(String(err)),
+                { phaseId: 'llm.provider' },
+              );
+              return 'Unknown error';
+            });
+            throw new LLMError(
+              `${this.name} API returned status ${status}: ${errorText.slice(0, 200)}`,
+              status,
+              this.name,
+            );
+          }
 
-        return {
-          content,
-          toolCalls: choice.message.tool_calls?.map((tc) => ({
-            id: tc.id,
-            name: tc.function.name,
-            arguments: tc.function.arguments,
-          })),
-          model: data.model,
-          usage,
-          // **`cond ? value : undefined`, not `value ?? undefined`**: an unpriced call is a fact the caller may want to
-          // act on, and the `??` would have been the same expression with a reader wondering what the difference was.
-          costUsd: costUsd ?? undefined,
-          // **`created` is OpenAI's field and DeepSeek does not send it.** `new Date(undefined * 1000)` is
-          // `new Date(NaN)`, and `toISOString()` on that throws `RangeError: Invalid time value` - so every
-          // completion that succeeded crashed on the way out. Found by a test that answered with a real payload.
-          createdAt: createdAtOf(data),
-          finishReason: choice.finish_reason,
-        };
-      } catch (err: unknown) {
-        let caught = err instanceof Error ? err : new Error(String(err));
+          const data = (await response.json()) as WireResponse;
 
-        // Convert AbortError (from AbortController timeout) to LLMTimeoutError
-        if (caught.name === 'AbortError') {
-          caught = new LLMTimeoutError(timeout);
+          const choice = data.choices[0];
+          if (!choice) {
+            throw new LLMError(
+              `${this.name} API returned empty choices array`,
+              undefined,
+              this.name,
+            );
+          }
+
+          const content =
+            choice.message.content ??
+            choice.message.tool_calls
+              ?.map((tc) => `${tc.function.name}(${tc.function.arguments})`)
+              .join('\n') ??
+            '';
+
+          // **`data.model` rather than `this.model`, because the alias is not always what was billed.** A request sent as
+          // `deepseek-chat` is answered by whichever model serves that name, and pricing the name we asked for instead of
+          // the model that answered would put the wrong row's price on the bill.
+          const billedModel = data.model || this.model;
+          const at = this.now();
+          // **The split comes from the vendor's own reader**, because the field that carries it is the one thing about the
+          // wire format the two families do not share: DeepSeek names it on `usage`, GLM nests it under
+          // `prompt_tokens_details.cached_tokens`. **Spreading rather than defaulting, because `undefined` means "the
+          // vendor did not report a split"** and a zero means "the vendor reported no cache hits" - the two are billed the
+          // same way here and must not read the same in a report.
+          const split = data.usage ? this.cacheSplit(data.usage) : {};
+          const usage: LLMTokenUsage | undefined = data.usage
+            ? {
+                promptTokens: data.usage.prompt_tokens,
+                completionTokens: data.usage.completion_tokens,
+                totalTokens: data.usage.total_tokens,
+                ...(split.hit !== undefined ? { cacheHitTokens: split.hit } : {}),
+                ...(split.miss !== undefined ? { cacheMissTokens: split.miss } : {}),
+              }
+            : undefined;
+          const costUsd = usage ? costUsdOf(usage, billedModel, at) : null;
+
+          this.ledger?.record({
+            at: at.toISOString(),
+            model: billedModel,
+            tag,
+            usage: usage ?? { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+            costUsd,
+            attempt,
+            outcome: 'ok',
+            durationMs: Date.now() - startedAt,
+          });
+
+          // **The call and its price are recorded where the answer is known**, not after the return: the model that
+          // answered, the tokens it billed and the price of those tokens all come from the same response object.
+          telemetry?.counter(METRIC_NAMES.llmAttempts, 1, {
+            provider: this.name,
+            model: billedModel,
+            outcome: 'ok',
+          });
+          telemetry?.counter(METRIC_NAMES.llmCalls, 1, {
+            provider: this.name,
+            model: billedModel,
+            tag,
+            outcome: 'ok',
+          });
+          telemetry?.histogram(
+            METRIC_NAMES.llmDuration,
+            (Date.now() - callStartedAt) / 1000,
+            { provider: this.name, model: billedModel, tag, outcome: 'ok' },
+            's',
+          );
+          if (usage) {
+            telemetry?.counter(METRIC_NAMES.llmTokens, usage.promptTokens, {
+              provider: this.name,
+              model: billedModel,
+              kind: 'input',
+              tag,
+            });
+            telemetry?.counter(METRIC_NAMES.llmTokens, usage.completionTokens, {
+              provider: this.name,
+              model: billedModel,
+              kind: 'output',
+              tag,
+            });
+            if (usage.cacheHitTokens !== undefined) {
+              telemetry?.counter(METRIC_NAMES.llmTokens, usage.cacheHitTokens, {
+                provider: this.name,
+                model: billedModel,
+                kind: 'cache_hit',
+                tag,
+              });
+            }
+            if (usage.cacheMissTokens !== undefined) {
+              telemetry?.counter(METRIC_NAMES.llmTokens, usage.cacheMissTokens, {
+                provider: this.name,
+                model: billedModel,
+                kind: 'cache_miss',
+                tag,
+              });
+            }
+          }
+          // **A null price is counted as unknown, never as zero**: a zero is absorbed silently by any total.
+          if (costUsd !== null) {
+            telemetry?.counter(
+              METRIC_NAMES.llmCost,
+              costUsd,
+              { provider: this.name, model: billedModel, tag },
+              'USD',
+            );
+          } else {
+            telemetry?.counter(METRIC_NAMES.llmUnpricedCalls, 1, {
+              provider: this.name,
+              model: billedModel,
+            });
+          }
+          span?.setAttributes({
+            'gen_ai.response.model': billedModel,
+            'gen_ai.response.finish_reasons': choice.finish_reason,
+            'code_analyzer.llm.attempt': totalAttempts,
+            ...(usage
+              ? {
+                  'gen_ai.usage.input_tokens': usage.promptTokens,
+                  'gen_ai.usage.output_tokens': usage.completionTokens,
+                }
+              : {}),
+            ...(usage?.cacheHitTokens !== undefined
+              ? { 'gen_ai.usage.cache_read_input_tokens': usage.cacheHitTokens }
+              : {}),
+            ...(costUsd !== null
+              ? { 'code_analyzer.llm.cost.usd': costUsd }
+              : { 'code_analyzer.llm.unpriced': true }),
+          });
+          if (telemetry?.capturesContent === true) {
+            span?.setAttribute('gen_ai.output.messages', content);
+          }
+          span?.setStatus('ok');
+          span?.end();
+
+          return {
+            content,
+            toolCalls: choice.message.tool_calls?.map((tc) => ({
+              id: tc.id,
+              name: tc.function.name,
+              arguments: tc.function.arguments,
+            })),
+            model: data.model,
+            usage,
+            // **`cond ? value : undefined`, not `value ?? undefined`**: an unpriced call is a fact the caller may want to
+            // act on, and the `??` would have been the same expression with a reader wondering what the difference was.
+            costUsd: costUsd ?? undefined,
+            // **`created` is OpenAI's field and DeepSeek does not send it.** `new Date(undefined * 1000)` is
+            // `new Date(NaN)`, and `toISOString()` on that throws `RangeError: Invalid time value` - so every
+            // completion that succeeded crashed on the way out. Found by a test that answered with a real payload.
+            createdAt: createdAtOf(data),
+            finishReason: choice.finish_reason,
+          };
+        } catch (err: unknown) {
+          let caught = err instanceof Error ? err : new Error(String(err));
+
+          // Convert AbortError (from AbortController timeout) to LLMTimeoutError
+          if (caught.name === 'AbortError') {
+            caught = new LLMTimeoutError(timeout);
+          }
+
+          // **An attempt that failed is still recorded**, with no tokens and no price: **the retry count is the one figure
+          // that explains a bill larger than the calls it contains**, and a ledger that only counted successes would
+          // report a run of three attempts as one call.
+          this.ledger?.record({
+            at: this.now().toISOString(),
+            model: this.model,
+            tag,
+            usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+            costUsd: null,
+            attempt,
+            outcome: 'error',
+            durationMs: Date.now() - startedAt,
+            error: caught.message.slice(0, 200),
+          });
+          telemetry?.counter(METRIC_NAMES.llmAttempts, 1, {
+            provider: this.name,
+            model: this.model,
+            outcome: 'error',
+            error_type: errorTypeOf(caught),
+          });
+
+          // A 401 and a timeout are answers about the configuration or the network rather than delays. A 429 is a delay
+          // with its own budget: the provider asked us to slow down, so ask again after the wait it named (or the
+          // capped, jittered curve when it named none).
+          if (caught instanceof LLMAuthError || caught instanceof LLMTimeoutError) {
+            throw caught;
+          }
+          if (caught instanceof LLMRateLimitError) {
+            if (rateLimitRetries >= this.rateLimitRetries) throw caught;
+            const wait = this.rateLimitWaitMs(caught, rateLimitRetries);
+            rateLimitRetries += 1;
+            this.recordRetry(telemetry, span, 'rate_limit', totalAttempts);
+            await this.sleep(wait);
+            continue;
+          }
+
+          // On the last transient attempt, throw
+          if (transientRetries >= maxRetries) {
+            throw caught;
+          }
+
+          // Wait with exponential backoff before retrying
+          const delay = Math.min(1000 * Math.pow(2, transientRetries), 30_000);
+          transientRetries += 1;
+          this.recordRetry(telemetry, span, 'transient', totalAttempts);
+          await this.sleep(delay);
         }
-
-        // **An attempt that failed is still recorded**, with no tokens and no price: **the retry count is the one figure
-        // that explains a bill larger than the calls it contains**, and a ledger that only counted successes would
-        // report a run of three attempts as one call.
-        this.ledger?.record({
-          at: this.now().toISOString(),
-          model: this.model,
-          tag,
-          usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
-          costUsd: null,
-          attempt,
-          outcome: 'error',
-          durationMs: Date.now() - startedAt,
-          error: caught.message.slice(0, 200),
-        });
-
-        // A 401 and a timeout are answers about the configuration or the network rather than delays. A 429 is a delay
-        // with its own budget: the provider asked us to slow down, so ask again after the wait it named (or the
-        // capped, jittered curve when it named none).
-        if (caught instanceof LLMAuthError || caught instanceof LLMTimeoutError) {
-          throw caught;
-        }
-        if (caught instanceof LLMRateLimitError) {
-          if (rateLimitRetries >= this.rateLimitRetries) throw caught;
-          const wait = this.rateLimitWaitMs(caught, rateLimitRetries);
-          rateLimitRetries += 1;
-          await this.sleep(wait);
-          continue;
-        }
-
-        // On the last transient attempt, throw
-        if (transientRetries >= maxRetries) {
-          throw caught;
-        }
-
-        // Wait with exponential backoff before retrying
-        const delay = Math.min(1000 * Math.pow(2, transientRetries), 30_000);
-        transientRetries += 1;
-        await this.sleep(delay);
       }
+    } catch (error) {
+      // **One call-level record on the way out**, whatever ended the loop: the class of failure and the number of
+      // attempts it took are the two facts a dashboard groups a failing feature by.
+      const errorType = errorTypeOf(error);
+      telemetry?.counter(METRIC_NAMES.llmCalls, 1, {
+        provider: this.name,
+        model: this.model,
+        tag,
+        outcome: 'error',
+      });
+      telemetry?.histogram(
+        METRIC_NAMES.llmDuration,
+        (Date.now() - callStartedAt) / 1000,
+        { provider: this.name, model: this.model, tag, outcome: 'error' },
+        's',
+      );
+      span?.setAttributes({
+        'error.type': errorType,
+        'code_analyzer.llm.attempt': totalAttempts,
+      });
+      span?.recordError(error);
+      span?.setStatus(
+        'error',
+        error instanceof Error ? error.message.slice(0, 200) : String(error),
+      );
+      span?.end();
+      throw error;
     }
+  }
+
+  /** One retry decision, recorded identically for both budgets: counter, structured log and span event. */
+  private recordRetry(
+    telemetry: Telemetry | undefined,
+    span: TelemetrySpan | undefined,
+    reason: 'rate_limit' | 'transient',
+    attempt: number,
+  ): void {
+    telemetry?.counter(METRIC_NAMES.llmRetries, 1, { provider: this.name, reason });
+    const attributes = { provider: this.name, model: this.model, reason, attempt };
+    telemetry?.event(EVENT_NAMES.llmRetry, attributes, 'warn');
+    span?.addEvent(EVENT_NAMES.llmRetry, attributes);
   }
 
   /**

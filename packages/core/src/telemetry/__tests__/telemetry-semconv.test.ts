@@ -10,6 +10,8 @@ describe('telemetry semantic convention names', () => {
     expect(SPAN_NAMES).toEqual({
       pipelineRun: 'pipeline.run',
       pipelinePhase: 'pipeline.phase',
+      llmComplete: 'llm.complete',
+      llmCompleteWithTools: 'llm.complete_with_tools',
     });
     expect(Object.isFrozen(SPAN_NAMES)).toBe(true);
   });
@@ -23,6 +25,15 @@ describe('telemetry semantic convention names', () => {
       hooksInvocations: 'hooks.invocations',
       hooksErrors: 'hooks.errors',
       hooksDuration: 'hooks.duration',
+      llmCalls: 'llm.calls',
+      llmAttempts: 'llm.attempts',
+      llmDuration: 'llm.duration',
+      llmTokens: 'llm.tokens',
+      llmCost: 'llm.cost',
+      llmUnpricedCalls: 'llm.unpriced_calls',
+      llmRetries: 'llm.retries',
+      reviewFindings: 'review.findings',
+      reviewDropped: 'review.dropped',
       llmValidationFailures: 'llm.validation.failures',
       llmValidationRepairs: 'llm.validation.repairs',
     });
@@ -38,6 +49,8 @@ describe('telemetry semantic convention names', () => {
       hookFailed: 'hook.failed',
       hookTimeout: 'hook.timeout',
       hookSlow: 'hook.slow',
+      llmRetry: 'llm.retry',
+      llmBudgetExhausted: 'llm.budget_exhausted',
       llmValidationFailed: 'llm.validation.failed',
       llmValidationRepaired: 'llm.validation.repaired',
     });

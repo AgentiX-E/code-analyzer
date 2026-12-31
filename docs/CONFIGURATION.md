@@ -420,6 +420,24 @@ const telemetry = createOtelTelemetry(
 );
 ```
 
+**Recorded instruments.** Names live in `SPAN_NAMES` / `METRIC_NAMES` / `EVENT_NAMES` and metric names are
+prefixed `code_analyzer.` on the wire:
+
+- **Spans:** `pipeline.run`, `pipeline.phase`, `llm.complete`, `llm.complete_with_tools`.
+- **Metrics:** `pipeline.duration`, `pipeline.phase.duration`, `pipeline.graph.nodes`, `pipeline.graph.edges`,
+  `hooks.invocations`, `hooks.errors`, `hooks.duration`, `llm.calls`, `llm.attempts`, `llm.duration`,
+  `llm.tokens`, `llm.cost`, `llm.unpriced_calls`, `llm.retries`, `review.findings`, `review.dropped`,
+  `llm.validation.failures`, `llm.validation.repairs`.
+- **Events:** `pipeline.phase.failed`, `hook.failed`, `hook.timeout`, `hook.slow`, `llm.retry`,
+  `llm.budget_exhausted`, `llm.validation.failed`, `llm.validation.repaired`.
+
+LLM calls and review runs record through the same port: pass `telemetry` in `DeepSeekProvider` /
+`ZhipuProvider` options and in `LLMReviewEngine` options. A malformed model answer increments
+`llm.validation.failures` with `{feature, stage, validator, reason, outcome}` — `reason="invalid-json"` for an
+unparseable lane answer, `reason="truncated"` when the completion hit its token ceiling, and the field reasons
+(`missing-path`, `unknown-path`, `invalid-line`, `beyond-diff`, `bad-severity`, `bad-category`) when a parsed
+finding is rejected.
+
 **Query contract.** Because every metric point carries the allowed host dimensions, any OTLP backend can filter
 and group by them, e.g. PromQL through the Prometheus exporter's default `.` → `_` translation:
 

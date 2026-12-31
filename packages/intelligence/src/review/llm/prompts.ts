@@ -1758,17 +1758,59 @@ export function toFindings(list: unknown): LLMFinding[] {
     });
 }
 
-export function parseLLMResponse(raw: string): LLMFinding[] {
-  try {
-    const parsed = JSON.parse(stripFences(raw)) as { findings?: unknown };
-    return toFindings(parsed.findings);
-  } catch {
-    return [];
-  }
+/** Why a model answer could not be read as the finding contract. */
+export type LLMParseFailureReason =
+  'invalid-json' | 'not-object' | 'missing-findings' | 'truncated';
+
+/** A parse outcome: the findings that parsed, and the reason when nothing could be read. */
+export interface LLMParseResult<T> {
+  readonly value: T;
+  readonly failure?: { readonly reason: LLMParseFailureReason };
+}
+
+/** What the caller knows about the completion that produced the answer. */
+export interface LLMParseOptions {
+  /** True when the completion stopped at its token ceiling (`finishReason === 'length'`). */
+  readonly truncated?: boolean;
 }
 
 /**
- * **A fused answer, read as one list per question.**
+ * **The findings in one answer, and why there are none when there are none.**
+ *
+ * `parseLLMResponse` returned `[]` for both a model that answered `{"findings": []}` and a model that answered
+ * something unparseable, and a repair policy has to price those two states differently. The detailed variant keeps
+ * the existing signature's answer in `value` and names the rejection in `failure`; the short function delegates so
+ * there is one reader of the contract.
+ */
+export function parseLLMResponseDetailed(
+  raw: string,
+  options?: LLMParseOptions,
+): LLMParseResult<LLMFinding[]> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stripFences(raw));
+  } catch {
+    return {
+      value: [],
+      failure: { reason: options?.truncated === true ? 'truncated' : 'invalid-json' },
+    };
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { value: [], failure: { reason: 'not-object' } };
+  }
+  const findings = (parsed as { findings?: unknown }).findings;
+  if (!Array.isArray(findings)) {
+    return { value: [], failure: { reason: 'missing-findings' } };
+  }
+  return { value: toFindings(findings) };
+}
+
+export function parseLLMResponse(raw: string): LLMFinding[] {
+  return parseLLMResponseDetailed(raw).value;
+}
+
+/**
+ * **A fused answer, read as one list per question, with the same failure vocabulary.**
  *
  * The fused contract asks for `{"answers":[{"lane":"security","findings":[…]},…]}`, **one entry per lane whether or not
  * it has anything to say**, because §107.7 measured what a list of questions without a structure produces: ninety-one per
@@ -1781,28 +1823,48 @@ export function parseLLMResponse(raw: string): LLMFinding[] {
  * branch above exists to prevent one level down.
  *
  * The key of the map is the lane the answer named, or `''` when it named none; the engine decides what `''` means.
+ * A response that is an object but carries neither `answers` nor `findings` is `missing-findings`; one that is not an
+ * object at all is `not-object`.
  */
-export function parseFusedResponse(raw: string): Map<string, LLMFinding[]> {
+export function parseFusedResponseDetailed(
+  raw: string,
+  options?: LLMParseOptions,
+): LLMParseResult<Map<string, LLMFinding[]>> {
   const byLane = new Map<string, LLMFinding[]>();
   const push = (lane: string, findings: LLMFinding[]): void => {
     if (findings.length === 0) return;
     byLane.set(lane, [...(byLane.get(lane) ?? []), ...findings]);
   };
+  let parsed: unknown;
   try {
-    const parsed = JSON.parse(stripFences(raw)) as { answers?: unknown; findings?: unknown };
-    if (Array.isArray(parsed.answers)) {
-      for (const answer of parsed.answers) {
-        if (!answer || typeof answer !== 'object') continue;
-        const entry = answer as Record<string, unknown>;
-        const lane = typeof entry['lane'] === 'string' ? entry['lane'] : '';
-        push(lane, toFindings(entry['findings']));
-      }
-      // **An answer that filled `answers` and left `findings` at the top level as well** is a reviewer hedging between
-      // two contracts; both are read rather than one being discarded, because a finding is a sentence either way.
-    }
-    for (const found of toFindings(parsed.findings)) push(found.lane ?? '', [found]);
-    return byLane;
+    parsed = JSON.parse(stripFences(raw));
   } catch {
-    return byLane;
+    return {
+      value: byLane,
+      failure: { reason: options?.truncated === true ? 'truncated' : 'invalid-json' },
+    };
   }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { value: byLane, failure: { reason: 'not-object' } };
+  }
+  const shape = parsed as { answers?: unknown; findings?: unknown };
+  if (!Array.isArray(shape.answers) && !Array.isArray(shape.findings)) {
+    return { value: byLane, failure: { reason: 'missing-findings' } };
+  }
+  if (Array.isArray(shape.answers)) {
+    for (const answer of shape.answers) {
+      if (!answer || typeof answer !== 'object') continue;
+      const entry = answer as Record<string, unknown>;
+      const lane = typeof entry['lane'] === 'string' ? entry['lane'] : '';
+      push(lane, toFindings(entry['findings']));
+    }
+    // **An answer that filled `answers` and left `findings` at the top level as well** is a reviewer hedging between
+    // two contracts; both are read rather than one being discarded, because a finding is a sentence either way.
+  }
+  for (const found of toFindings(shape.findings)) push(found.lane ?? '', [found]);
+  return { value: byLane };
+}
+
+export function parseFusedResponse(raw: string): Map<string, LLMFinding[]> {
+  return parseFusedResponseDetailed(raw).value;
 }
