@@ -225,6 +225,9 @@
       "js-yaml": ">=4.3.3 <5",
       "semver@>=6.0.0 <6.3.2": ">=6.3.2 <7"
     },
+    "patchedDependencies": {
+      "nan@2.30.0": "patches/nan@2.30.0.patch"
+    },
     "auditConfig": {
       "ignoreCves": [
         "GHSA-vfj7-8cjw-p6xm"

@@ -1,0 +1,11 @@
+--- a/nan_json.h
++++ b/nan_json.h
+@@ -9,6 +9,8 @@
+ #ifndef NAN_JSON_H_
+ #define NAN_JSON_H_
+ 
++#include "v8-json.h"
++
+ #if NODE_MODULE_VERSION < NODE_0_12_MODULE_VERSION
+ #define NAN_JSON_H_NEED_PARSE 1
+ #else
