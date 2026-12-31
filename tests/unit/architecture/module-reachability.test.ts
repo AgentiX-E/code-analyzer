@@ -382,7 +382,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // surface over R-301 spec discovery with explicit candidate decisions.
       // **22 since R-308**, which added `commands/hitl.ts`: the standalone `hitl open/annotate/feedback`
       // terminal client over the shared HITL HTTP client and the deterministic regeneration request.
-      cli: 22,
+      // **23 since R-373**, which added `telemetry.ts`: the CLI's telemetry-from-env entry point, a module so the
+      // off-by-default switch can be tested without booting a command.
+      cli: 23,
       // **56 since R-370**, which added the eleven modules of `telemetry/`: the vendor-neutral port,
       // its attribute rules, Noop/Recording/Core implementations, the factory, env parsing, the semantic
       // convention constants and the structural OTEL bridge. They are modules because the port must be
@@ -391,7 +393,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // and ask surfaces share). 59 since R-371 added the three `context/` port modules: the `ContextProvider`/`FeedbackSink`
       // port types, their no-op defaults and the barrel that exports both. They are modules for the same
       // reason: the seam must be testable without a host store, and the engine imports the port only.
-      core: 60,
+      // **61 since R-373**, which added `telemetry/prometheus.ts`: the optional Prometheus exposition sink behind
+      // the server's opt-in `/metrics` route, a module so the exposition contract is testable without a server.
+      core: 61,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
       // rather than a branch inside the MCP tool because the decision is pure and must be testable without a pipeline —
@@ -653,7 +657,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **247 since R-340**, which added `review/agent/discovery.ts`: the discovery prompt - one further call per pull
       // request after the reading rounds, shown the comments already filed and the clipped diffs, offered only
       // `file_comment` / `task_done` and capped at two new claims (§397).
-      intelligence: 247,
+      // **248 since R-373**, which added `review/llm/validation.ts`: the one refusal classifier/recorder the parse
+      // sites outside the lane engine share.
+      intelligence: 248,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

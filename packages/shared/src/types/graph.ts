@@ -775,6 +775,11 @@ export interface MCPServerConfig {
   enableStreaming: boolean;
   enableResources: boolean;
   enablePrompts: boolean;
+  /**
+   * Optional telemetry port. When enabled, every `tools/call` that reaches the registry starts an `mcp.tool` span
+   * and records `mcp.tool.calls` / `mcp.tool.duration`; off by default and never required.
+   */
+  telemetry?: Telemetry;
 }
 
 /** Full configuration schema for Code Analyzer */

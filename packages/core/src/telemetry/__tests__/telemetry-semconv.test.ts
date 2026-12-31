@@ -15,6 +15,7 @@ describe('telemetry semantic convention names', () => {
       reviewPass: 'review.pass',
       reviewLane: 'review.lane',
       experienceContext: 'experience.context',
+      mcpTool: 'mcp.tool',
     });
     expect(Object.isFrozen(SPAN_NAMES)).toBe(true);
   });
@@ -25,6 +26,7 @@ describe('telemetry semantic convention names', () => {
       pipelinePhaseDuration: 'pipeline.phase.duration',
       pipelineGraphNodes: 'pipeline.graph.nodes',
       pipelineGraphEdges: 'pipeline.graph.edges',
+      pipelineFilesProcessed: 'pipeline.files.processed',
       hooksInvocations: 'hooks.invocations',
       hooksErrors: 'hooks.errors',
       hooksDuration: 'hooks.duration',
@@ -42,6 +44,8 @@ describe('telemetry semantic convention names', () => {
       experienceContextCalls: 'experience.context.calls',
       experienceContextDuration: 'experience.context.duration',
       experienceContextBytes: 'experience.context.bytes',
+      mcpToolCalls: 'mcp.tool.calls',
+      mcpToolDuration: 'mcp.tool.duration',
     });
     for (const name of Object.values(METRIC_NAMES)) {
       expect(name.startsWith('code_analyzer.')).toBe(false);

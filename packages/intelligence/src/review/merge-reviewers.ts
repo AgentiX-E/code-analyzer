@@ -27,7 +27,10 @@
 // de-duplication at 0.2215, plain score order at 0.2243 and the model's judgement at up to 0.2422. The first two are
 // what the fallback is for; the third is the hypothesis.
 
+import { classifyRefusal, recordRefusal } from './llm/validation.js';
+
 import type { LLMProvider } from './llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 
 /** One candidate comment, as the merge sees it. **`ref` is the caller's key and the only thing the answer may name.** */
 export interface MergeCandidate {
@@ -203,6 +206,7 @@ export interface MergeRequest {
   readonly provider: LLMProvider;
   readonly budget?: number;
   readonly tag?: string;
+  readonly telemetry?: Telemetry | undefined;
 }
 
 /**
@@ -239,7 +243,10 @@ export async function mergeReviewers(request: MergeRequest): Promise<MergeOutcom
     detail,
     calls: 1,
   });
-  if (parsed === null) return fallback('unparseable answer: no JSON object with a keep list');
+  if (parsed === null) {
+    recordRefusal(request.telemetry, 'review.merge', 'json', classifyRefusal(answer.content));
+    return fallback('unparseable answer: no JSON object with a keep list');
+  }
 
   const byRef = new Map(candidates.map((entry) => [entry.ref, entry]));
   const ordered = [...candidates].sort(compare);

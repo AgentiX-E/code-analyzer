@@ -37904,3 +37904,97 @@ workflow measurement; this round pins only the ≤ 1 ms per-call accounting case
 
 **6. Cost.** $0 — no LLM call; every test is local and deterministic (the loopback endpoint is a local
 `node:http` server, not a provider).
+
+### 441 R-373 (2026-12-31): W3 close-out — one refusal vocabulary at every parse site; W6 wiring — `/metrics` off by default, health `telemetryErrorCount`, `traceparent` ingress, `pipeline.files.processed`
+
+**1. What was built.** Two features, one commit: the remaining W3 parse sites share one refusal recorder, and the
+server / MCP / CLI wiring lands with every switch off by default.
+
+_W3 close-out — every remaining parse site records the same tuple._ `packages/intelligence/src/review/llm/validation.ts`
+(exported nowhere new; internal to the package) adds `answerHasJsonObject(raw)`, `classifyRefusal(raw)` and
+`recordRefusal(telemetry, feature, validator, reason, stage = 'parse')`. The classifier does not re-decide a refusal:
+a site calls it after its own reader has refused, and it only answers whether an object parsed (`shape`) or not
+(`invalid-json`). An optional `telemetry` option is added to `ClaimAdjudicator` (`review.adjudicate`),
+`FalsifierGate` (`review.falsifier`), `MergeRequest` / `mergeReviewers` (`review.merge`), `SynthesisRequest` /
+`synthesizeReviews` (`review.synthesize`), `CrosscheckOptions` / `SymbolCrosscheck` (`symbol.crosscheck`),
+`rerankCandidates` (`search.rerank`, validator `order`, `shape`/`empty`), `ExpansionOptions` / `expandQuestion`
+(`search.query_expansion`, validator `text`, `empty`), and `ReviewAgentOptions` (`review.agent` for unparseable tool
+arguments and a precision-filter reply that is not JSON — excluded from `AgentArmOptions`, so the published arms keep
+the same key set). With no telemetry the recorder is a no-op and every fallback returns what it returned before.
+
+_Semantic conventions._ `SPAN_NAMES.mcpTool = 'mcp.tool'`; `METRIC_NAMES.pipelineFilesProcessed =
+'pipeline.files.processed'`, `mcpToolCalls = 'mcp.tool.calls'`, `mcpToolDuration = 'mcp.tool.duration'`. The
+`telemetry-semconv.test.ts` pin is updated.
+
+_Pipeline file counts._ The orchestrator emits `pipeline.files.processed` after the parse phase from the records the
+scan and parse phases already keep: parsed files by language (`status=parsed`), failure paths attributed to their scan
+language with any remainder over the capped path list counted as `unknown` (`status=failed`), and unsupported paths the
+same way (`status=unsupported`). The sums equal the phase's own totals.
+
+_W6 wiring._ `PrometheusTelemetrySink` (`packages/core/src/telemetry/prometheus.ts`, exported from the core root) is a
+`TelemetrySink` that aggregates counters, keeps the last gauge and renders histograms as an open
+`_bucket{le="+Inf"}`/`_sum`/`_count` exposition with sorted series and escaped label values; a per-family series
+ceiling (2,000) counts dropped series. `ServerConfig.telemetry` adds `{ enabled, mode, attributes, metricDimensions,
+prometheus: { enabled } }`, all off by default; the environment contract fills whatever the config leaves unset, and
+`prometheus.enabled` implies metrics so the route has something to show. `createServer` registers `GET /metrics`
+only when `prometheus.enabled` (a 404 otherwise), returns `text/plain; version=0.0.4`, accepts a host-supplied
+`telemetry` through `ServerOptions`, and exposes the port as `ServerInstance.telemetry`. The health payload
+(`/health`, `{prefix}/health`, `{prefix}/health/ready`) carries `telemetryErrorCount`, read from the port's
+diagnostics (0 when off). `POST {prefix}/tools/call` starts an `mcp.tool` server span that joins an incoming
+`traceparent`, sets `outcome=ok|error`, and records `mcp.tool.calls` / `mcp.tool.duration` with `{tool, outcome}`;
+the MCP server (`CodeAnalyzerMCPServer`, `MCPServerConfig.telemetry`) records the same shape for every `tools/call`
+that reaches the registry. The CLI's `cliTelemetry(env)` returns the no-op port unless `CODE_ANALYZER_TELEMETRY` asks
+for a signal family and supplies the port to `ReviewAgent` in `pr-review`. `docs/CONFIGURATION.md` updates the
+instrument lists and documents the parse sites, the server wiring and the CLI switch.
+
+**2. The measurement.** No model call and no benchmark re-read: AACR F1 0.4081 (P 0.4930 / R 0.3481) against floor
+0.3739 and same-LLM competitor 0.2144; Martian all-173 P 0.4070 / R 0.4046 / F1 0.4058, Core-158 P 0.3895 / R 0.4241
+/ F1 0.4061 against floors 0.3858 / 0.3735 and same-LLM competitor 0.2591; EMSE 0.9827 vs 0.8671. A run of the built
+packages gives: telemetry off → `GET /metrics` 404, health `telemetryErrorCount 0`; telemetry on → a
+`POST /api/v1/tools/call` for a one-tool registry returns 200 and `GET /metrics` renders
+`code_analyzer_mcp_tool_calls_total{outcome="ok",tool="inspect_file"} 1` plus the `_bucket{le="+Inf"}` / `_sum` /
+`_count` of `code_analyzer_mcp_tool_duration`; the recorded `mcp.tool` span carries the caller's `traceId`
+(`4bf92f3577b34da6a3ce929d0e0e4736`) and `parentSpanId` (`00f067aa0ba902b7`) from the `traceparent` header. The same
+run exercises six refusal sites, each recording exactly one tuple (`review.adjudicate · json · invalid-json`,
+`review.falsifier · json · shape`, `review.merge · json · invalid-json`, `review.synthesize · json · shape`,
+`search.rerank · order · shape`, `search.query_expansion · text · empty`) while the public result is the same fallback
+as before, and the orchestrator's fixture run counts five files across `parsed` / `failed` / `unsupported` with the
+remaining two failed files attributed `unknown`.
+
+**3. Cases.** **37** new tests: `prometheus-sink.test.ts` in core (**9**: label/key escaping, counter sum and sort,
+open-bucket histogram, last gauge, value escaping, series ceiling and non-finite drop, reset, port-qualified names end
+to end); `a-refused-answer-is-counted-in-one-vocabulary.test.ts` in intelligence (**13**: classifier and no-op
+recorder, plus one case per site — adjudicator, falsifier, merge, synthesize, symbol crosscheck, rerank, query
+expansion, review agent filter); `files-processed-carry-language-and-outcome.test.ts` in analyzer (**2**: parsed,
+failed, unknown-remainder, unsupported and a run with no parse phase); `telemetry-wiring-keeps-metrics-off-until-asked.test.ts`
+in server (**6**: off by default with 404 and zero error count, Prometheus text with a real tool call, `traceparent`
+join on a recording port, error outcome for an `isError` result and for a throwing registry, health error count from
+the getter); `telemetry-tool-call-spans.test.ts` in MCP (**1**: one span and the call/duration samples over an
+in-memory MCP transport); `telemetry-from-env.test.ts` in CLI (**4**: off by default, enabled with attributes and
+dimensions, mode with none declared, malformed mode ignored with a warning); E2E
+`a-deployment-turns-telemetry-on-without-changing-its-answers.test.ts` (**2** over the built server and public
+intelligence entry points: the tool list answer is byte-identical with telemetry off and on while `/metrics` moves
+from 404 to 200, and a refused rerank plus a blank hypothesis are counted while the fused order is unchanged).
+Full `pnpm test:coverage`: **1 391 files passed, 6 skipped (1 397); 26 241 tests passed, 48 skipped (26 289)**;
+statements 99.5 % (61 570/61 889), branches 98.2 % (39 351/40 073), functions 99.8 % (8 961/8 978), lines 99.8 %
+(54 660/54 788). New files: `prometheus.ts` 98.52 / 96.96 / 100 / 100, `validation.ts` 100 / 100 / 100 / 100,
+`cli/src/telemetry.ts` 100 / 100 / 100 / 100; touched: `orchestrator.ts` 99.65 / 92.2 / 100 / 99.6, `http-server.ts`
+100 / 92.3 / 100 / 100, `mcp-server.ts` 100 / 96 / 100 / 100, `server-config.ts` 100 / 97.36 / 100 / 100. Build
+11/11; typecheck 18/18; `typecheck:tests:ratchet` 0; `lint:ratchet` clean (26 improved); Prettier clean;
+`gate:wiring`, `gate:telemetry-deps`, `gate:actions`, `gate:permissions`, `gate:corpus`, `gate:targets`,
+`docs:numbers`, `docs:status`, `docs:code-sync`, `docs:cli-gate` pass; `dead-code-gate` holds 12 corpora. Module
+counts: core 61, cli 23, intelligence 248. Register **204 rows / 200 DONE / 4 PART / 0 NONE, 181 O / 23 P / 0 C,
+strict unit 204 / strict E2E 204** (new row 204).
+
+**4. What did not move.** No prompt, default, feature flag, benchmark floor or target changed. A refusal recorded is a
+fallback already taken; with telemetry off every call site takes the same branch it took before, and the E2E proves
+the public tool list answer is byte-identical across the switch.
+
+**5. What is still open.** W5 adapter reference and conformance (`docs/integration/MICROGLIA.md`, port conformance
+tests, pilot pre-registration) and W7 web telemetry panel remain; W8's ¥25 diagnostic draw is conditional on W3 data;
+W9 host pilot (≥ 40 distinct tasks) follows W5. The 2 % wall-clock pipeline overhead is still a benchmark-workflow
+measurement (the per-call accounting case is pinned in CI). `qa.ask` has no parse stage to instrument, and the
+adjudicator's reader (`verdict.ts`) is counted at its caller. A host-supplied telemetry port owns its spans, so the
+server's `/metrics` route renders only the server's own sink when a host port overrides it.
+
+**6. Cost.** $0 — no LLM call; every test is local and deterministic (HTTP inject and in-memory MCP transport).

@@ -36,9 +36,11 @@ import {
   type DraftComment,
   type ReviewDeclaration,
 } from './tools.js';
+import { classifyRefusal, recordRefusal } from '../llm/validation.js';
 
 import type { ReviewRepository } from './repository.js';
 import type { LLMProvider } from '../llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 import type { ReviewComment } from '@code-analyzer/shared';
 
 /** How a changed file ended up. */
@@ -208,6 +210,11 @@ export interface ReviewAgentOptions {
   temperature?: number;
   /** Tag for the cost ledger. */
   tag?: string;
+  /**
+   * Telemetry port for refused answers (unparseable tool arguments, an unparseable precision-filter reply). Absent by
+   * default and excluded from `AgentArmOptions`, so the published arms stay the same key set.
+   */
+  telemetry?: Telemetry | undefined;
 }
 
 /** The reading loop's sampling temperature when no caller pins one — the value every published figure used. */
@@ -247,7 +254,9 @@ export const FILTER_EVIDENCE_PER_COMMENT_CHARS = 8_000;
  * The keys of the published arm. **`temperature` is not one of them**: it is a run control for reproducibility (R-291),
  * not a difference between the measured and the shipped reviewer — both default to `DEFAULT_REVIEW_TEMPERATURE`.
  */
-export type AgentArmOptions = Required<Omit<ReviewAgentOptions, 'limits' | 'tag' | 'temperature'>>;
+export type AgentArmOptions = Required<
+  Omit<ReviewAgentOptions, 'limits' | 'tag' | 'temperature' | 'telemetry'>
+>;
 
 export const BASELINE_AGENT_OPTIONS: Readonly<AgentArmOptions> = Object.freeze({
   maxFindingsPerFile: 3,
@@ -421,6 +430,7 @@ export class ReviewAgent {
     limits: Partial<AgentLimits>;
     temperature: number;
     tag: string;
+    telemetry: Telemetry | undefined;
   };
 
   constructor(provider: LLMProvider, options: ReviewAgentOptions = {}) {
@@ -465,6 +475,7 @@ export class ReviewAgent {
       limits: options.limits ?? {},
       temperature,
       tag: options.tag ?? 'agent-review',
+      telemetry: options.telemetry,
     };
   }
 
@@ -795,6 +806,7 @@ export class ReviewAgent {
           try {
             parsed = JSON.parse(call.arguments.length > 0 ? call.arguments : '{}');
           } catch {
+            recordRefusal(this.options.telemetry, 'review.agent', 'json', 'invalid-json');
             parsed = {};
           }
           const outcome = dispatchTool(
@@ -863,6 +875,7 @@ export class ReviewAgent {
         try {
           parsed = JSON.parse(call.arguments.length > 0 ? call.arguments : '{}');
         } catch {
+          recordRefusal(this.options.telemetry, 'review.agent', 'json', 'invalid-json');
           parsed = {};
         }
         const outcome = dispatchTool(
@@ -1042,11 +1055,15 @@ ${listed}
     }
     const start = raw.indexOf('{');
     const end = raw.lastIndexOf('}');
-    if (start === -1 || end <= start) return noRemoval('unparseable', raw.length);
+    if (start === -1 || end <= start) {
+      recordRefusal(this.options.telemetry, 'review.agent', 'json', classifyRefusal(raw));
+      return noRemoval('unparseable', raw.length);
+    }
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw.slice(start, end + 1));
     } catch {
+      recordRefusal(this.options.telemetry, 'review.agent', 'json', classifyRefusal(raw));
       return noRemoval('unparseable', raw.length);
     }
     const list =

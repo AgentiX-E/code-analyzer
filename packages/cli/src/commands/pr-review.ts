@@ -68,6 +68,7 @@ import {
   type ChangeSet,
 } from './change-set.js';
 import { describeSeverityLabels, failsOn, normalizeSeverity, severityRank } from './severity.js';
+import { cliTelemetry } from '../telemetry.js';
 import {
   checkStandards,
   createStandardsEngine,
@@ -765,6 +766,7 @@ async function reviewWithTheAgent(
   }
 
   const temperature = temperatureOf(options);
+  const telemetry = cliTelemetry();
   const agent = new ReviewAgent(provider, {
     // **Named, not spelled out.** `SHIPPED_AGENT_OPTIONS` is the arm this command runs; `BASELINE_AGENT_OPTIONS` is the
     // arm every earlier published figure was measured on, and the two differ in `allowOffDiff` and `title` - see
@@ -775,6 +777,7 @@ async function reviewWithTheAgent(
     ...(options.corroboratedFirst === true ? { corroboratedFirst: true } : {}),
     ...(options.agentTitle === false ? { title: false } : {}),
     ...(temperature === undefined ? {} : { temperature }),
+    ...(telemetry.enabled ? { telemetry } : {}),
     tag: 'pr-review:agent',
   });
 

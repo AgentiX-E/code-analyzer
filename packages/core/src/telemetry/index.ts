@@ -29,6 +29,14 @@ export {
 } from './recording.js';
 export { createTelemetry, type CreateTelemetryOptions } from './factory.js';
 export {
+  PROMETHEUS_MAX_SERIES_PER_FAMILY,
+  PrometheusTelemetrySink,
+  prometheusLabelKey,
+  prometheusLabelValue,
+  prometheusMetricName,
+  type PrometheusTelemetrySinkOptions,
+} from './prometheus.js';
+export {
   createOtelTelemetry,
   type OtelCounterLike,
   type OtelHistogramLike,

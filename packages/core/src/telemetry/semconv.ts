@@ -13,6 +13,7 @@ export const SPAN_NAMES = Object.freeze({
   reviewPass: 'review.pass',
   reviewLane: 'review.lane',
   experienceContext: 'experience.context',
+  mcpTool: 'mcp.tool',
 });
 
 /** Metric names, relative to the `code_analyzer.` namespace. */
@@ -21,6 +22,7 @@ export const METRIC_NAMES = Object.freeze({
   pipelinePhaseDuration: 'pipeline.phase.duration',
   pipelineGraphNodes: 'pipeline.graph.nodes',
   pipelineGraphEdges: 'pipeline.graph.edges',
+  pipelineFilesProcessed: 'pipeline.files.processed',
   hooksInvocations: 'hooks.invocations',
   hooksErrors: 'hooks.errors',
   hooksDuration: 'hooks.duration',
@@ -38,6 +40,8 @@ export const METRIC_NAMES = Object.freeze({
   experienceContextCalls: 'experience.context.calls',
   experienceContextDuration: 'experience.context.duration',
   experienceContextBytes: 'experience.context.bytes',
+  mcpToolCalls: 'mcp.tool.calls',
+  mcpToolDuration: 'mcp.tool.duration',
 });
 
 /** Event (structured log) names. */

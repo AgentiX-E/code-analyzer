@@ -17,14 +17,19 @@ import type { FastifyInstance } from 'fastify';
 function healthPayload(
   health: HealthReport,
   config: ServerConfig,
+  telemetryErrorCount: number,
 ): HealthReport & {
   name: string;
   environment: string;
+  telemetryErrorCount: number;
 } {
   return {
     ...health,
     name: config.metadata.name,
     environment: config.metadata.environment,
+    // **Kept outside the telemetry port by construction**: the count is read from the port's own diagnostics, so a
+    // backend that throws is counted without the counting path calling back into the backend that threw.
+    telemetryErrorCount,
   };
 }
 
@@ -39,7 +44,9 @@ export function registerHealthRoutes(
   app: FastifyInstance,
   config: ServerConfig,
   healthRegistry: HealthCheckRegistry,
+  getTelemetryErrorCount?: () => number,
 ): void {
+  const errorCount = (): number => getTelemetryErrorCount?.() ?? 0;
   // Liveness — always OK if the process is running
   app.get(`${config.apiPrefix}/health/live`, async (_req, reply) => {
     return reply.status(200).send({ status: 'alive' });
@@ -48,13 +55,13 @@ export function registerHealthRoutes(
   // Health alias at root-level for simplicity
   app.get('/health', { config: { skipAuth: true } }, async (_req, reply) => {
     const health = await healthRegistry.runAll();
-    return reply.status(200).send(healthPayload(health, config));
+    return reply.status(200).send(healthPayload(health, config, errorCount()));
   });
 
   // Full health check via registry
   app.get(`${config.apiPrefix}/health`, async (_req, reply) => {
     const health = await healthRegistry.runAll();
-    return reply.status(200).send(healthPayload(health, config));
+    return reply.status(200).send(healthPayload(health, config, errorCount()));
   });
 
   // Readiness — server is accepting requests and all critical checks pass
@@ -62,7 +69,7 @@ export function registerHealthRoutes(
     const ready = await healthRegistry.readiness();
     const health = await healthRegistry.runAll();
     const statusCode = ready ? 200 : 503;
-    return reply.status(statusCode).send(healthPayload(health, config));
+    return reply.status(statusCode).send(healthPayload(health, config, errorCount()));
   });
 
   // Root endpoint returns basic info

@@ -146,6 +146,13 @@ function makeServerConfig(): ServerConfig {
     keepAliveTimeout: 61000,
     sseHeartbeatMs: 15000,
     maxConnections: 0,
+    telemetry: {
+      enabled: false,
+      mode: 'off',
+      attributes: {},
+      metricDimensions: [],
+      prometheus: { enabled: false },
+    },
   };
 }
 

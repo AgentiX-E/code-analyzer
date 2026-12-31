@@ -3,7 +3,13 @@
 // Integrates GracefulShutdown, HealthCheckRegistry, rate limiting,
 // and max connection limits for production readiness.
 
-import { GracefulShutdown, HealthCheckRegistry } from '@code-analyzer/core';
+import {
+  createTelemetry,
+  GracefulShutdown,
+  HealthCheckRegistry,
+  PrometheusTelemetrySink,
+  telemetryConfigFromEnv,
+} from '@code-analyzer/core';
 import Fastify from 'fastify';
 
 import { HitlService } from './hitl/service.js';
@@ -24,6 +30,7 @@ import { resolveConfig } from './server-config.js';
 
 import type { WebhookConfig } from './routes/webhook.js';
 import type { DeepPartial, ServerConfig } from './server-config.js';
+import type { Telemetry, TelemetryMode } from '@code-analyzer/core';
 import type { InMemoryGraphStore } from '@code-analyzer/infra';
 import type { ToolRegistry } from '@code-analyzer/mcp';
 
@@ -54,6 +61,11 @@ export interface ServerOptions {
   graphql?: boolean;
   /** HITL service shared by the REST routes and the AG-UI event stream */
   hitl?: HitlService;
+  /**
+   * Telemetry port supplied by the host. **When present it wins over the config/env resolution**, because the host
+   * that owns the SDK owns the exporter; the Prometheus route, when enabled, still renders from its own sink.
+   */
+  telemetry?: Telemetry;
 }
 
 export interface ServerInstance {
@@ -73,6 +85,8 @@ export interface ServerInstance {
   readonly activeConnections: number;
   /** Durable HITL task and review service */
   readonly hitl: HitlService;
+  /** The telemetry port this server records through; the no-op singleton when telemetry is off. */
+  readonly telemetry: Telemetry;
 }
 
 /**
@@ -146,12 +160,58 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
   const healthRegistry =
     options.healthCheck ?? new HealthCheckRegistry({ version: config.metadata.version });
   const hitl = options.hitl ?? new HitlService();
-  registerHealthRoutes(app, config, healthRegistry);
+
+  // --- Telemetry ---
+  // **Off unless asked for, and a scrape route is its own switch.** The environment contract fills whatever the
+  // programmatic config left unset; an explicit `mode` wins over `enabled`, which wins over the environment, and a
+  // Prometheus scrape with telemetry otherwise off records metrics so the route has something to show.
+  const envTelemetry = telemetryConfigFromEnv(process.env);
+  const requestedMode: TelemetryMode =
+    config.telemetry.mode !== 'off'
+      ? config.telemetry.mode
+      : config.telemetry.enabled
+        ? 'all'
+        : 'off';
+  const mode: TelemetryMode =
+    requestedMode !== 'off'
+      ? requestedMode
+      : config.telemetry.prometheus.enabled
+        ? 'metrics'
+        : (envTelemetry.mode ?? 'off');
+  const prometheusSink = new PrometheusTelemetrySink();
+  const telemetry =
+    options.telemetry ??
+    createTelemetry({
+      mode,
+      attributes: { ...(envTelemetry.attributes ?? {}), ...config.telemetry.attributes },
+      metricDimensions:
+        config.telemetry.metricDimensions.length > 0
+          ? config.telemetry.metricDimensions
+          : (envTelemetry.metricDimensions ?? []),
+      sink: prometheusSink,
+    });
+
+  registerHealthRoutes(
+    app,
+    config,
+    healthRegistry,
+    () => telemetry.diagnostics?.().sinkErrors ?? 0,
+  );
+  if (config.telemetry.prometheus.enabled) {
+    // **Registered only when enabled**: with the switch off the path is a 404 like any other unconfigured route.
+    app.get('/metrics', async (_req, reply) => {
+      return reply
+        .header('content-type', 'text/plain; version=0.0.4; charset=utf-8')
+        .status(200)
+        .send(prometheusSink.render());
+    });
+  }
   registerToolRoutes(
     app,
     config,
     () => options.registry,
     () => options.graphStore,
+    () => telemetry,
   );
   registerSSERoutes(app, config, () => options.registry);
 
@@ -254,6 +314,7 @@ export async function createServer(options: ServerOptions): Promise<ServerInstan
     health: healthRegistry,
     shutdown,
     hitl,
+    telemetry,
     get activeConnections() {
       return activeConnections;
     },

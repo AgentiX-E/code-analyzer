@@ -21,7 +21,10 @@
 // its artifact still reported a union. A synthesis of one list is a sort, not n reviews; the set of review indices that
 // actually contributed travels with the outcome so the artifact can refuse to call a one-review cut a synthesis.
 
+import { classifyRefusal, recordRefusal } from './llm/validation.js';
+
 import type { LLMProvider } from './llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 
 /** One candidate finding, as the synthesis sees it. **`ref` is the caller's key and the only thing the answer may name. */
 export interface SynthesisCandidate {
@@ -177,6 +180,7 @@ export interface SynthesisRequest {
   readonly provider: LLMProvider;
   readonly budget?: number;
   readonly tag?: string;
+  readonly telemetry?: Telemetry | undefined;
 }
 
 /**
@@ -205,7 +209,10 @@ export async function synthesizeReviews(request: SynthesisRequest): Promise<Synt
     detail,
     calls: 1,
   });
-  if (parsed === null) return fallback('unparseable answer: no JSON object with a keep list');
+  if (parsed === null) {
+    recordRefusal(request.telemetry, 'review.synthesize', 'json', classifyRefusal(answer.content));
+    return fallback('unparseable answer: no JSON object with a keep list');
+  }
 
   const byRef = new Map(candidates.map((entry) => [entry.ref, entry]));
   const kept: SynthesisCandidate[] = [];

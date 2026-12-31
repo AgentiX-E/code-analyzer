@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>203</b><span>capabilities</span></li>
-    <li><b>199</b><span>done</span></li>
+    <li><b>204</b><span>capabilities</span></li>
+    <li><b>200</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>203</b><span>with an end-to-end case</span></li>
-    <li><b>180</b><span>ours only</span></li>
+    <li><b>204</b><span>with an end-to-end case</span></li>
+    <li><b>181</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">203</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">204</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">199</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">200</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -742,9 +742,9 @@
     </table>
   </section>
   <section>
-    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">138</span></h2>
+    <h2>researcher, I want every number to be reproducible and every difference to be real<span class="count">139</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 134</span>
+      <span class="mine">ours-only 135</span>
       <span class="public">public 4</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -1994,6 +1994,15 @@
         <td class="proof"><code>the-pull-request-title-reaches-the-review-prompt (3), the-title-repeat-rebuilds-from-its-committed-files (7)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§421 pre-registration; §422 reading; §423–§424 independent repeat; §425 default move) — R-355/R-356. ReviewAgent option title (default false in BASELINE_AGENT_OPTIONS and SHIPPED_AGENT_OPTIONS) puts a normalised &lt;pull_request_title&gt; block above the changed-file list in every group prompt when review({ title }) supplies one; a missing or blank title adds nothing and the option-off prompt is byte for byte the measured one. CLI --agent-title reads the title through getPR only when asked, and the harness agent_title switch records configuration.agentTitle and carries agentTitle into the field record. §420 opened the title at $0 (title-only missed goldens 8/8/9 against credits 2/4/5) and §421 pre-registers the one fresh paid draw (R-336 inputs except agent_title: on) at a $4 ceiling. The §421 fresh draw (run 51927222391, artifact 17905344568) read 171 comments / 71 true positives → all-173 F1 0.4128 and Core-158 F1 0.4073 against floors 0.3858 / 0.3735 → title-floor-cleared at $1.184366, the first single-pass folded budget-7 draw to clear both floors; the title prompt is a default-move candidate pending an independent repeat. The §423 independent repeat (run 51937229397, artifact 17910077297) read 172 comments / 70 true positives → all-173 F1 0.4058 and Core-158 F1 0.4061 against floors 0.3858 / 0.3735 → title-repeat-cleared at $0.972253; both floors clear again, so the pre-registered default move executed exactly as written (§425): SHIPPED_AGENT_OPTIONS.title = true (baseline keeps false, divergence ['allowOffDiff', 'title']), review pr --agent reads the title by default with --no-agent-title to turn it off, MARTIAN_AGENT_TITLE and the workflow agent_title default on, and explicit off still reproduces the pre-title prompt byte for byte; no floor or target moves.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">204</td>
+        <td class="cap">An operator can turn telemetry on and get the same answers: every refused model answer is counted under one feature/validator/reason vocabulary, GET /metrics exposes the recorded tool calls and per-language file outcomes as Prometheus text only when switched on, a tool call joins an incoming traceparent, health carries the port's error count, and the CLI honours CODE_ANALYZER_TELEMETRY<span class="surface">core telemetry, server, MCP, CLI, intelligence</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>a-refused-answer-is-counted-in-one-vocabulary, telemetry-wiring-keeps-metrics-off-until-asked, telemetry-tool-call-spans, prometheus-sink, telemetry-from-env, files-processed-carry-language-and-outcome, prometheus-sink (9)</code></td>
+        <td class="proof"><code>a-deployment-turns-telemetry-on-without-changing-its-answers</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§441) — R-373. Remaining W3 parse sites (adjudicator, falsifier, merge, synthesize, crosscheck, rerank, query-expansion, review-agent) record through one classifier (invalid-json/shape/empty); pipeline.files.processed counts every parsed/failed/unsupported file by language; the MCP server and the HTTP tool route record mcp.tool spans and counters; /metrics is a 404 unless telemetry.prometheus.enabled; createServer accepts a host port. No prompt, default, floor or ranking moved; ¥0.</td>
       </tr>
       </tbody>
     </table>

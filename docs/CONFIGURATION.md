@@ -423,13 +423,16 @@ const telemetry = createOtelTelemetry(
 **Recorded instruments.** Names live in `SPAN_NAMES` / `METRIC_NAMES` / `EVENT_NAMES` and metric names are
 prefixed `code_analyzer.` on the wire:
 
-- **Spans:** `pipeline.run`, `pipeline.phase`, `llm.complete`, `llm.complete_with_tools`.
-- **Metrics:** `pipeline.duration`, `pipeline.phase.duration`, `pipeline.graph.nodes`, `pipeline.graph.edges`,
-  `hooks.invocations`, `hooks.errors`, `hooks.duration`, `llm.calls`, `llm.attempts`, `llm.duration`,
-  `llm.tokens`, `llm.cost`, `llm.unpriced_calls`, `llm.retries`, `review.findings`, `review.dropped`,
-  `llm.validation.failures`, `llm.validation.repairs`.
+- **Spans:** `pipeline.run`, `pipeline.phase`, `llm.complete`, `llm.complete_with_tools`, `review.pass`,
+  `review.lane`, `experience.context`, `mcp.tool`.
+- **Metrics:** `pipeline.duration`, `pipeline.phase.duration`, `pipeline.files.processed` (`{language, status}`
+  for `parsed`/`failed`/`unsupported`), `pipeline.graph.nodes`, `pipeline.graph.edges`, `hooks.invocations`,
+  `hooks.errors`, `hooks.duration`, `llm.calls`, `llm.attempts`, `llm.duration`, `llm.tokens`, `llm.cost`,
+  `llm.unpriced_calls`, `llm.retries`, `review.findings`, `review.dropped`, `llm.validation.failures`,
+  `llm.validation.repairs`, `experience.context.calls`, `experience.context.duration`,
+  `experience.context.bytes`, `mcp.tool.calls`, `mcp.tool.duration` (`{tool, outcome}`).
 - **Events:** `pipeline.phase.failed`, `hook.failed`, `hook.timeout`, `hook.slow`, `llm.retry`,
-  `llm.budget_exhausted`, `llm.validation.failed`, `llm.validation.repaired`.
+  `llm.budget_exhausted`, `llm.validation.failed`, `llm.validation.repaired`, `experience.context.failed`.
 
 LLM calls and review runs record through the same port: pass `telemetry` in `DeepSeekProvider` /
 `ZhipuProvider` options and in `LLMReviewEngine` options. A malformed model answer increments
@@ -437,6 +440,28 @@ LLM calls and review runs record through the same port: pass `telemetry` in `Dee
 unparseable lane answer, `reason="truncated"` when the completion hit its token ceiling, and the field reasons
 (`missing-path`, `unknown-path`, `invalid-line`, `beyond-diff`, `bad-severity`, `bad-category`) when a parsed
 finding is rejected.
+
+**Every other parse site records the same tuple.** `ClaimAdjudicator` (`review.adjudicate`), `FalsifierGate`
+(`review.falsifier`), `mergeReviewers` (`review.merge`), `synthesizeReviews` (`review.synthesize`),
+`SymbolCrosscheck` (`symbol.crosscheck`), `rerankCandidates` (`search.rerank`), `expandQuestion`
+(`search.query_expansion`) and `ReviewAgent` (`review.agent` for unparseable tool arguments and precision-filter
+replies) accept an optional `telemetry` in their options. A refused answer is classified once: no parseable JSON
+object in the reply is `invalid-json`, an object that parsed but was refused is `shape`, and an empty text answer
+(for rerank and query expansion) is `empty`. With no telemetry passed the recorder is a no-op and the fallback
+behaviour is unchanged.
+
+**Server wiring (optional, off by default).** `ServerConfig.telemetry` accepts `enabled`, `mode`, `attributes`,
+`metricDimensions` and `prometheus.enabled` (default `false`). The environment contract fills whatever the
+programmatic config leaves unset. `GET /metrics` (roots path `/metrics`, Prometheus text 0.0.4) is registered only
+when `prometheus.enabled` is true; turning it on also records metrics so the route has something to expose.
+`POST {apiPrefix}/tools/call` starts an `mcp.tool` server span and joins the caller's trace when the request
+carries a `traceparent` header, recording `mcp.tool.calls` / `mcp.tool.duration` with `{tool, outcome}`. The MCP
+server (`CodeAnalyzerMCPServer`) records the same span and metrics when constructed with `telemetry`. The health
+payload (`GET /health`, `GET {apiPrefix}/health`, `GET {apiPrefix}/health/ready`) carries `telemetryErrorCount`,
+read from the port's diagnostics (0 when telemetry is off). A host can supply its own port through
+`createServer({ telemetry })`; the Prometheus route, when enabled, still renders from the server's own sink. The
+CLI reads `CODE_ANALYZER_TELEMETRY` (and the attribute/dimension variables) and is the no-op port when the mode is
+unset or `off`.
 
 **Query contract.** Because every metric point carries the allowed host dimensions, any OTLP backend can filter
 and group by them, e.g. PromQL through the Prometheus exporter's default `.` → `_` translation:

@@ -21,9 +21,11 @@
 //    order exactly as it was, and says so.
 
 import { LLMRateLimitError } from '../review/llm/provider.js';
+import { recordRefusal } from '../review/llm/validation.js';
 
 import type { LLMTokenUsage } from '../review/llm/cost.js';
 import type { LLMProvider } from '../review/llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 
 /** One candidate, as the prompt shows it and the caller gets it back. */
 export interface RerankCandidate {
@@ -223,7 +225,7 @@ export async function rerankCandidates<T extends { rank: number }>(
   candidates: T[],
   toCandidate: (value: T) => RerankCandidate,
   provider: LLMProvider | null,
-  options: { maxTokens?: number; timeout?: number } = {},
+  options: { maxTokens?: number; timeout?: number; telemetry?: Telemetry } = {},
 ): Promise<RerankResult<T>> {
   if (candidates.length < 2) {
     return {
@@ -298,6 +300,12 @@ export async function rerankCandidates<T extends { rank: number }>(
 
   const order = parseRerankAnswer(answer, candidates.length);
   if (order.length === 0) {
+    recordRefusal(
+      options.telemetry,
+      'search.rerank',
+      'order',
+      answer.trim() === '' ? 'empty' : 'shape',
+    );
     return {
       ordered: candidates,
       applied: false,

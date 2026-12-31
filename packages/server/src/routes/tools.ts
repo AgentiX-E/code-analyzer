@@ -1,10 +1,12 @@
 // @code-analyzer/server — Tools Routes
 // MCP tool listing and invocation via REST API.
 
+import { METRIC_NAMES, SPAN_NAMES } from '@code-analyzer/core';
 import { InMemoryGraphStore } from '@code-analyzer/infra';
 import { ToolContextImpl } from '@code-analyzer/mcp';
 
 import type { ServerConfig } from '../server-config.js';
+import type { Telemetry } from '@code-analyzer/core';
 import type { ToolRegistry } from '@code-analyzer/mcp';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 
@@ -54,6 +56,7 @@ export function registerToolRoutes(
   config: ServerConfig,
   getRegistry: () => ToolRegistry,
   getDefaultStore?: () => unknown,
+  getTelemetry?: () => Telemetry,
 ): void {
   const prefix = config.apiPrefix;
 
@@ -97,6 +100,30 @@ export function registerToolRoutes(
       });
     }
 
+    // **The server span joins the caller's trace when the request carried a `traceparent`.** Only the tool call
+    // itself is spanned here; what the tool does inside is attributed to the telemetry the tool's engine was given.
+    const telemetry = getTelemetry?.();
+    const header = request.headers['traceparent'];
+    const parent = typeof header === 'string' ? header : undefined;
+    const span =
+      telemetry?.enabled === true
+        ? telemetry.startSpan(SPAN_NAMES.mcpTool, {
+            kind: 'server',
+            attributes: { 'mcp.method.name': 'tools/call', tool: body.tool },
+            ...(parent === undefined ? {} : { parent }),
+          })
+        : undefined;
+    const started = Date.now();
+    const record = (outcome: 'ok' | 'error'): void => {
+      if (telemetry?.enabled !== true) return;
+      telemetry.counter(METRIC_NAMES.mcpToolCalls, 1, { tool: body.tool, outcome });
+      telemetry.histogram(
+        METRIC_NAMES.mcpToolDuration,
+        (Date.now() - started) / 1000,
+        { tool: body.tool, outcome },
+        's',
+      );
+    };
     try {
       // **A request without a store reaches the server's own default store**, so a browser client that
       // cannot serialise an InMemoryGraphStore still runs the store-backed tools (the Ask console, the
@@ -108,6 +135,12 @@ export function registerToolRoutes(
         body.args ?? {},
         contextFor(body.store ?? fallback),
       );
+      const outcome = result.isError === true ? 'error' : 'ok';
+      span?.setAttributes({ outcome });
+      if (outcome === 'error') span?.setStatus('error');
+      else span?.setStatus('ok');
+      span?.end();
+      record(outcome);
       return reply.status(200).send({
         tool: body.tool,
         success: !result.isError,
@@ -116,6 +149,11 @@ export function registerToolRoutes(
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      span?.setAttribute('outcome', 'error');
+      span?.recordError(err);
+      span?.setStatus('error', message);
+      span?.end();
+      record('error');
       return reply.status(500).send({
         error: 'TOOL_EXECUTION_FAILED',
         message,

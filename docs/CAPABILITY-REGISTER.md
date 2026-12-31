@@ -255,18 +255,19 @@ a register that only lists what exists cannot be used to decide what to build.**
 | 196 | **A researcher can read whether showing a pull request's title in the reading prompt closes the Martian floor — title-only missed goldens cover the credits both floors ask on all three committed budget-7 folded draws (R-336 8/2, R-337 8/4, R-348 9/5), so the title evidence opens at $0 and one fresh paid draw with the title shown is the next challenger** | Evaluation (`scripts/martian-agent-title.mjs`, CI `martian-agent-title.yml`), benchmarks (`martian-agent-title.json`) | O (no competitor or public harness prices a prompt-side evidence — the pull request's title — against a committed judged verdict table before buying an arm) | `the-title-evidence-is-priced-before-a-paid-draw-is-bought` (41) | `the-title-evidence-is-read-from-the-committed-draws` (4) | DONE (§420) — R-354. Reads the three committed budget-7 folded draws (R-336 160 comments / 63 TP / 0.3784, R-337 165 / 62 / 0.3669, R-348 174 / 62 / 0.3573; baseline 0.3675 / 0.3702, spread 0.0211 / 0.0345) against the 50-PR / 173-golden corpus with its PR titles and changed-line names. A missed golden is title-anchored when a note shares a ≥4-character title word (stopwords removed, whole-word case-insensitive) and title-only when none of those shared words appears in the pull request's changed-line names. Title-only misses read R-336 8 (core 7), R-337 8 (7) and R-348 9 (8); the conversion credits needed to clear all-173 0.3858 / Core-158 0.3735 are 2 / 0, 4 / 2 and 5 / 4, so title-only covers both floors on every draw → `title-open`: one fresh paid folded draw at budget 7 with the PR title shown in the reading prompt is the next challenger. No default, floor or target moves; `--check` is byte-idempotent and `--assert` restates every pin. |
 | 197 | **A reviewer can have the reading prompt show the pull request's title behind an off-by-default switch from the agent, the command and the harness, and a researcher can read it pre-registered before one fresh paid single-pass folded budget-7 draw and its independent repeat are bought** | Intelligence (review agent `title`, CLI `--agent-title`, harness `agent_title`), Evaluation (`docs/EVAL-CONTRACT.md` §421–§424), CI (`martian-harness.yml`, `martian-agent-title-draw.yml`, `martian-agent-title-repeat.yml`) | O (no competitor or public harness prices a prompt-side title input from committed draws and gates the default on a fresh paid arm) | `the-title-is-shown-only-when-asked` (6), `the-title-prompt-is-one-knob` (6), `the-title-repeat-is-read-against-its-pre-registered-rule` (5) | `the-pull-request-title-reaches-the-review-prompt` (3), `the-title-repeat-rebuilds-from-its-committed-files` (7) | DONE (§421 pre-registration; §422 reading; §423–§424 independent repeat; §425 default move) — R-355/R-356. `ReviewAgent` option `title` (default false in `BASELINE_AGENT_OPTIONS` and `SHIPPED_AGENT_OPTIONS`) puts a normalised `<pull_request_title>` block above the changed-file list in every group prompt when `review({ title })` supplies one; a missing or blank title adds nothing and the option-off prompt is byte for byte the measured one. CLI `--agent-title` reads the title through `getPR` only when asked, and the harness `agent_title` switch records `configuration.agentTitle` and carries `agentTitle` into the field record. §420 opened the title at $0 (title-only missed goldens 8/8/9 against credits 2/4/5) and §421 pre-registers the one fresh paid draw (R-336 inputs except `agent_title: on`) at a $4 ceiling. The §421 fresh draw (run `51927222391`, artifact `17905344568`) read 171 comments / 71 true positives → all-173 F1 **0.4128** and Core-158 F1 **0.4073** against floors 0.3858 / 0.3735 → `title-floor-cleared` at $1.184366, the first single-pass folded budget-7 draw to clear both floors; the title prompt is a default-move candidate pending an independent repeat. The §423 independent repeat (run `51937229397`, artifact `17910077297`) read 172 comments / 70 true positives → all-173 F1 **0.4058** and Core-158 F1 **0.4061** against floors 0.3858 / 0.3735 → `title-repeat-cleared` at $0.972253; both floors clear again, so the pre-registered default move executed exactly as written (§425): `SHIPPED_AGENT_OPTIONS.title = true` (baseline keeps `false`, divergence `['allowOffDiff', 'title']`), `review pr --agent` reads the title by default with `--no-agent-title` to turn it off, `MARTIAN_AGENT_TITLE` and the workflow `agent_title` default `on`, and explicit `off` still reproduces the pre-title prompt byte for byte; no floor or target moves. |
 
+| 204 | **An operator can turn telemetry on and get the same answers: every refused model answer is counted under one feature/validator/reason vocabulary, `GET /metrics` exposes the recorded tool calls and per-language file outcomes as Prometheus text only when switched on, a tool call joins an incoming `traceparent`, health carries the port's error count, and the CLI honours `CODE_ANALYZER_TELEMETRY`** | core telemetry, server, MCP, CLI, intelligence | O (OpenTelemetry GenAI guidance covers LLM calls, but no competitor in this register ships a vendor-neutral port with a default-off Prometheus bridge and a bounded refusal taxonomy) | `a-refused-answer-is-counted-in-one-vocabulary`, `telemetry-wiring-keeps-metrics-off-until-asked`, `telemetry-tool-call-spans`, `prometheus-sink`, `telemetry-from-env`, `files-processed-carry-language-and-outcome`, `prometheus-sink` (9) | `a-deployment-turns-telemetry-on-without-changing-its-answers` | DONE (§441) — R-373. Remaining W3 parse sites (`adjudicator`, `falsifier`, `merge`, `synthesize`, `crosscheck`, `rerank`, `query-expansion`, `review-agent`) record through one classifier (`invalid-json`/`shape`/`empty`); `pipeline.files.processed` counts every parsed/failed/unsupported file by language; the MCP server and the HTTP tool route record `mcp.tool` spans and counters; `/metrics` is a 404 unless `telemetry.prometheus.enabled`; `createServer` accepts a host port. No prompt, default, floor or ranking moved; ¥0. |
 ---
 
 ## 7. Coverage, counted
 
 |                             | rows | share |
 | --------------------------- | ---: | ----: |
-| `DONE`                      |  199 |  98 % |
+| `DONE`                      |  200 |  98 % |
 | `PART`                      |    4 |   2 % |
 | `NONE`                      |    0 |   0 % |
-| **with an end-to-end case** |  203 | 100 % |
-| **with a unit case**        |  203 | 100 % |
-| **`O` ours-only**           |  180 |  89 % |
+| **with an end-to-end case** |  204 | 100 % |
+| **with a unit case**        |  204 | 100 % |
+| **`O` ours-only**           |  181 |  89 % |
 | **`P` public**              |   23 |  11 % |
 | **`C` competitor-only**     |    0 |   0 % |
 
@@ -280,8 +281,8 @@ stories are complete — #32 closes story 5 (§415) — and the four open `PART`
 | 3. As an agent, I want one answer from whichever surface I ask                             |   14 |   14 |    0 |  11 |   3 |   0 |  14 |   14 |
 | 4. As a platform owner, I want several repositories and several languages                  |   16 |   16 |    0 |  12 |   4 |   0 |  16 |   16 |
 | 5. As a security owner, I want to know what the code exposes                               |    5 |    5 |    0 |   1 |   4 |   0 |   5 |    5 |
-| 6. As a researcher, I want every number to be reproducible and every difference to be real |  138 |  135 |    3 | 134 |   4 |   0 | 138 |  138 |
-| **total**                                                                                  |  203 |  199 |    4 | 180 |  23 |   0 | 203 |  203 |
+| 6. As a researcher, I want every number to be reproducible and every difference to be real |  139 |  136 |    3 | 135 |   4 |   0 | 139 |  139 |
+| **total**                                                                                  |  204 |  200 |    4 | 181 |  23 |   0 | 204 |  204 |
 
 **The four open rows are named rather than counted**: #51
 (the reviewer lane, built and dispatched and **refused as a default** in §165 because it did not clear its own bar),
@@ -301,12 +302,12 @@ against 327** (1.2 %), precision equal to or above the reference tool on every c
 a fact about the field rather than about this repository: static application-security testing is the one area where every
 serious competitor ships the same promise. It is recorded so the next round does not read 180 ours-only as "nothing is left".
 
-**Counted, not estimated**: two hundred and three rows, and **the two case rows are counted by the stricter of the two rules** - a
+**Counted, not estimated**: two hundred and four rows, and **the two case rows are counted by the stricter of the two rules** - a
 cell that names a file in backticks, which is the rule the test beside the renderer applies - while the page's tile counts
-every cell that is not `—` (203 end-to-end, 203 unit; the stricter count is 203 and 203). The two rules now differ by zero on end-to-end and zero on unit,
+every cell that is not `—` (204 end-to-end, 204 unit; the stricter count is 204 and 204). The two rules now differ by zero on end-to-end and zero on unit,
 they are both true, and **writing down which rule produces
 which is the point**: the previous block said `41` end-to-end and `21` unit cases while the stricter count was `44` and `27`,
-because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 180 capabilities no competitor in this register ships, against 0 that only
+because the prose was typed by hand and drifted every round a row was added. **The interesting number is the last pair**: 181 capabilities no competitor in this register ships, against 0 that only
 a competitor ships (down from 1 — R-191/§197 moved #32 from `C` to `P`: the last "competitor-only" row was dead-code
 precision, whose sole stated gap — ioredis recall 0 — was a false oracle positive, not a product gap; R-187/§193 had
 earlier moved #33 from `C` to `P` by pricing the cross-service HTTP-taint join).

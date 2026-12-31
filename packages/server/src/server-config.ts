@@ -3,7 +3,7 @@
 
 import type { MtlsConfig } from './middleware/mtls.js';
 import type { RateLimitConfig } from './middleware/rate-limit.js';
-import type { RoleName } from '@code-analyzer/core';
+import type { RoleName, TelemetryMode } from '@code-analyzer/core';
 
 /** Full server configuration. All fields have sensible defaults. */
 export interface ServerConfig {
@@ -33,6 +33,32 @@ export interface ServerConfig {
   sseHeartbeatMs: number;
   /** Maximum concurrent connections (default: 0 = unlimited) */
   maxConnections: number;
+  /** Telemetry port settings; off by default. */
+  telemetry: TelemetryServerConfig;
+}
+
+/**
+ * Telemetry settings for the HTTP server.
+ *
+ * **Every signal is off unless the deployment asks for it.** `mode` takes precedence over `enabled`; an unset mode
+ * defers to `enabled` (all families) and then to `CODE_ANALYZER_TELEMETRY`. The Prometheus scrape route is a
+ * separate switch: it is registered only when `prometheus.enabled` is true, and turning it on with telemetry off
+ * records metrics so the route has something to expose.
+ */
+export interface TelemetryServerConfig {
+  /** Convenience switch: `true` means all families when `mode` is unset. */
+  enabled: boolean;
+  /** Signal mode; `off` defers to `enabled` and then the environment. */
+  mode: TelemetryMode;
+  /** Host default dimensions attached to spans and events, and to metrics when allowlisted. */
+  attributes: Record<string, string>;
+  /** Keys from `attributes` that may appear on metric points. */
+  metricDimensions: string[];
+  /** Optional Prometheus text bridge. */
+  prometheus: {
+    /** Expose `GET /metrics`. Default false. */
+    enabled: boolean;
+  };
 }
 
 export interface CorsConfig {
@@ -161,6 +187,15 @@ export const DEFAULT_CONFIG: ServerConfig = {
   keepAliveTimeout: 61_000,
   sseHeartbeatMs: 15_000,
   maxConnections: 0,
+  telemetry: {
+    enabled: false,
+    mode: 'off',
+    attributes: {},
+    metricDimensions: [],
+    prometheus: {
+      enabled: false,
+    },
+  },
 };
 
 /**
@@ -206,6 +241,12 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
       logging: { ...DEFAULT_CONFIG.logging },
       rateLimit: { ...DEFAULT_CONFIG.rateLimit },
       metadata: { ...DEFAULT_CONFIG.metadata },
+      telemetry: {
+        ...DEFAULT_CONFIG.telemetry,
+        attributes: { ...DEFAULT_CONFIG.telemetry.attributes },
+        metricDimensions: [...DEFAULT_CONFIG.telemetry.metricDimensions],
+        prometheus: { ...DEFAULT_CONFIG.telemetry.prometheus },
+      },
     };
   }
 
@@ -233,5 +274,21 @@ export function resolveConfig(overrides?: DeepPartial<ServerConfig>): ServerConf
     keepAliveTimeout: overrides.keepAliveTimeout ?? DEFAULT_CONFIG.keepAliveTimeout,
     sseHeartbeatMs: overrides.sseHeartbeatMs ?? DEFAULT_CONFIG.sseHeartbeatMs,
     maxConnections: overrides.maxConnections ?? DEFAULT_CONFIG.maxConnections,
+    telemetry: {
+      enabled: overrides.telemetry?.enabled ?? DEFAULT_CONFIG.telemetry.enabled,
+      mode: overrides.telemetry?.mode ?? DEFAULT_CONFIG.telemetry.mode,
+      attributes: {
+        ...DEFAULT_CONFIG.telemetry.attributes,
+        ...((overrides.telemetry?.attributes as Record<string, string> | undefined) ?? {}),
+      },
+      metricDimensions:
+        overrides.telemetry?.metricDimensions !== undefined
+          ? [...overrides.telemetry.metricDimensions]
+          : [...DEFAULT_CONFIG.telemetry.metricDimensions],
+      prometheus: {
+        enabled:
+          overrides.telemetry?.prometheus?.enabled ?? DEFAULT_CONFIG.telemetry.prometheus.enabled,
+      },
+    },
   };
 }

@@ -8,7 +8,14 @@
 // - Auto-index failure reported to MCP client via notification
 // - /* v8 ignore file */ removed — covered by unit and integration tests
 
-import { createLogger, type Logger } from '@code-analyzer/core';
+import {
+  createLogger,
+  METRIC_NAMES,
+  NOOP_TELEMETRY,
+  SPAN_NAMES,
+  type Logger,
+  type Telemetry,
+} from '@code-analyzer/core';
 import { InMemoryGraphStore, createFileDiscoverer, AutoIndexer } from '@code-analyzer/infra';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -70,9 +77,11 @@ export class CodeAnalyzerMCPServer {
   private autoIndexer: AutoIndexerType | null = null;
   private resourceProvider: ResourceProvider;
   private promptProvider: PromptProvider;
+  private readonly telemetry: Telemetry;
 
   constructor(config: Partial<MCPServerConfig> = {}) {
     this.config = { ...DEFAULT_CONFIG, ...config };
+    this.telemetry = config.telemetry ?? NOOP_TELEMETRY;
     this.store = new InMemoryGraphStore();
     this.resourceProvider = new ResourceProvider(this.store);
     this.promptProvider = new PromptProvider(this.store);
@@ -169,10 +178,43 @@ export class CodeAnalyzerMCPServer {
         // **The profile travels with the call.** `tools/list` promised this client `profile` and now `tools/call` keeps
         // that promise; without the actor the registry answered any name in the map, which is how a `scout` client could
         // have deleted a project it was never shown.
-        const result = await this.registry.execute(name, argsObj, this.toolContext, {
-          profile,
-          readOnly: this.config.readOnly === true,
-        });
+        const telemetry = this.telemetry;
+        const span =
+          telemetry.enabled === true
+            ? telemetry.startSpan(SPAN_NAMES.mcpTool, {
+                kind: 'server',
+                attributes: { 'mcp.method.name': 'tools/call', tool: name },
+              })
+            : undefined;
+        const recordCall = (outcome: 'ok' | 'error'): void => {
+          if (telemetry.enabled !== true) return;
+          telemetry.counter(METRIC_NAMES.mcpToolCalls, 1, { tool: name, outcome });
+          telemetry.histogram(
+            METRIC_NAMES.mcpToolDuration,
+            (Date.now() - start) / 1000,
+            { tool: name, outcome },
+            's',
+          );
+        };
+        let result: Awaited<ReturnType<ToolRegistry['execute']>>;
+        try {
+          result = await this.registry.execute(name, argsObj, this.toolContext, {
+            profile,
+            readOnly: this.config.readOnly === true,
+          });
+        } catch (error) {
+          span?.setAttribute('outcome', 'error');
+          span?.recordError(error);
+          span?.setStatus('error', error instanceof Error ? error.message : String(error));
+          span?.end();
+          recordCall('error');
+          throw error;
+        }
+        const outcome = result.isError === true ? 'error' : 'ok';
+        span?.setAttribute('outcome', outcome);
+        span?.setStatus(outcome === 'error' ? 'error' : 'ok');
+        span?.end();
+        recordCall(outcome);
         if (result.metadata?.['denied'] !== undefined) {
           this.logger.warn('Refused a tool call outside the client profile', {
             toolName: name,

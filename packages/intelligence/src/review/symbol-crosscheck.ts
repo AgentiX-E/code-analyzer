@@ -27,7 +27,10 @@
 // rather than agreement. This is the rewrite half of that trade, and it is constrained to the one case where a rewrite
 // has evidence: **two quoted lines that do not say the same thing about one symbol.**
 
+import { classifyRefusal, recordRefusal } from './llm/validation.js';
+
 import type { CompletionOptions, CompletionResult, LLMProvider } from './llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 
 /** The contract's name, carried in the artifact, because a figure has to say which rule produced it. */
 export const CROSSCHECK_CONTRACT = 'two-sides-v1';
@@ -204,6 +207,8 @@ export interface CrosscheckOptions {
   maxRewriteChars?: number;
   /** The ledger tag, so the bill says which pass spent it. Default `crosscheck`. */
   tag?: string;
+  /** Telemetry port; an unreadable answer is recorded in the one refusal vocabulary, a no-op when absent. */
+  telemetry?: Telemetry | undefined;
 }
 
 const DEFAULTS = {
@@ -815,11 +820,13 @@ interface Question {
  */
 export class SymbolCrosscheck {
   private readonly provider: LLMProvider;
-  private readonly options: Required<CrosscheckOptions>;
+  private readonly options: Required<Omit<CrosscheckOptions, 'telemetry'>> & {
+    telemetry: Telemetry | undefined;
+  };
 
   constructor(provider: LLMProvider, options: CrosscheckOptions = {}) {
     this.provider = provider;
-    this.options = { ...DEFAULTS, ...options };
+    this.options = { ...DEFAULTS, ...options, telemetry: options.telemetry };
   }
 
   /** The questions one comment gets, under whichever contract this pass was constructed with. */
@@ -964,6 +971,12 @@ export class SymbolCrosscheck {
         }
         const verdict = question.parse(result.content);
         if (verdict === null) {
+          recordRefusal(
+            this.options.telemetry,
+            'symbol.crosscheck',
+            'json',
+            classifyRefusal(result.content),
+          );
           kept['unreadable'] += 1;
           reason = 'unreadable';
           break;

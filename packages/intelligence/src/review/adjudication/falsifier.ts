@@ -31,10 +31,12 @@
 // is the direction this device has always been allowed to fail in.
 
 import { text } from './verdict.js';
+import { classifyRefusal, recordRefusal } from '../llm/validation.js';
 
 import type { NumberedAddedLine } from './patch-lines.js';
 import type { LLMFinding } from '../llm/prompts.js';
 import type { CompletionOptions, LLMProvider } from '../llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 
 /**
  * **The two contracts a gate call can be run under, named in the artifact.**
@@ -511,14 +513,16 @@ export class FalsifierGate {
   private readonly provider: LLMProvider;
   private readonly timeout: number | undefined;
   private readonly contract: FalsifierContract;
+  private readonly telemetry: Telemetry | undefined;
 
   constructor(
     provider: LLMProvider,
-    options: { timeout?: number; contract?: FalsifierContract } = {},
+    options: { timeout?: number; contract?: FalsifierContract; telemetry?: Telemetry } = {},
   ) {
     this.provider = provider;
     this.timeout = options.timeout;
     this.contract = options.contract ?? FALSIFIER_CONTRACTS.v1;
+    this.telemetry = options.telemetry;
   }
 
   /** Run the gate over one file's claims. */
@@ -635,6 +639,7 @@ export class FalsifierGate {
 
     const read = readFalsifierAnswer(raw);
     if (read.kind === 'unreadable') {
+      recordRefusal(this.telemetry, 'review.falsifier', 'json', classifyRefusal(raw));
       report.unreadable = 1;
       report.dropped = shapeDropped.size;
       return {

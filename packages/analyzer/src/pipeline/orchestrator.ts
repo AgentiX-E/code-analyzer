@@ -311,6 +311,7 @@ export class PipelineOrchestrator {
         });
       }
       phaseResults.push(result);
+      if (phase.id === 'parse') this.recordFilesProcessed(telemetry, ctx);
 
       const phaseSeconds = result.duration / 1000;
       phaseSpan.setAttribute('status', result.status);
@@ -558,6 +559,86 @@ export class PipelineOrchestrator {
       if (!hook.onGraphDelta) return undefined;
       return () => hook.onGraphDelta!(delta);
     });
+  }
+
+  /**
+   * **How many files each language got through `parse`, by outcome.**
+   *
+   * The count comes from what the phases recorded rather than from a promise the caller made: `scan` holds every
+   * discovered file with its language, `parse` holds the parsed files, the failure paths and the unsupported paths.
+   * A language is attributed from the scan record when a path is named there and `unknown` for the remainder whose
+   * paths were capped out of the artifact - so the sums always equal the phase's own totals.
+   */
+  private recordFilesProcessed(telemetry: Telemetry, ctx: PipelineContext): void {
+    if (telemetry.enabled !== true) return;
+    const scan = ctx.phaseData.get('scan') as
+      { files?: ReadonlyArray<{ filePath?: unknown; language?: unknown }> } | undefined;
+    const parsed = ctx.phaseData.get('parse') as
+      | {
+          parsedFiles?: ReadonlyArray<{ filePath?: unknown; language?: unknown }>;
+          filesFailed?: unknown;
+          failurePaths?: ReadonlyArray<{ filePath?: unknown }>;
+          filesUnsupported?: unknown;
+          unsupportedPaths?: ReadonlyArray<{ filePath?: unknown; language?: unknown }>;
+        }
+      | undefined;
+    if (parsed === undefined) return;
+    const languageByPath = new Map<string, string>();
+    for (const file of scan?.files ?? []) {
+      if (typeof file.filePath === 'string') {
+        languageByPath.set(
+          file.filePath,
+          typeof file.language === 'string' ? file.language : 'unknown',
+        );
+      }
+    }
+    const count = (value: unknown): number => (typeof value === 'number' && value > 0 ? value : 0);
+
+    for (const file of parsed.parsedFiles ?? []) {
+      const language =
+        typeof file.language === 'string'
+          ? file.language
+          : ((typeof file.filePath === 'string' ? languageByPath.get(file.filePath) : undefined) ??
+            'unknown');
+      telemetry.counter(METRIC_NAMES.pipelineFilesProcessed, 1, { language, status: 'parsed' });
+    }
+
+    const failedPaths = parsed.failurePaths ?? [];
+    for (const entry of failedPaths) {
+      const language =
+        typeof entry.filePath === 'string'
+          ? (languageByPath.get(entry.filePath) ?? 'unknown')
+          : 'unknown';
+      telemetry.counter(METRIC_NAMES.pipelineFilesProcessed, 1, { language, status: 'failed' });
+    }
+    const failedRemainder = count(parsed.filesFailed) - failedPaths.length;
+    if (failedRemainder > 0) {
+      telemetry.counter(METRIC_NAMES.pipelineFilesProcessed, failedRemainder, {
+        language: 'unknown',
+        status: 'failed',
+      });
+    }
+
+    const unsupportedPaths = parsed.unsupportedPaths ?? [];
+    for (const entry of unsupportedPaths) {
+      const language =
+        typeof entry.language === 'string'
+          ? entry.language
+          : typeof entry.filePath === 'string'
+            ? (languageByPath.get(entry.filePath) ?? 'unknown')
+            : 'unknown';
+      telemetry.counter(METRIC_NAMES.pipelineFilesProcessed, 1, {
+        language,
+        status: 'unsupported',
+      });
+    }
+    const unsupportedRemainder = count(parsed.filesUnsupported) - unsupportedPaths.length;
+    if (unsupportedRemainder > 0) {
+      telemetry.counter(METRIC_NAMES.pipelineFilesProcessed, unsupportedRemainder, {
+        language: 'unknown',
+        status: 'unsupported',
+      });
+    }
   }
 
   private async finishPipeline(

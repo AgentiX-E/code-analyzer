@@ -20,7 +20,10 @@
 //    so this is not another place where one vendor is hard-coded — see the provider-agnostic rule this repository
 //    applies to every LLM-dependent component.
 
+import { recordRefusal } from '../review/llm/validation.js';
+
 import type { LLMProvider } from '../review/llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 
 /** A question, and the implementation a model wrote for it. */
 export interface ExpandedQuery {
@@ -33,6 +36,8 @@ export interface ExpansionOptions {
   maxTokens?: number;
   temperature?: number;
   timeout?: number;
+  /** Telemetry port; a hypothesis that cleans to nothing is recorded as a refused answer. */
+  telemetry?: Telemetry | undefined;
 }
 
 /**
@@ -98,7 +103,11 @@ export async function expandQuestion(
     tag: 'search:expand',
     ...(options.timeout === undefined ? {} : { timeout: options.timeout }),
   });
-  return { question, hypothesis: cleanHypothesis(completion.content) };
+  const hypothesis = cleanHypothesis(completion.content);
+  if (hypothesis === '') {
+    recordRefusal(options.telemetry, 'search.query_expansion', 'text', 'empty');
+  }
+  return { question, hypothesis };
 }
 
 /**

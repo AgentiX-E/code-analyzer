@@ -31,9 +31,11 @@ import {
   text,
   type AppliedVerdict,
 } from './verdict.js';
+import { classifyRefusal, recordRefusal } from '../llm/validation.js';
 
 import type { LLMFinding } from '../llm/prompts.js';
 import type { LLMProvider, CompletionOptions } from '../llm/provider.js';
+import type { Telemetry } from '@code-analyzer/core';
 
 /** What one candidate is, with everything the second reader needs and nothing it does not. */
 export interface AdjudicationCandidate {
@@ -145,7 +147,12 @@ export interface AdjudicationReport {
 export class ClaimAdjudicator {
   constructor(
     private readonly provider: LLMProvider,
-    private readonly options: { concurrency?: number; maxTokens?: number; timeout?: number } = {},
+    private readonly options: {
+      concurrency?: number;
+      maxTokens?: number;
+      timeout?: number;
+      telemetry?: Telemetry;
+    } = {},
   ) {}
 
   /** The last pass's counts, or `null` before the first one. */
@@ -209,6 +216,7 @@ export class ClaimAdjudicator {
 
     const read = readAdjudication(raw);
     if (read.kind === 'unreadable') {
+      recordRefusal(this.options.telemetry, 'review.adjudicate', 'json', classifyRefusal(raw));
       // **Unreadable is also open**, and for the same reason: the answer is not a refutation, and deleting a finding
       // because a parser did not understand a sentence converts a provider defect into a recall figure.
       const anchor = resolveAnchor(
