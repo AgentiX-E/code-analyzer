@@ -247,6 +247,25 @@ describe('resolveHostContext', () => {
     expect(resolved.receipt.decision).toBeNull();
     expect(resolved.block?.source).toBe('unnamed');
   });
+
+  it('**a provider whose text and ids are the wrong type resolves to empty, not served**', async () => {
+    const provider = providerOf(
+      () =>
+        ({
+          text: 42,
+          ids: 'not-an-array',
+          decision: 'kept',
+          provider: 'p',
+        }) as unknown as ContextResult,
+    );
+    const resolved = await resolveHostContext(provider, { task: 'qa.ask', text: 'q' });
+    expect(resolved.receipt.outcome).toBe('empty');
+    expect(resolved.receipt.ids).toEqual([]);
+    expect(resolved.receipt.decision).toBe('kept');
+    expect(resolved.receipt.bytes).toBe(0);
+    expect(resolved.receipt.sha256).toBeNull();
+    expect(resolved.block).toBeUndefined();
+  });
 });
 
 describe('renderHostContextBlock', () => {
@@ -279,5 +298,10 @@ describe('renderHostContextBlock', () => {
     expect(rendered).toContain('&lt;/host_context>');
     expect(rendered).toContain('&lt;host_context source="x">');
     expect(rendered).toContain('<host_context source="bad__source__inject" trust="untrusted">');
+  });
+
+  it('**a blank source falls back to the host label rather than an empty attribute**', () => {
+    const rendered = renderHostContextBlock({ source: '', text: 'note' });
+    expect(rendered).toContain('<host_context source="host" trust="untrusted">');
   });
 });

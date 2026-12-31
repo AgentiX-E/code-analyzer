@@ -106,4 +106,62 @@ describe('pipeline.files.processed', () => {
     await new PipelineOrchestrator([scan], { telemetry }).execute(contextWith());
     expect(filesProcessed(telemetry)).toEqual([]);
   });
+
+  it('attributes non-string records and truncated path lists to unknown without losing the total', async () => {
+    const telemetry = new RecordingTelemetry();
+    const scan = phase('scan', [], (ctx) => {
+      ctx.phaseData.set('scan', {
+        files: [
+          { filePath: 42, language: 'typescript' },
+          { filePath: '/repo/z.py', language: 'python' },
+          { filePath: '/repo/x.ts', language: null },
+        ],
+      });
+      return { phaseId: 'scan', status: 'success' };
+    });
+    const parse = phase('parse', ['scan'], (ctx) => {
+      ctx.phaseData.set('parse', {
+        parsedFiles: [
+          { filePath: '/repo/z.py', language: 'python' },
+          { filePath: '/repo/z.py' },
+          { filePath: 7 },
+        ],
+        filesFailed: 3,
+        failurePaths: [
+          { filePath: 9 },
+          { filePath: '/repo/missing.ts' },
+          { filePath: '/repo/z.py' },
+        ],
+        filesUnsupported: 5,
+        unsupportedPaths: [
+          { language: 'python' },
+          { filePath: '/repo/z.py' },
+          { filePath: '/repo/missing.ts' },
+          { filePath: 5 },
+        ],
+      });
+      return { phaseId: 'parse', status: 'success' };
+    });
+    const result = await new PipelineOrchestrator([scan, parse], {
+      telemetry,
+      runId: 'files-processed-unknown',
+    }).execute(contextWith());
+    expect(result.status).toBe('complete');
+    const records = filesProcessed(telemetry);
+    const totals = new Map<string, number>();
+    for (const record of records) {
+      const key = `${record.language}/${record.status}`;
+      totals.set(key, (totals.get(key) ?? 0) + record.value);
+    }
+    expect(Object.fromEntries(totals)).toEqual({
+      'python/parsed': 2,
+      'unknown/parsed': 1,
+      'unknown/failed': 2,
+      'python/failed': 1,
+      'python/unsupported': 2,
+      'unknown/unsupported': 3,
+    });
+    // 3 parsed + 3 failed + 4 named unsupported + 1 unattributed remainder = 11.
+    expect(records.reduce((sum, entry) => sum + entry.value, 0)).toBe(11);
+  });
 });

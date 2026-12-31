@@ -165,7 +165,8 @@ export async function resolveHostContext(
     );
     span?.recordError(error);
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    // The timeout promise is built before the race, so `timer` is always armed; `clearTimeout` ignores undefined.
+    clearTimeout(timer);
   }
 
   const bytes = outcome === 'served' ? Buffer.byteLength(text, 'utf8') : 0;

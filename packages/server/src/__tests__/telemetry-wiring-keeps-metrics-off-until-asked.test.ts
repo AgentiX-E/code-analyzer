@@ -5,7 +5,12 @@
 // `telemetry.prometheus.enabled` is true; when it is, a real tool call is visible in the exposition. The health
 // payload always carries `telemetryErrorCount`, and with telemetry off the server records nothing at all.
 
-import { HealthCheckRegistry, RecordingTelemetry, type Telemetry } from '@code-analyzer/core';
+import {
+  HealthCheckRegistry,
+  NOOP_SPAN,
+  RecordingTelemetry,
+  type Telemetry,
+} from '@code-analyzer/core';
 import { ToolRegistry } from '@code-analyzer/mcp';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
@@ -180,6 +185,51 @@ describe('server telemetry wiring', () => {
       await app.close();
     }
   });
+
+  it('turns telemetry on from enabled alone and from the scrape switch alone', async () => {
+    await withServer({ telemetry: { enabled: true } }, async (app, server) => {
+      expect(server.telemetry.enabled).toBe(true);
+      expect((await app.inject({ method: 'GET', url: '/metrics' })).statusCode).toBe(404);
+    });
+    await withServer({ telemetry: { prometheus: { enabled: true } } }, async (app, server) => {
+      expect(server.telemetry.enabled).toBe(true);
+      const metrics = await app.inject({ method: 'GET', url: '/metrics' });
+      expect(metrics.statusCode).toBe(200);
+      expect(metrics.body).toBe('');
+    });
+  });
+
+  it('takes programmatic metric dimensions over the environment contract', async () => {
+    const previousMode = process.env['CODE_ANALYZER_TELEMETRY'];
+    const previousDimensions = process.env['CODE_ANALYZER_TELEMETRY_METRIC_DIMENSIONS'];
+    try {
+      process.env['CODE_ANALYZER_TELEMETRY_METRIC_DIMENSIONS'] = 'tenant,env';
+      await withServer({}, async (app, server) => {
+        expect(server.telemetry.enabled).toBe(false);
+        expect((await app.inject({ method: 'GET', url: '/api/v1/health' })).statusCode).toBe(200);
+      });
+      process.env['CODE_ANALYZER_TELEMETRY'] = 'metrics';
+      await withServer({}, async (app, server) => {
+        expect(server.telemetry.enabled).toBe(true);
+        expect((await app.inject({ method: 'GET', url: '/api/v1/health' })).statusCode).toBe(200);
+      });
+      await withServer(
+        { telemetry: { enabled: true, metricDimensions: ['tenant'] } },
+        async (app) => {
+          const health = await app.inject({ method: 'GET', url: '/api/v1/health' });
+          expect(health.statusCode).toBe(200);
+        },
+      );
+    } finally {
+      if (previousMode === undefined) delete process.env['CODE_ANALYZER_TELEMETRY'];
+      else process.env['CODE_ANALYZER_TELEMETRY'] = previousMode;
+      if (previousDimensions === undefined) {
+        delete process.env['CODE_ANALYZER_TELEMETRY_METRIC_DIMENSIONS'];
+      } else {
+        process.env['CODE_ANALYZER_TELEMETRY_METRIC_DIMENSIONS'] = previousDimensions;
+      }
+    }
+  });
 });
 
 describe('health telemetryErrorCount', () => {
@@ -195,5 +245,35 @@ describe('health telemetryErrorCount', () => {
     } finally {
       await app.close();
     }
+  });
+
+  it('reports zero when the injected port has no diagnostics method', async () => {
+    const noop = (..._args: unknown[]): void => {
+      /* no-op */
+    };
+    const bare: Telemetry = {
+      enabled: true,
+      attributes: {},
+      startSpan: () => NOOP_SPAN,
+      counter: noop,
+      histogram: noop,
+      gauge: noop,
+      event: noop,
+      validation: noop,
+      child: () => bare,
+      flush: async () => undefined,
+    };
+    await withServer(
+      { telemetry: { mode: 'metrics', prometheus: { enabled: true } } },
+      async (app, server) => {
+        expect(server.telemetry).toBe(bare);
+        const health = await app.inject({ method: 'GET', url: '/api/v1/health' });
+        expect(JSON.parse(health.body) as { telemetryErrorCount: number }).toMatchObject({
+          telemetryErrorCount: 0,
+        });
+        expect((await app.inject({ method: 'GET', url: '/metrics' })).statusCode).toBe(200);
+      },
+      bare,
+    );
   });
 });
