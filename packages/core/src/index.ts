@@ -144,6 +144,23 @@ export type {
   ValidationRecord,
 } from './telemetry/index.js';
 
+// Host context & feedback ports
+export {
+  EMPTY_CONTEXT,
+  NOOP_CONTEXT_PROVIDER,
+  NOOP_EXPERIENCE,
+  NOOP_FEEDBACK_SINK,
+} from './context/index.js';
+export type {
+  ContextProvider,
+  ContextRequest,
+  ContextResult,
+  ExperiencePort,
+  FeedbackEvent,
+  FeedbackKind,
+  FeedbackSink,
+} from './context/index.js';
+
 // Lifecycle
 export { LifecycleManager } from './lifecycle/index.js';
 export type {

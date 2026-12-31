@@ -387,7 +387,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // its attribute rules, Noop/Recording/Core implementations, the factory, env parsing, the semantic
       // convention constants and the structural OTEL bridge. They are modules because the port must be
       // testable without a host SDK and each rule (dimensions, caps, reserved prefixes) is enforced once.
-      core: 56,
+      // **59 since R-371**, which added the three `context/` modules: the `ContextProvider`/`FeedbackSink`
+      // port types, their no-op defaults and the barrel that exports both. They are modules for the same
+      // reason: the seam must be testable without a host store, and the engine imports the port only.
+      core: 59,
       // **31 since iteration 177**, which added `cache/incremental-index-coordinator.ts`: the decision layer that makes
       // the three existing incremental engines reachable from the indexing lifecycle (capability #30). It is a module
       // rather than a branch inside the MCP tool because the decision is pure and must be testable without a pipeline —

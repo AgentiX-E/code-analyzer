@@ -174,6 +174,8 @@ export default defineConfig({
         'packages/core/src/logging/index.ts',
         // The telemetry module's public re-export list; every module behind it is counted.
         'packages/core/src/telemetry/index.ts',
+        // The context module's public re-export list; the port types and no-op defaults behind it are counted.
+        'packages/core/src/context/index.ts',
         // **A barrel that is a barrel**: eighteen re-exports and no construct of its own. The module behind it is at
         // 100 % on all four dimensions, so what this excludes is an import list.
         'packages/intelligence/src/qa/index.ts',
