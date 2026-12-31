@@ -4,7 +4,7 @@
 // narrow a view: the question and the two switches of Ask, the query and type filter of Search, the language
 // filter of the Dead Code record, the task selected on the HITL Review surface, the tool selected in the Tool
 // Workbench, the repository the Graph is scoped to, the name/attribute/value row of Telemetry, the severity
-// chips of PR Review — from
+// chips of PR Review, the cross-repository question and the repository group selected in Repo Groups — from
 // `window.location.hash`, writes every navigation back as a history entry, and a reload or a shared link opens
 // the same view narrowed the same way. The route is a hash, so one static bundle is served from any path without
 // a server rewrite, and Back/Forward move between visited views the way they move between pages.
@@ -31,12 +31,12 @@ export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
   search: ['q', 'type'],
   dashboard: [],
   architecture: [],
-  'cross-repo': [],
+  'cross-repo': ['q'],
   'pr-review': ['severity'],
   ask: ['q', 'scope', 'evidence'],
   'dead-code': ['lang'],
   tools: ['tool'],
-  'repo-groups': [],
+  'repo-groups': ['group'],
   'hitl-review': ['task'],
   telemetry: ['name', 'attr', 'value'],
 };
@@ -86,8 +86,9 @@ export function buildParams(
  * `evidence` on Ask are the question and its two switches, `q` and `type` on Search are the query and the type
  * filter, `lang` on Dead Code is the language,
  * `project` on Graph is the repository the graph is scoped to, `task` on HITL Review is the selected review task,
- * `tool` on Tools is the selected tool, `name`/`attr`/`value`
- * on Telemetry are the filter row, `severity` on PR Review is the severity chip; a blank value is no value and a key
+ * `tool` on Tools is the selected tool, `q` on Cross-Repo is the question across repositories, `group` on Repo
+ * Groups is the selected repository group, `name`/`attr`/`value` on Telemetry are the filter row, `severity` on
+ * PR Review is the severity chip; a blank value is no value and a key
  * belonging to another tab is dropped. `#/ask?q=…` and `#ask?q=…` parse the same.
  */
 export function parseRoute(hash: string): Route {

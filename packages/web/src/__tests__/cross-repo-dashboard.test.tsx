@@ -332,6 +332,43 @@ describe('the Cross-Repo dashboard', () => {
     expect(requests.some((entry) => entry.tool === 'cross_repo_search')).toBe(false);
   });
 
+  it('reads the question a link names, reports every change, and never runs the link by itself', async () => {
+    const onQueryChange = vi.fn();
+    stubFetch(fullHandler());
+    const { rerender } = render(
+      <CrossRepoDashboard initialQuery="parse" onQueryChange={onQueryChange} />,
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Indexed Repos')).toBeInTheDocument();
+    });
+    const input = screen.getByLabelText('Cross-repo search query');
+    expect(input).toHaveValue('parse');
+    // A link writes the box; the reader is the one who asks.
+    expect(requests.some((entry) => entry.tool === 'cross_repo_search')).toBe(false);
+
+    fireEvent.change(input, { target: { value: 'order' } });
+    expect(onQueryChange).toHaveBeenCalledWith('order');
+    expect(input).toHaveValue('order');
+
+    // A second link replaces the box without a keystroke.
+    rerender(<CrossRepoDashboard initialQuery="session" onQueryChange={onQueryChange} />);
+    expect(screen.getByLabelText('Cross-repo search query')).toHaveValue('session');
+  });
+
+  it('submits the question a link names once the reader asks', async () => {
+    stubFetch(fullHandler());
+    render(<CrossRepoDashboard initialQuery="parse" />);
+    await waitFor(() => {
+      expect(screen.getByText('Indexed Repos')).toBeInTheDocument();
+    });
+    expect(requests.some((entry) => entry.tool === 'cross_repo_search')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => {
+      expect(screen.getByText('2 results in 2 repositories')).toBeInTheDocument();
+    });
+    expect(requests).toContainEqual({ tool: 'cross_repo_search', args: { query: 'parse' } });
+  });
+
   it('navigates to the Repo Groups tab from the group card', async () => {
     const onNavigate = vi.fn();
     stubFetch(fullHandler());

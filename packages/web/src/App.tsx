@@ -197,6 +197,22 @@ const App: React.FC = () => {
     [applyParams],
   );
 
+  // **The workspace is view state too**: the cross-repository question and the selected repository group each
+  // rewrite the address bar in place, so a shared link opens the same question and the same group.
+  const setCrossRepoQuery = useCallback(
+    (query: string): void => {
+      applyParams('cross-repo', { q: query });
+    },
+    [applyParams],
+  );
+
+  const setRepoGroup = useCallback(
+    (groupId: string | null): void => {
+      applyParams('repo-groups', { group: groupId });
+    },
+    [applyParams],
+  );
+
   const runCommand = (item: CommandItem): void => {
     setPaletteOpen(false);
     if (item.kind === 'search') {
@@ -256,7 +272,13 @@ const App: React.FC = () => {
         )}
         {activeTab === 'dashboard' && <Dashboard />}
         {activeTab === 'architecture' && <ArchitecturePanel />}
-        {activeTab === 'cross-repo' && <CrossRepoDashboard onNavigate={navigate} />}
+        {activeTab === 'cross-repo' && (
+          <CrossRepoDashboard
+            onNavigate={navigate}
+            initialQuery={route.params['q'] ?? null}
+            onQueryChange={setCrossRepoQuery}
+          />
+        )}
         {activeTab === 'pr-review' && (
           <PRReviewPanel
             initialSeverity={route.params['severity'] ?? null}
@@ -282,7 +304,13 @@ const App: React.FC = () => {
         {activeTab === 'tools' && (
           <ToolWorkbench initialTool={route.params['tool'] ?? null} onToolSelect={setTool} />
         )}
-        {activeTab === 'repo-groups' && <RepoGroupManager onNavigate={navigate} />}
+        {activeTab === 'repo-groups' && (
+          <RepoGroupManager
+            onNavigate={navigate}
+            initialGroupId={route.params['group'] ?? null}
+            onGroupSelect={setRepoGroup}
+          />
+        )}
         {activeTab === 'hitl-review' && (
           <HitlReviewPanel
             initialTaskId={route.params['task'] ?? null}

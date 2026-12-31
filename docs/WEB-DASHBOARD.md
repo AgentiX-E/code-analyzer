@@ -43,11 +43,13 @@ The address bar names the open view — the tab and the parameters that narrow i
 | `#/hitl-review?task=hitl-queued`                           | HITL Review with that review task selected                                           |
 | `#/tools?tool=cross_repo_search`                           | the Tool Workbench with that tool selected in its runner                             |
 | `#/graph?project=landing`                                  | the Graph scoped to that indexed repository (`Whole graph` widens back)              |
+| `#/cross-repo?q=order`                                     | Cross-Repo with that question in the search box (the reader still presses Search)    |
+| `#/repo-groups?group=landing-group`                        | Repo Groups with that repository group selected                                      |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
-`graph: project`, `dead-code: lang`, `hitl-review: task`, `tools: tool`, `telemetry: name, attr, value`,
-`pr-review: severity`, every other tab none — so
+`graph: project`, `dead-code: lang`, `hitl-review: task`, `tools: tool`, `cross-repo: q`, `repo-groups: group`,
+`telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
 tab's own keys and drops a blank value;
 `buildParams` turns a shell change into the same shape in declared key order; `formatRoute` writes `#/<tab>` plus
@@ -63,14 +65,19 @@ may also carry a question (Ask) or a query (Search): typing text that matches no
 `AskPanel` (`onParamsChange`: the question and its two switches, `scope=workspace` and `evidence=1`),
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`),
-`ToolWorkbench` (`onToolSelect`) and `GraphExplorer` (`onProjectChange`) take their initial state as a prop and report a
+`ToolWorkbench` (`onToolSelect`), `GraphExplorer` (`onProjectChange`), `CrossRepoDashboard` (`onQueryChange`) and
+`RepoGroupManager` (`onGroupSelect`) take their initial state as a prop and report a
 change to the shell; the shell rebuilds the tab's own parameters with
 `buildParams` and writes the hash with `replaceState`, so the address bar stays shareable and a linked view reopens
 with the same filter, while a typed keystroke adds no history entry and Back still walks between tabs. Picking the
 filter the link already names rewrites nothing. The PR Review severity, the selected HITL task and the selected tool are the view's
 state, so they survive a project reload; a link's unknown severity opens unfiltered, a bare HITL tab selects the
 first task in the list while keeping its bare hash, and a bare Tools tab selects the first visible tool while keeping
-its bare hash. **A repository row in the Overview is a door**: clicking it navigates to the Graph with `project`
+its bare hash. The cross-repository question and the selected repository group are view state too: typing in the
+cross-repo box writes `#/cross-repo?q=<text>` and a link writes the box without running the search by itself, while
+selecting a group (or creating one) writes `#/repo-groups?group=<id>`. A linked group the server does not hold leaves
+the selection empty rather than guessing another group, and deleting the selected group clears the panel and drops the
+parameter in place. **A repository row in the Overview is a door**: clicking it navigates to the Graph with `project`
 carried in the hash (`#/graph?project=landing`), and the scoped panel's `Whole graph` button reports `null` so the
 shell drops the parameter in place (`#/graph`). A citation in an Ask answer is a door: its button reports the
 cited symbol name to the shell, which navigates to Search with that name already in the box
@@ -197,6 +204,9 @@ Multi-repository analysis and management.
 - **Stats Grid**: Monitored repos count, total symbols, cross-repo edges, API contracts
 - **Repository Groups**: Create and manage groups of related repositories
 - **Dependency Graph**: Visualize cross-repo dependencies
+- **Search Across Repositories**: `cross_repo_search` draws each hit with its repo, file and line; the typed question is
+  written to `#/cross-repo?q=<text>` in place, a linked question prefills the box without running the tool, and the
+  reader's Search button is what asks the tool
 - **Version Compatibility**: Detect and resolve version conflicts across repos
 - **Activity Feed**: Track cross-repo PRs and changes
 
@@ -221,6 +231,8 @@ Manage groups of related repositories for cross-repo analysis.
 **Features:**
 
 - **Sidebar**: List of all repo groups with create/delete actions
+- **Selection Link**: the selected group is written to `#/repo-groups?group=<id>` in place; a linked group the server
+  does not hold leaves the empty selection rather than guessing, and deleting the selected group drops the parameter
 - **Create Form**: Inline form for creating new groups
 - **Repo Management**: Add repos via GitHub URL or `owner/repo` format
 - **Role Assignment**: Classify repos as Primary, Dependency, or Consumer

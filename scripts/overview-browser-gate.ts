@@ -879,8 +879,10 @@ export async function runOverviewBrowserGate(
     const visited: string[] = [];
     let crossRepoDocumented = false;
     let crossRepoSearchLive = false;
+    let crossRepoQueryInUrl = false;
     let repoGroupsDocumented = false;
     let repoGroupCreated = false;
+    let repoGroupSelectionInUrl = false;
     let prReviewDocumented = false;
     let prReviewFilterLive = false;
     let prReviewSeverityInUrl = false;
@@ -928,6 +930,12 @@ export async function runOverviewBrowserGate(
           })()`,
         );
         if (typed) {
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/cross-repo?q=order'",
+            'the typed cross-repo question is in the address bar',
+          );
           await pointerClick(chrome.cdp, sessionId, '.cross-repo-search button[type="submit"]');
           await waitUntil(
             chrome.cdp,
@@ -936,6 +944,11 @@ export async function runOverviewBrowserGate(
             'Cross-Repo search result for the typed query',
           );
           crossRepoSearchLive = true;
+          crossRepoQueryInUrl = await evaluate<boolean>(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/cross-repo?q=order'",
+          );
         }
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'cross-repo.png');
@@ -993,7 +1006,18 @@ export async function runOverviewBrowserGate(
             "(document.querySelector('.repo-group-manager')?.textContent ?? '').includes('Gate Group')",
             'Repo Groups list showing the created group',
           );
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/repo-groups?group=gate-group-1'",
+            'the created repository group is in the address bar',
+          );
           repoGroupCreated = true;
+          repoGroupSelectionInUrl = await evaluate<boolean>(
+            chrome.cdp,
+            sessionId,
+            "location.hash === '#/repo-groups?group=gate-group-1'",
+          );
         }
         if (options.screenshotDir !== undefined) {
           const file = join(options.screenshotDir, 'repo-groups.png');
@@ -1302,7 +1326,9 @@ export async function runOverviewBrowserGate(
     checks['repo-groups-panel-live'] = repoGroupsDocumented;
     checks['pr-review-panel-live'] = prReviewDocumented;
     checks['cross-repo-search-live'] = crossRepoSearchLive;
+    checks['cross-repo-query-in-url'] = crossRepoQueryInUrl;
     checks['repo-groups-create-live'] = repoGroupCreated;
+    checks['repo-group-selection-in-url'] = repoGroupSelectionInUrl;
     checks['pr-review-filter-live'] = prReviewFilterLive;
     checks['pr-review-severity-in-url'] = prReviewSeverityInUrl;
     checks['telemetry-panel-live'] = telemetryDocumented;
@@ -1553,6 +1579,8 @@ export async function runOverviewBrowserGate(
     let deepLinkAskOptions = false;
     let deepLinkTool = false;
     let deepLinkGraphProject = false;
+    let deepLinkCrossRepoQuery = false;
+    let deepLinkRepoGroup = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -1748,6 +1776,63 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/graph?project=landing' && document.title === 'Graph · Code Analyzer'",
     );
+    // **The workspace is a link too**: a fresh document at `#/cross-repo?q=order` writes the question into the
+    // cross-repo box without running the tool by itself, and the reader's click draws the fixture hit; a fresh
+    // document at `#/repo-groups?group=landing-group` opens Repo Groups with the linked group selected.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=10#/cross-repo?q=order` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Cross-Repo' && document.querySelector('input[aria-label=\"Cross-repo search query\"]')?.value === 'order' && document.querySelector('.cross-repo-dashboard .search-results') === null",
+      'deep link opened Cross-Repo with the linked question and no search run yet',
+    );
+    if (options.screenshotDir !== undefined) {
+      await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "(() => { const form = document.querySelector('.cross-repo-search'); form?.scrollIntoView({ block: 'center' }); return true; })()",
+      );
+      const file = join(options.screenshotDir, 'cross-repo-linked.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    await pointerClick(chrome.cdp, sessionId, '.cross-repo-search button[type="submit"]');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "(document.querySelector('.cross-repo-dashboard .search-results')?.textContent ?? '').includes('shop.createOrder')",
+      'the linked cross-repo question drew the fixture hit on submit',
+    );
+    deepLinkCrossRepoQuery = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/cross-repo?q=order' && document.title === 'Cross-Repo · Code Analyzer'",
+    );
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=11#/repo-groups?group=landing-group` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Repo Groups' && document.querySelector('.group-item.active .group-name')?.textContent === 'Landing Group' && document.querySelector('.detail-header h3')?.textContent === 'Landing Group'",
+      'deep link opened Repo Groups with the linked group selected',
+    );
+    if (options.screenshotDir !== undefined) {
+      const file = join(options.screenshotDir, 'repo-groups-linked.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    deepLinkRepoGroup = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/repo-groups?group=landing-group' && document.title === 'Repo Groups · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -1767,6 +1852,8 @@ export async function runOverviewBrowserGate(
     checks['deep-link-ask-options'] = deepLinkAskOptions;
     checks['deep-link-tool'] = deepLinkTool;
     checks['deep-link-graph-scope'] = deepLinkGraphProject;
+    checks['deep-link-cross-repo-query'] = deepLinkCrossRepoQuery;
+    checks['deep-link-repo-group'] = deepLinkRepoGroup;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

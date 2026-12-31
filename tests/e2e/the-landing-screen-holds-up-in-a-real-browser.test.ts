@@ -14,7 +14,10 @@
 // filter narrows the six lanes to the promises that match (Kotlin leaves one lane and two promises), and the empty
 // state clears back to all six lanes. A repository row is a door: clicking it opens `#/graph?project=<id>` with the
 // scope named in the toolbar, the scoped graph drawn, and `Whole graph` widening back in place; a fresh document at
-// that link opens the same scoped graph.
+// that link opens the same scoped graph. The workspace is a link: a typed cross-repo question writes
+// `#/cross-repo?q=<text>`, a created repository group writes `#/repo-groups?group=<id>`, and a fresh document at
+// either link opens the same box or the same selected group — the linked question waits for the reader to press
+// Search rather than running the tool by itself.
 //
 // This drives the shipped browser gate against a real Chromium, the real server over a fixture registry and the
 // real same-origin auth proxy. A machine without Chromium reports skipped, never pass.
@@ -92,7 +95,9 @@ describe('the landing screen in a real browser', () => {
         'repo-groups-panel-live',
         'pr-review-panel-live',
         'cross-repo-search-live',
+        'cross-repo-query-in-url',
         'repo-groups-create-live',
+        'repo-group-selection-in-url',
         'pr-review-filter-live',
         'telemetry-panel-live',
         'telemetry-filter-live',
@@ -126,6 +131,8 @@ describe('the landing screen in a real browser', () => {
         'tool-selection-in-url',
         'deep-link-tool',
         'deep-link-graph-scope',
+        'deep-link-cross-repo-query',
+        'deep-link-repo-group',
         'phone-viewport-width',
         'no-horizontal-overflow-phone',
         'phone-all-tabs-visible',
@@ -160,6 +167,7 @@ describe('the landing screen in a real browser', () => {
       expect(readdirSync(screenshotDir).sort()).toEqual([
         'ask.png',
         'command-palette.png',
+        'cross-repo-linked.png',
         'cross-repo.png',
         'dead-code-filtered.png',
         'dead-code.png',
@@ -170,6 +178,7 @@ describe('the landing screen in a real browser', () => {
         'overview-filtered.png',
         'pr-review-filtered.png',
         'pr-review.png',
+        'repo-groups-linked.png',
         'repo-groups.png',
         'search.png',
         'telemetry-filtered.png',

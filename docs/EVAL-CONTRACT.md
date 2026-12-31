@@ -38704,3 +38704,73 @@ verifiers pass.
 
 **6. Cost.** ¥0 — no LLM call, no tool call; the gate's fixture registry answers `list_projects`, `index_status` and
 `search_graph` in memory.
+
+### 453 R-385 (2026-12-31): the workspace is a link — the cross-repository question and the selected repository group in the address bar
+
+**1. What was built.** _Route (`packages/web/src/routing.ts`)._ `cross-repo` owns `q` and `repo-groups` owns `group`
+in `TAB_PARAMS`, so `#/cross-repo?q=order` parses to `{ tab: 'cross-repo', params: { q: 'order' } }` and
+`#/repo-groups?group=landing-group` to `{ tab: 'repo-groups', params: { group: 'landing-group' } }`, a blank value or a
+foreign key is dropped, values decode, and `formatRoute` writes them back; `parseRoute` and `formatRoute` still read the
+one table. The last two tabs that held view state now own their parameter.
+
+_Shell (`packages/web/src/App.tsx`)._ `setCrossRepoQuery(query)` and `setRepoGroup(groupId)` rebuild the tab's own
+parameter with `buildParams` and write the hash with `replaceState`, so a typed question or a picked group is
+shareable without filling Back. `CrossRepoDashboard` receives `initialQuery={route.params['q'] ?? null}` and
+`onQueryChange={setCrossRepoQuery}`; `RepoGroupManager` receives `initialGroupId={route.params['group'] ?? null}` and
+`onGroupSelect={setRepoGroup}`.
+
+_Cross-Repo (`packages/web/src/components/CrossRepoDashboard.tsx`)._ The panel takes `initialQuery` (default `null`)
+and `onQueryChange`. The box initialises from the link, an effect follows a new `initialQuery` (a link wins), and every
+keystroke reports the text through `onQueryChange`. **A link never runs the tool by itself**: no effect calls
+`cross_repo_search`; the reader presses Search, the same rule a linked tool and a linked question already keep.
+
+_Repo Groups (`packages/web/src/components/RepoGroupManager.tsx`)._ The panel takes `initialGroupId` (default `null`)
+and `onGroupSelect` (`(groupId: string | null) => void`). The selection initialises from the link, an effect follows a
+new one, clicking a group row reports the pick, and creating a group reports the new id. `load` keeps the server's
+first group for a bare tab (`current === null`), keeps a current selection the server still holds, and leaves the
+selection empty when a current selection is not in the list — a link naming a group the server does not hold shows
+`Select a Group` rather than guessing another group. Deleting the selected group reports `null`, which drops `group`
+from the hash in place.
+
+**2. Why the workspace is a link.** The Cross-Repo question and the Repo Groups selection were the last two pieces of
+view state that lived only in a component: a reader could type a question across repositories or open a group and had
+no address to hand someone. Carrying both in the route table closes the address-bar series across all thirteen tabs —
+every tab that holds a selection or a filter now owns its declared key — while the rule that a link describes a view
+without executing a tool is kept.
+
+**3. Cases.** 8 new tests (web suite **24 files / 444 tests**, 100 % statements, branches, functions and lines):
+`routing` 11 (`cross-repo` `q` and `repo-groups` `group` parse / blank / foreign-key / decode / build / format /
+round-trip cases folded into the existing cases), `cross-repo-dashboard` 16 from 14 (a link writes the box without
+running `cross_repo_search`, every change reports once, a second link replaces the box; the linked question submits
+on the reader's Search and draws the fixture hit), `repo-group-manager` 27 from 23 (a link selects its group, a second
+link replaces it, a click reports the pick once; an unknown linked group leaves nothing selected; an empty server list
+shows the empty selection; deleting the unselected group reports nothing while deleting the selected group reports
+`null`), `App` 37 from 35 (`/#/cross-repo?q=order` opens Cross-Repo with the question and the title, typing rewrites
+`#/cross-repo?q=create+order` with `replaceState` and no `pushState`; `/#/repo-groups?group=g2` opens the linked group
+and clicking another writes `#/repo-groups?group=g1` in place). The landing browser gate
+(`scripts/overview-browser-gate.ts`) is now **69/69** checks with four new ones — `cross-repo-query-in-url` (typing
+`order` writes `#/cross-repo?q=order` and the fixture hit draws on submit), `repo-group-selection-in-url` (creating
+`Gate Group` writes `#/repo-groups?group=gate-group-1`), `deep-link-cross-repo-query`
+(`/?deep=10#/cross-repo?q=order` prefills the box, draws no result before submit, then draws `shop.createOrder`, title
+`Cross-Repo · Code Analyzer`) and `deep-link-repo-group` (`/?deep=11#/repo-groups?group=landing-group` selects the
+linked group, title `Repo Groups · Code Analyzer`) — and two new screenshots `cross-repo-linked.png` and
+`repo-groups-linked.png` (19 screenshots), zero console errors, zero external requests. The E2E
+`the-landing-screen-holds-up-in-a-real-browser` asserts all four and the nineteen screenshots. The register gains
+**row 210** (story 4, `O`, `DONE (§453)`) and rows 198 / 201 / 202 / 203 / 207 / 208 / 209 carry the R-385 sentence
+and the current counts; §7 is recounted from the table (210 rows / 206 DONE / 4 PART / 187 O / 23 P / 0 C / 210 E2E /
+210 unit); `docs/capability-register.html` is regenerated (210 capabilities, 388,317 bytes).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The cross-repo box writes the question on every keystroke with `replaceState`, as
+Search and Telemetry do; submitting the form does not rewrite the hash, because typing already named the question. A
+link naming an unlisted group leaves the selection empty rather than falling back to the first group, and deleting
+the selected group now drops the parameter instead of selecting another group. W8 (¥25 diagnostic draw, conditional on
+W3 failure counts that no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family,
+4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5; the docs repository's Documentation CI still
+reports `runner_id 0` / zero steps on GitHub while its local verifiers pass.
+
+**6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `manage_repo_group` and
+`cross_repo_search` in memory.

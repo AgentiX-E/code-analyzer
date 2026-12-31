@@ -883,4 +883,113 @@ describe('App Integration', () => {
     expect(vi.mocked(useGraphStats)).toHaveBeenCalledWith('landing');
     expect(document.title).toBe('Graph · Code Analyzer');
   });
+
+  it('reads a cross-repo question from a link and writes a typed one in place', async () => {
+    const reply = (payload: unknown) => ({
+      ok: true,
+      json: async () => ({
+        tool: 'x',
+        success: true,
+        content: [{ type: 'text', text: JSON.stringify(payload) }],
+      }),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { tool?: string };
+        if (body.tool === 'list_projects') {
+          return reply({
+            items: [
+              { projectId: 'landing', nodeCount: 3, edgeCount: 1, fileCount: 1, status: 'ready' },
+            ],
+          });
+        }
+        if (body.tool === 'manage_repo_group') return reply({ groups: [] });
+        if (body.tool === 'discover_related_repos') return reply({ relatedRepos: [] });
+        if (body.tool === 'list_standards') {
+          return reply({
+            projectId: 'landing',
+            standards: [],
+            total: 0,
+            builtInCount: 0,
+            customCount: 0,
+          });
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/cross-repo?q=order');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const push = vi.spyOn(window.history, 'pushState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        const input = await screen.findByLabelText('Cross-repo search query');
+        expect(input).toHaveValue('order');
+        expect(document.title).toBe('Cross-Repo · Code Analyzer');
+        fireEvent.change(input, { target: { value: 'create order' } });
+        expect(window.location.hash).toBe('#/cross-repo?q=create+order');
+        expect(replace).toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        replace.mockRestore();
+        push.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reads a repository group from a link and writes a picked group in place', async () => {
+    const groups = [
+      { groupId: 'g1', name: 'platform', description: 'Core', repos: ['org/api'], repoCount: 1 },
+      { groupId: 'g2', name: 'tools', description: '', repos: [], repoCount: 0 },
+    ];
+    const reply = (payload: unknown) => ({
+      ok: true,
+      json: async () => ({
+        tool: 'manage_repo_group',
+        success: true,
+        content: [{ type: 'text', text: JSON.stringify(payload) }],
+      }),
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: unknown, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          tool?: string;
+          args?: Record<string, unknown>;
+        };
+        if (body.tool === 'manage_repo_group' && body.args?.['action'] === 'list') {
+          return reply({ groups });
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      }),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/repo-groups?group=g2');
+      const replace = vi.spyOn(window.history, 'replaceState');
+      const push = vi.spyOn(window.history, 'pushState');
+      try {
+        const { default: App } = await import('../App');
+        render(<App />);
+        expect(await screen.findByRole('heading', { name: 'tools' })).toBeInTheDocument();
+        expect(document.title).toBe('Repo Groups · Code Analyzer');
+        const platform = [...document.querySelectorAll('.group-item')].find((item) =>
+          item.textContent?.includes('platform'),
+        );
+        fireEvent.click(platform!);
+        expect(window.location.hash).toBe('#/repo-groups?group=g1');
+        expect(screen.getByRole('heading', { name: 'platform' })).toBeInTheDocument();
+        expect(replace).toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        replace.mockRestore();
+        push.mockRestore();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

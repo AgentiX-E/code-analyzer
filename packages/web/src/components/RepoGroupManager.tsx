@@ -40,29 +40,47 @@ export function parseRepoRef(input: string): string | null {
 
 export interface RepoGroupManagerProps {
   onNavigate?: (tab: Tab) => void;
+  /** The repository group a shared link selects; null when the tab is bare. */
+  initialGroupId?: string | null;
+  /** Called when a group is selected or cleared so the shell can write the selection in place. */
+  onGroupSelect?: (groupId: string | null) => void;
 }
 
-const RepoGroupManager: React.FC<RepoGroupManagerProps> = ({ onNavigate }) => {
+const RepoGroupManager: React.FC<RepoGroupManagerProps> = ({
+  onNavigate,
+  initialGroupId = null,
+  onGroupSelect,
+}) => {
   const [groups, setGroups] = useState<RepoGroupSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(initialGroupId);
   const [showCreate, setShowCreate] = useState(false);
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupDesc, setNewGroupDesc] = useState('');
   const [newRepoUrl, setNewRepoUrl] = useState('');
+
+  // **The address bar is the source of truth for a linked selection.** A reload, Back/Forward or a second deep
+  // link land here as a new prop and replace the selection; selecting a group reports the pick to the shell.
+  useEffect(() => {
+    setSelectedGroupId(initialGroupId);
+  }, [initialGroupId]);
 
   /** Read the server's own groups (the same manager the Cross-Repo tab and every cross-repo tool read). */
   const load = useCallback(async (): Promise<void> => {
     try {
       const loaded = await listRepoGroups();
       setGroups(loaded);
+      // A bare tab opens on the server's first group; a selection the server does not hold (a linked id it
+      // never heard of, or a group deleted while it was open) stays empty rather than guessing another group.
       setSelectedGroupId((current) =>
-        current !== null && loaded.some((group) => group.groupId === current)
-          ? current
-          : (loaded[0]?.groupId ?? null),
+        current === null
+          ? (loaded[0]?.groupId ?? null)
+          : loaded.some((group) => group.groupId === current)
+            ? current
+            : null,
       );
       setError(null);
     } catch (err) {
@@ -85,13 +103,16 @@ const RepoGroupManager: React.FC<RepoGroupManagerProps> = ({ onNavigate }) => {
       setMessage(result.error);
     } else {
       await load();
-      if (result.groupId !== undefined) setSelectedGroupId(result.groupId);
+      if (result.groupId !== undefined) {
+        setSelectedGroupId(result.groupId);
+        onGroupSelect?.(result.groupId);
+      }
       setShowCreate(false);
       setNewGroupName('');
       setNewGroupDesc('');
     }
     setBusy(false);
-  }, [newGroupName, newGroupDesc, load]);
+  }, [newGroupName, newGroupDesc, load, onGroupSelect]);
 
   const handleDeleteGroup = useCallback(
     async (groupId: string): Promise<void> => {
@@ -102,10 +123,11 @@ const RepoGroupManager: React.FC<RepoGroupManagerProps> = ({ onNavigate }) => {
         setMessage(result.error);
       } else {
         await load();
+        if (selectedGroupId === groupId) onGroupSelect?.(null);
       }
       setBusy(false);
     },
-    [load],
+    [load, selectedGroupId, onGroupSelect],
   );
 
   const handleAddRepo = useCallback(
@@ -211,7 +233,10 @@ const RepoGroupManager: React.FC<RepoGroupManagerProps> = ({ onNavigate }) => {
                 <div
                   key={group.groupId}
                   className={`group-item ${selectedGroupId === group.groupId ? 'active' : ''}`}
-                  onClick={() => setSelectedGroupId(group.groupId)}
+                  onClick={() => {
+                    setSelectedGroupId(group.groupId);
+                    onGroupSelect?.(group.groupId);
+                  }}
                 >
                   <div className="group-name">{group.name}</div>
                   <div className="group-meta">

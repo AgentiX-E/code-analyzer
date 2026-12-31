@@ -75,6 +75,14 @@ describe('parseRoute', () => {
       tab: 'graph',
       params: { project: 'landing' },
     });
+    expect(parseRoute('#/cross-repo?q=order&lang=java&group=g1')).toEqual({
+      tab: 'cross-repo',
+      params: { q: 'order' },
+    });
+    expect(parseRoute('#/repo-groups?group=g1&q=order&tool=review_pr')).toEqual({
+      tab: 'repo-groups',
+      params: { group: 'g1' },
+    });
   });
 
   it('treats a blank parameter as no parameter', () => {
@@ -114,6 +122,12 @@ describe('parseRoute', () => {
     expect(parseRoute('#/graph?project=')).toEqual(at('graph'));
     expect(parseRoute('#/graph?project=%20%20')).toEqual(at('graph'));
     expect(parseRoute('#/graph?tool=review_pr')).toEqual(at('graph'));
+    expect(parseRoute('#/cross-repo?q=')).toEqual(at('cross-repo'));
+    expect(parseRoute('#/cross-repo?q=%20%20')).toEqual(at('cross-repo'));
+    expect(parseRoute('#/cross-repo?group=g1')).toEqual(at('cross-repo'));
+    expect(parseRoute('#/repo-groups?group=')).toEqual(at('repo-groups'));
+    expect(parseRoute('#/repo-groups?group=%09')).toEqual(at('repo-groups'));
+    expect(parseRoute('#/repo-groups?q=order')).toEqual(at('repo-groups'));
   });
 
   it('decodes the question, query, filters and language a shared link carries', () => {
@@ -154,6 +168,14 @@ describe('parseRoute', () => {
       tab: 'graph',
       params: { project: 'org/repo' },
     });
+    expect(parseRoute('#/cross-repo?q=create+order')).toEqual({
+      tab: 'cross-repo',
+      params: { q: 'create order' },
+    });
+    expect(parseRoute('#/repo-groups?group=org%2Fplatform')).toEqual({
+      tab: 'repo-groups',
+      params: { group: 'org/platform' },
+    });
   });
 });
 
@@ -187,6 +209,12 @@ describe('buildParams', () => {
       project: 'landing',
     });
     expect(buildParams('graph', { project: '   ' })).toEqual({});
+    expect(buildParams('cross-repo', { q: 'order', group: 'g1', lang: 'java' })).toEqual({
+      q: 'order',
+    });
+    expect(buildParams('cross-repo', { q: '   ' })).toEqual({});
+    expect(buildParams('repo-groups', { group: 'g1', q: 'order' })).toEqual({ group: 'g1' });
+    expect(buildParams('repo-groups', { group: null })).toEqual({});
   });
 
   it('drops a null, undefined or blank candidate', () => {
@@ -245,6 +273,14 @@ describe('formatRoute', () => {
       '#/graph?project=landing',
     );
     expect(formatRoute({ tab: 'graph', params: { project: '   ' } })).toBe('#/graph');
+    expect(formatRoute({ tab: 'cross-repo', params: { q: 'order', group: 'g1' } })).toBe(
+      '#/cross-repo?q=order',
+    );
+    expect(formatRoute({ tab: 'cross-repo', params: { q: '   ' } })).toBe('#/cross-repo');
+    expect(formatRoute({ tab: 'repo-groups', params: { group: 'g1', q: 'order' } })).toBe(
+      '#/repo-groups?group=g1',
+    );
+    expect(formatRoute({ tab: 'repo-groups', params: { group: '' } })).toBe('#/repo-groups');
   });
 
   it('encodes every value so the URLSearchParams round trip survives', () => {
@@ -281,6 +317,8 @@ describe('formatRoute', () => {
       { tab: 'pr-review', params: { severity: 'critical' } },
       { tab: 'hitl-review', params: { task: 'review/queued?x=1' } },
       { tab: 'tools', params: { tool: 'review/pr?x=1' } },
+      { tab: 'cross-repo', params: { q: 'a+b=c&d?e' } },
+      { tab: 'repo-groups', params: { group: 'org/group?x=1' } },
     ];
     for (const route of routes) {
       expect(parseRoute(formatRoute(route))).toEqual(route);
@@ -296,5 +334,7 @@ describe('routeTitle', () => {
     expect(routeTitle('telemetry')).toBe('Telemetry · Code Analyzer');
     expect(routeTitle('pr-review')).toBe('PR Review · Code Analyzer');
     expect(routeTitle('tools')).toBe('Tools · Code Analyzer');
+    expect(routeTitle('cross-repo')).toBe('Cross-Repo · Code Analyzer');
+    expect(routeTitle('repo-groups')).toBe('Repo Groups · Code Analyzer');
   });
 });

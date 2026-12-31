@@ -218,9 +218,17 @@ interface GroupContracts {
 
 export interface CrossRepoDashboardProps {
   onNavigate?: (tab: Tab) => void;
+  /** The cross-repository question a shared link wrote; empty when there is none. */
+  initialQuery?: string | null;
+  /** Called when the box changes so the shell can write the question in place. */
+  onQueryChange?: (query: string) => void;
 }
 
-const CrossRepoDashboard: React.FC<CrossRepoDashboardProps> = ({ onNavigate }) => {
+const CrossRepoDashboard: React.FC<CrossRepoDashboardProps> = ({
+  onNavigate,
+  initialQuery = null,
+  onQueryChange,
+}) => {
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [groups, setGroups] = useState<RepoGroupSummary[]>([]);
   const [related, setRelated] = useState<RelatedRepo[]>([]);
@@ -228,10 +236,17 @@ const CrossRepoDashboard: React.FC<CrossRepoDashboardProps> = ({ onNavigate }) =
   const [standards, setStandards] = useState<ProjectStandards | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery ?? '');
   const [searching, setSearching] = useState(false);
   const [searchResult, setSearchResult] = useState<CrossRepoSearchResult | null>(null);
   const [searchFailed, setSearchFailed] = useState(false);
+
+  // **The address bar is the source of truth for a linked question.** Typing writes the route through the shell;
+  // a reload, Back/Forward or a second deep link land here as a new prop and replace the box, so the panel always
+  // draws the link that is open. A link only writes the box — it never submits the search by itself.
+  useEffect(() => {
+    setQuery(initialQuery ?? '');
+  }, [initialQuery]);
 
   /**
    * Read every card from the tool that owns it.
@@ -457,7 +472,11 @@ const CrossRepoDashboard: React.FC<CrossRepoDashboardProps> = ({ onNavigate }) =
               type="search"
               className="input-field"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setQuery(next);
+                onQueryChange?.(next);
+              }}
               placeholder="Search symbols across repositories..."
               aria-label="Cross-repo search query"
             />

@@ -371,6 +371,74 @@ describe('the Repo Groups manager', () => {
     fireEvent.click(screen.getByText('Open Cross-Repo Dashboard'));
     expect(onNavigate).toHaveBeenCalledWith('cross-repo');
   });
+
+  it('selects the group a link names, follows a new link, and reports a picked group once', async () => {
+    const onGroupSelect = vi.fn();
+    installBackend(platformGroup());
+    const { container, rerender } = render(
+      <RepoGroupManager initialGroupId="g2" onGroupSelect={onGroupSelect} />,
+    );
+    await waitFor(() => {
+      expect(container.querySelector('.detail-header h3')?.textContent).toBe('tools');
+    });
+    expect(container.querySelector('.group-item.active .group-name')?.textContent).toBe('tools');
+
+    // A second link replaces the selection without a click.
+    rerender(<RepoGroupManager initialGroupId="g1" onGroupSelect={onGroupSelect} />);
+    await waitFor(() => {
+      expect(container.querySelector('.detail-header h3')?.textContent).toBe('platform');
+    });
+
+    const tools = [...container.querySelectorAll('.group-item')].find((item) =>
+      item.textContent?.includes('tools'),
+    );
+    fireEvent.click(tools!);
+    expect(container.querySelector('.detail-header h3')?.textContent).toBe('tools');
+    expect(onGroupSelect).toHaveBeenCalledTimes(1);
+    expect(onGroupSelect).toHaveBeenCalledWith('g2');
+  });
+
+  it('leaves nothing selected when a link names a group the server does not hold', async () => {
+    installBackend(platformGroup());
+    const { container } = render(<RepoGroupManager initialGroupId="ghost" />);
+    await screen.findByText('platform', { selector: '.group-name' });
+    expect(screen.getByText('Select a Group')).toBeInTheDocument();
+    expect(container.querySelector('.group-item.active')).toBeNull();
+  });
+
+  it('shows the empty selection when the server holds no groups at all', async () => {
+    installBackend([]);
+    render(<RepoGroupManager />);
+    expect(
+      await screen.findByText('No repo groups yet. Create one to relate repositories.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Select a Group')).toBeInTheDocument();
+  });
+
+  it('reports a dropped selection when the selected group is deleted and keeps it when another is', async () => {
+    const onGroupSelect = vi.fn();
+    installBackend(platformGroup());
+    const { container } = render(<RepoGroupManager onGroupSelect={onGroupSelect} />);
+    await waitFor(() => {
+      expect(container.querySelector('.detail-header h3')?.textContent).toBe('platform');
+    });
+
+    // Deleting the unselected group leaves the selection alone and reports nothing.
+    fireEvent.click(screen.getAllByTitle('Delete group')[1]!);
+    await waitFor(() => {
+      expect(container.querySelectorAll('.group-item').length).toBe(1);
+    });
+    expect(onGroupSelect).not.toHaveBeenCalled();
+    expect(container.querySelector('.detail-header h3')?.textContent).toBe('platform');
+
+    // Deleting the selected group clears the panel and tells the shell to drop the link.
+    fireEvent.click(screen.getByTitle('Delete group'));
+    await waitFor(() => {
+      expect(screen.getByText('Select a Group')).toBeInTheDocument();
+    });
+    expect(onGroupSelect).toHaveBeenCalledTimes(1);
+    expect(onGroupSelect).toHaveBeenCalledWith(null);
+  });
 });
 
 describe('parseRepoRef', () => {
