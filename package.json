@@ -2,7 +2,7 @@
   "name": "code-analyzer",
   "private": true,
   "version": "0.1.0",
-  "description": "Code intelligence platform \u2014 knowledge graph analysis, PR review, and cross-repo intelligence for AI agents",
+  "description": "Code intelligence platform — knowledge graph analysis, PR review, and cross-repo intelligence for AI agents",
   "author": "Lambertyan",
   "license": "MIT",
   "keywords": [
@@ -59,6 +59,8 @@
     "typecheck:tests:update-baseline": "sh -c 'pnpm typecheck:tests > /tmp/typecheck-tests.log 2>&1 || true; node scripts/typecheck-per-file.js --log /tmp/typecheck-tests.log --update'",
     "lint:ratchet": "node scripts/lint-per-file.js",
     "gate:wiring": "node scripts/gate-wiring.js",
+    "learn:golden": "node scripts/learn-golden-corpus.mjs",
+    "learn:golden:check": "node scripts/learn-golden-corpus.mjs --check benchmarks/learn-golden-corpus.json",
     "gate:node-version": "node scripts/node-version-gate.js",
     "gate:actions": "node scripts/action-pin-gate.js",
     "gate:permissions": "node scripts/workflow-permission-gate.js",

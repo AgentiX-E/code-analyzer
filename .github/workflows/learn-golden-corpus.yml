@@ -1,0 +1,56 @@
+name: Learn Golden Corpus
+
+# **The golden teaching corpus is pinned, and a pin nobody re-reads is a number someone wrote down.**
+#
+# S13 of the teach-and-draw plan pins three real repositories by commit and tree, 100 citation questions whose answer
+# is a gold `file:line`, and 8 canonical quiz questions. This job is the gate that keeps them true: it runs the
+# shipped verifier, which fetches each repository at its pinned commit (never at a branch tip), checks HEAD,
+# `HEAD^{tree}` and the tracked file count against the pin, opens every gold file, checks the line is in range and the
+# anchor sits on it, and re-derives `benchmarks/learn-golden-corpus.json` byte for byte.
+#
+# No model is called, no secret is read and the runner needs nothing beyond Node: the pinned repositories are public
+# and the record is deterministic, so any machine re-derives it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'tests/fixtures/learn-golden/corpus.json'
+      - 'scripts/learn-golden-corpus.mjs'
+      - 'scripts/learn-golden-corpus.d.mts'
+      - 'benchmarks/learn-golden-corpus.json'
+      - 'tests/unit/scripts/learn-golden-corpus.test.ts'
+      - 'tests/e2e/a-teaching-corpus-is-pinned-and-cited.test.ts'
+      - '.github/workflows/learn-golden-corpus.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'tests/fixtures/learn-golden/corpus.json'
+      - 'scripts/learn-golden-corpus.mjs'
+      - 'scripts/learn-golden-corpus.d.mts'
+      - 'benchmarks/learn-golden-corpus.json'
+      - 'tests/unit/scripts/learn-golden-corpus.test.ts'
+      - 'tests/e2e/a-teaching-corpus-is-pinned-and-cited.test.ts'
+      - '.github/workflows/learn-golden-corpus.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  learn-golden-corpus:
+    name: Verify the pinned teaching corpus and its gold lines
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Verify the pinned commits and re-derive the record
+        run: node scripts/learn-golden-corpus.mjs --check benchmarks/learn-golden-corpus.json

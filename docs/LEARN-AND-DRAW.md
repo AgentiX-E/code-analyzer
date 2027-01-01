@@ -20,8 +20,14 @@ the walkthrough fixture), and a new browser gate measures **18 checks** in a rea
 (`benchmarks/walkthrough-browser-gate.json`). Landed in R-396: **S09 — the language atlas and the project glossary**:
 all 34 supported languages now carry concept cards (12 hand-authored sets plus 22 profiles compiled by one
 generator), and `projectGlossary` derives the repository's own terms from graph relations, cited at their
-`file:line`, surfaced in the MCP `learn_tour` reply, the CLI HTML report and the Web Learn tab. **Not yet built:**
-S13–S19 (golden corpus, judge harness, layout and motion gates, head-to-head, optional prose run).
+`file:line`, surfaced in the MCP `learn_tour` reply, the CLI HTML report and the Web Learn tab. Landed in R-397:
+**S13 — the golden teaching corpus**: three real MIT repositories pinned by commit and tree SHA
+(`code-analyzer@5a4e5ae3`, 3,775 files; `understand-anything@c52a8315`, 721 files; `seecode@827744bf`, 499 files)
+carrying **100 citation questions** (34 / 33 / 33) and **8 canonical quiz questions** (3 / 3 / 2), each with a gold
+`file:line` and a literal anchor; `scripts/learn-golden-corpus.mjs` validates the shape, fetches each repository at
+its pinned commit, checks every gold line contains its anchor and re-derives the deterministic record
+`benchmarks/learn-golden-corpus.json` (`--check` byte for byte). **Not yet built:**
+S14–S19 (judge harness, layout and motion gates, head-to-head, optional prose run).
 
 ## 1. The teaching model — 教
 
@@ -259,9 +265,26 @@ Dismissal is stored in `localStorage` under `code-analyzer.onboarded`; `?onboard
 | `tests/unit/architecture/architecture-diagram.test.ts`                                              |                          5 | explorer scope → shared `DiagramSpec`: node ids, column levels, edges and evidence, title/motion options, `null` for unknown or childless scope, budget collapse with warnings, deterministic                                                                                                                                |
 | `a-five-stage-walkthrough-and-viewer-work-in-a-real-browser.test.ts`                                |                          4 | runs the shipped 18-check gate in Chromium, matches the committed record, holds page ≤ 400 KB and scripts ≤ 9 KB / 22 KB, zero console/network                                                                                                                                                                               |
 | `scripts/walkthrough-browser-gate.ts`                                                               |  18 checks / 3 screenshots | real Chromium over the real `architecture explore` page: five stages, rail/buttons/keys, autoplay+pause, camera tween, `#stage=` reload, hash coexistence, reduced motion, embedded viewer step, SVG export without script, PNG raster, console 0, external requests 0                                                       |
+| `learn-golden-corpus.test.ts`                                                                       |                         19 | every shape rule refused alone (pins, ids, leaks, paths, lines, anchors, counts), checkout reuse and pin mismatch, gold line and anchor checks, deterministic record, CLI flag errors                                                                                                                                        |
+| `a-teaching-corpus-is-pinned-and-cited.test.ts`                                                     |                          3 | real subprocess: `--json` equals the committed record and every pin and anchor holds on disk; `--check` accepts the record and refuses a drifted record, a missing one and a moved anchor; malformed input is refused before any network                                                                                     |
+
+**The golden corpus (R-397, S13)** — `tests/fixtures/learn-golden/corpus.json` (37,252 bytes, sha256
+`7dc763538b1a7f966cd6465e42acf71d9bffda56206007f2126efc9272a5d7f9`) pins three MIT repositories by commit **and**
+tree SHA — `code-analyzer@5a4e5ae3f5249eadf29f801ca6b2d68d7c68b58e` (tree `ddae2be3…`, 3,775 files),
+`understand-anything@c52a8315e7e6df3c56cac6313a3d3dd9cbd7900a` (tree `de321f44…`, 721 files) and
+`seecode@827744bfa497f8413d6f64c237384dca67359239` (tree `5b75d884…`, 499 files) — and carries **100 citation
+questions** (`cq-001`–`cq-100`, 34 / 33 / 33 per repository) plus **8 canonical quiz questions** (`qz-001`–`qz-008`,
+3 / 3 / 2), each with an `answer` and an evidence line. Every gold record is `{ filePath, line, anchor }`: a 1-based
+line in the pinned tree whose literal token occurs exactly once in that file, and no two questions share a gold line.
+`scripts/learn-golden-corpus.mjs` validates the shape without touching the network, fetches each repository at its
+pinned commit (`git fetch --depth 1 origin <commit>`), re-checks commit, tree and `git ls-files` count, requires every
+gold line to contain its anchor, and writes the deterministic record `benchmarks/learn-golden-corpus.json` (1,089
+bytes, version `learn-golden-corpus-v1`, checks `{citation: 100, quiz: 8, anchors: 108}`); `--check` re-derives it
+byte for byte. `package.json` exposes `learn:golden` and `learn:golden:check`, and
+`.github/workflows/learn-golden-corpus.yml` runs the check on a cold `ubuntu-latest` runner.
 
 `node scripts/doc-code-sync-gate.js` passes with **63** MCP tools, **19** pipeline phases, **36** node types and **43**
-relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–227 (`DONE`), counted in §8.
+relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–231 (`DONE`), counted in §8.
 
 ## 5. Limits
 
@@ -280,7 +303,8 @@ relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–227 (
 explore`); it does not yet compile the general graph store's node/file/symbol tree into its own scene.
 - **No GIF / MP4 export**, on the record in the plan: SVG and 2× PNG only, because clips are binary bloat with no
   citations.
-- **No golden corpus or judge harness yet** (S13–S14), so no cross-repo head-to-head against SeeCode or
+- **No judge harness yet** (S14): the golden corpus exists and is SHA-pinned (S13), but citation recall@3, quiz
+  coverage and the judge score are not measured until S14, and no cross-repo head-to-head against SeeCode or
   Understand-Anything is claimed here (S17).
 - **Leaderboards untouched**: ¥0 model calls in this round; AACR F1 0.4081 (same-LLM competitor 0.2144, floor
   0.3739), Martian all-173 F1 0.4058 (0.2591), Core-158 F1 0.4061, EMSE 0.9827 (0.8671) stay as recorded.

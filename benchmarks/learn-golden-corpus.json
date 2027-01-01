@@ -1,0 +1,43 @@
+{
+  "version": "learn-golden-corpus-v1",
+  "corpus": {
+    "path": "tests/fixtures/learn-golden/corpus.json",
+    "bytes": 37252,
+    "sha256": "7dc763538b1a7f966cd6465e42acf71d9bffda56206007f2126efc9272a5d7f9",
+    "questions": {
+      "citation": 100,
+      "quiz": 8
+    }
+  },
+  "repositories": [
+    {
+      "id": "code-analyzer",
+      "commit": "5a4e5ae3f5249eadf29f801ca6b2d68d7c68b58e",
+      "tree": "ddae2be3380b5e6a33d62f95ddf9f3ccf4c9fb6f",
+      "files": 3775,
+      "citationQuestions": 34,
+      "quizQuestions": 3
+    },
+    {
+      "id": "understand-anything",
+      "commit": "c52a8315e7e6df3c56cac6313a3d3dd9cbd7900a",
+      "tree": "de321f440989657fc9f66f4f3b2a56bad2b2820e",
+      "files": 721,
+      "citationQuestions": 33,
+      "quizQuestions": 3
+    },
+    {
+      "id": "seecode",
+      "commit": "827744bfa497f8413d6f64c237384dca67359239",
+      "tree": "5b75d884296132883857cb22271385c54ed40692",
+      "files": 499,
+      "citationQuestions": 33,
+      "quizQuestions": 2
+    }
+  ],
+  "checks": {
+    "citation": 100,
+    "quiz": 8,
+    "anchors": 108
+  }
+}

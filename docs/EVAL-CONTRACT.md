@@ -39415,3 +39415,92 @@ Web Learn tab still renders the static tour SVG (the panorama is embedded in the
 project graph, so both work for any single repository or workspace topology without a new dependency; the AACR /
 Martian / EMSE boards are untouched (AACR 0.4081 vs competitor 0.2144, floor 0.3739; Martian 0.4058 vs 0.2591;
 Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥ the same-LLM competitor).
+
+### 463 R-397 (2027-01-01): the golden teaching corpus pins three repositories and every question carries its gold file:line
+
+**1. What was built.** R-397 finishes **S13** of `planning/2027-01-01-teach-and-draw-plan.md` at **¥0** of model calls.
+**The corpus — `tests/fixtures/learn-golden/corpus.json`** (37,252 bytes, sha256
+`7dc763538b1a7f966cd6465e42acf71d9bffda56206007f2126efc9272a5d7f9`). Three real MIT repositories are pinned by
+**commit and tree**: `AgentiX-E/code-analyzer@5a4e5ae3f5249eadf29f801ca6b2d68d7c68b58e` (tree
+`ddae2be3380b5e6a33d62f95ddf9f3ccf4c9fb6f`, 3,775 tracked files), `KnowifyLab/Understand-Anything@c52a8315e7e6df3c56cac6313a3d3dd9cbd7900a`
+(tree `de321f440989657fc9f66f4f3b2a56bad2b2820e`, 721 files) and `Aryanutkarsh/SeeCode@827744bfa497f8413d6f64c237384dca67359239`
+(tree `5b75d884296132883857cb22271385c54ed40692`, 499 files). The corpus carries **100 citation questions**
+(`cq-001`–`cq-100`; 34 / 33 / 33 per repository) and **8 canonical quiz questions** (`qz-001`–`qz-008`; 3 / 3 / 2), so
+every repository has at least 30 citation questions and at least one quiz. Each question names its repository, ends
+with `?`, leaks neither the gold file name nor its basename, and carries a gold record `{ filePath, line, anchor }` —
+a 1-based line in the pinned tree whose literal token (`export function planTour`,
+`const format = options.format ?? 'text';`, `export const MAX_STEPS = 12;`) occurs exactly once in that file; no two
+questions share a gold line (108 distinct anchors across the 108 facts). Every quiz also states its `answer` and an
+evidence gold line.
+**The verifier — `scripts/learn-golden-corpus.mjs`** (with its declaration `scripts/learn-golden-corpus.d.mts`, checked
+by `declarations-match-the-script.test.ts`). `validateCorpus` checks the shape without touching the network: version 1,
+provenance, three repositories (unique slug, https GitHub URL, 40-hex commit and tree, positive file count, license),
+consecutive question ids, the `?` and leak rules, relative POSIX paths with no `.` or `..`, positive integer lines,
+trimmed anchors of at least 4 characters, unique gold lines, per-repository minimums, and `citationCounts` equal to the
+real tally whenever present. `ensureCheckout` fetches each repository at its **pinned commit** (`git init` → `remote
+add origin` → `fetch --depth 1 origin <commit>` → `checkout FETCH_HEAD`) into a cache under `os.tmpdir()`, reusing a
+checkout only when `rev-parse HEAD` already equals the pin; `verifyRepository` compares commit, tree and `git ls-files`
+count; `verifyQuestions` reads every gold line from disk and requires it to contain its anchor (failing lines name the
+question, the repository, the line and the anchor); `buildRecord` writes the deterministic record
+**`benchmarks/learn-golden-corpus.json`** (1,089 bytes, version `learn-golden-corpus-v1`: corpus bytes and sha256, the
+three pins with per-repository question counts, and `checks: { citation: 100, quiz: 8, anchors: 108 }`); `--check`
+re-derives that record byte for byte and exits 1 on drift. `package.json` gains `learn:golden` and `learn:golden:check`;
+`.github/workflows/learn-golden-corpus.yml` runs `node scripts/learn-golden-corpus.mjs --check
+benchmarks/learn-golden-corpus.json` on a cold `ubuntu-latest` runner (node-version-file `.nvmrc`, read-only
+permissions, path-filtered to the corpus, script, declaration, record, both tests and itself).
+
+**2. Why this round is the right increment.** Every teaching surface built in R-393–R-396 is proven on synthetic
+checkouts, and the plan's next step (S14, the judge harness) needs a fixed answer key before it can score anything: a
+citation question without a pinned file and line, or a quiz whose answer is not in a fixed tree, is a question nobody
+can grade. **A directory is not a version**, so the corpus names each repository by commit **and** tree SHA and a
+file count rather than by branch or checkout path. The corpus spans three separate real projects — this repository's
+learn/diagram code (TypeScript), Understand-Anything's analyzer/dashboard (TypeScript) and SeeCode's skills/scripts
+(JavaScript) — so a citation question exercises cross-repository and multi-language retrieval in the priority
+languages rather than one fixture. Every gold answer is machine-checkable twice: the line must exist in the pinned
+tree and must contain a literal token that occurs once in its file, so a moved line is a failed pin rather than a
+silently stale answer. The verifier costs ¥0, calls no model and touches the network only with `git fetch` at the pin.
+
+**3. Cases and evidence.** New `tests/unit/scripts/learn-golden-corpus.test.ts` (**19** cases): the committed corpus'
+shape, pins, counts, unique gold lines and leak-free questions; the committed record equals a fresh derivation;
+`validateCorpus` refused one malformed input per rule (version, provenance, repository list, id, url, commit, tree,
+license, files, question id, repository, statement, leaked path and basename, absolute/`..`/backslash path, zero and
+fractional line, short and untrimmed anchor, missing gold, duplicate gold line, the quiz fields, fewer than 30
+citations, zero quizzes, mismatched `citationCounts`, optional fields omitted); `loadCorpus` on non-JSON and a bad
+shape; `ensureCheckout` (empty cache fetches by SHA and asserts the exact command sequence and cwd, a pinned checkout
+is reused without fetching, a moved HEAD is discarded and re-fetched, a non-repository `rev-parse` failure is treated
+as unpinned); `checkoutState` and `verifyRepository` (each mismatch named); `verifyQuestions` (real reader, missing
+checkout, unreadable file, absent line, moved anchor — each failure sentence and the checked count); `buildRecord`
+determinism; `verifyGoldenCorpus` wiring with a stub git and a materialised reader (three fetches, every SHA equals
+its pin, a wrong pin fails on the first question); `defaultRun` (`git --version`, a bad ref throws) and
+`defaultCacheRoot()`. New E2E `tests/e2e/a-teaching-corpus-is-pinned-and-cited.test.ts` (**3** cases, real
+subprocess, 15.8 s): `--json` on a fresh cache equals the committed record, `git rev-parse HEAD` and `HEAD^{tree}` and
+the `git ls-files` count of every cache checkout equal its pin, and the first citation's anchor sits on its gold line
+on disk; `--check` accepts the committed record (stdout names `benchmarks/learn-golden-corpus.json matches the corpus
+and the pins byte for byte`), a tampered record (anchors 108 → 107) exits 1, a missing record exits 1, and a corpus
+whose first anchor moved (`export function planTourRenamed`) exits 1 with
+`cq-001 (code-analyzer): line 412 of packages/intelligence/src/learn/tour.ts does not contain "export function
+planTourRenamed"`; malformed input is refused before any network call (`--nope`, missing flag arguments, a missing
+corpus, `{"version":2}` naming `corpus.version must be 1`). Real run:
+`node scripts/learn-golden-corpus.mjs --cache /tmp/learn-golden-cache --out benchmarks/learn-golden-corpus.json`
+finished in 14.5 s with `LEARN-GOLDEN-CORPUS 100 citation + 8 quiz verified across 3 pinned repositories:
+code-analyzer@5a4e5ae3 (3775 files), understand-anything@c52a8315 (721 files), seecode@827744bf (499 files)`.
+`pnpm test:coverage` (`EXIT=0`): Root `pnpm test:coverage` (`EXIT=0`): **1,420 files passed, 6 skipped**; **26,478 tests passed, 48 skipped**; lines / branches / functions / statements **99.8 % (56,025/56,152) / 98.3 % (40,283/40,987) / 99.8 % (9,288/9,305) / 99.5 % (63,134/63,452)**; per-file gate **576 checked · 20 skipped · 1 recorded floor, all pass**; coverage exclusions 6 / 6 recorded and 0 `v8 ignore` directives. `pnpm turbo typecheck` 18/18; `typecheck:tests:ratchet` 0 errors; `lint:ratchet` clean (355 files with findings, 5,185 findings, 26 improved); Prettier clean; `numbers-gate` **2,847 figure lines / 27 documents**; `doc-code-sync-gate` 63 / 19 / 36 / 43; `gate:wiring` clean (272 scripts, 237 wired, 35 local tools, 0 orphaned); `gate:actions` 495 action references / 30 repositories / 113 workflow files; `gate:permissions` 113 workflows / 30 job-level writes; `gate:node-version` pinned 22.23.4 / floor 22.14.0; `verify-claim-gate` 137 documents / 4 negative controls rejected; register gate test 33/33; `docs/CAPABILITY-REGISTER.md` **231 rows** (227 `DONE`, 4 `PART`; 206 `O`, 25 `P`, 0 `C`; 231 e2e, 231 unit), regenerated page `231 capabilities, 423,555 bytes`.
+
+**4. CI.** Triggered on this round's push: **CI_LIST**
+
+**5. Deviations and open items.** S13 pins the corpus and proves the gold lines; **nothing here measures retrieval
+accuracy yet** — citation recall@3 (≥0.90), quiz coverage (8/8), the six judge dimensions and the persona win rate
+belong to S14–S17 and none is claimed. Each gold answer is a single literal anchor on one line rather than a
+multi-line region, so a rename of the token fails `--check` until the corpus is updated (by design); a quiz has one
+accepted string answer and comparison is exact after trimming; the corpus has one annotator and the provenance
+records that. **Not built yet:** S14–S19 (judge harness, layout/motion gates, head-to-head against SeeCode and
+Understand-Anything, docs/receipts, optional LLM prose ≤ ¥20).
+
+**6. Cost.** ¥0 — no LLM call, no model call, no prompt, default, floor or ranking moved.
+
+**7. Cross-repository and multi-language coverage.** This is the first artifact in the teaching lane that is itself
+cross-repository and multi-language: three pinned repositories, TypeScript and JavaScript (the priority languages),
+100 citation questions and 8 quizzes whose gold lines are verified at a commit and a tree rather than at a working
+directory, so any runner reproduces the same answer key. The AACR / Martian / EMSE boards are untouched (AACR 0.4081
+vs competitor 0.2144, floor 0.3739; Martian 0.4058 vs 0.2591; Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay
+≥ the same-LLM competitor).

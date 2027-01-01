@@ -1,0 +1,1133 @@
+{
+  "version": 1,
+  "provenance": {
+    "description": "The golden teaching corpus: three real repositories pinned by commit, 100 citation questions whose answer is a gold file:line, and 8 canonical quiz questions a reader should be able to answer after a tour.",
+    "method": "Each question was written against the source read at the pinned commit. The anchor is a literal token on the gold line and the verifier refuses a line that does not contain it; the anchors were resolved against the checkouts at the pinned commits, not against a working tree.",
+    "annotators": 1,
+    "curatedAt": "2027-01-01",
+    "licenses": "MIT (AgentiX-E/code-analyzer, KnowifyLab/Understand-Anything, Aryanutkarsh/SeeCode)"
+  },
+  "repositories": [
+    {
+      "id": "code-analyzer",
+      "url": "https://github.com/AgentiX-E/code-analyzer.git",
+      "commit": "5a4e5ae3f5249eadf29f801ca6b2d68d7c68b58e",
+      "tree": "ddae2be3380b5e6a33d62f95ddf9f3ccf4c9fb6f",
+      "license": "MIT",
+      "files": 3775
+    },
+    {
+      "id": "understand-anything",
+      "url": "https://github.com/KnowifyLab/Understand-Anything.git",
+      "commit": "c52a8315e7e6df3c56cac6313a3d3dd9cbd7900a",
+      "tree": "de321f440989657fc9f66f4f3b2a56bad2b2820e",
+      "license": "MIT",
+      "files": 721
+    },
+    {
+      "id": "seecode",
+      "url": "https://github.com/Aryanutkarsh/SeeCode.git",
+      "commit": "827744bfa497f8413d6f64c237384dca67359239",
+      "tree": "5b75d884296132883857cb22271385c54ed40692",
+      "license": "MIT",
+      "files": 499
+    }
+  ],
+  "citationCounts": {
+    "code-analyzer": 34,
+    "understand-anything": 33,
+    "seecode": 33
+  },
+  "citationQuestions": [
+    {
+      "id": "cq-001",
+      "repository": "code-analyzer",
+      "question": "Where is the deterministic planner that turns a graph and a persona into a tour implemented?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/tour.ts",
+        "line": 412,
+        "anchor": "export function planTour"
+      }
+    },
+    {
+      "id": "cq-002",
+      "repository": "code-analyzer",
+      "question": "Where are the per-persona step ranges and budgets declared?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/tour.ts",
+        "line": 139,
+        "anchor": "export const PERSONA_PLANS"
+      }
+    },
+    {
+      "id": "cq-003",
+      "repository": "code-analyzer",
+      "question": "Where is the content hash that pins a tour to the graph version computed?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/tour.ts",
+        "line": 199,
+        "anchor": "export function graphVersion"
+      }
+    },
+    {
+      "id": "cq-004",
+      "repository": "code-analyzer",
+      "question": "Where does the concept-card lookup for a language fall back to the generic set?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/concepts.ts",
+        "line": 301,
+        "anchor": "export function conceptTemplatesFor"
+      }
+    },
+    {
+      "id": "cq-005",
+      "repository": "code-analyzer",
+      "question": "Where is the deterministic project glossary that ranks terms by recorded relations built?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/glossary.ts",
+        "line": 38,
+        "anchor": "export function projectGlossary"
+      }
+    },
+    {
+      "id": "cq-006",
+      "repository": "code-analyzer",
+      "question": "Where is the maximum number of glossary terms set?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/glossary.ts",
+        "line": 23,
+        "anchor": "export const GLOSSARY_LIMIT"
+      }
+    },
+    {
+      "id": "cq-007",
+      "repository": "code-analyzer",
+      "question": "Where does one language profile row compile into concept templates?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/language-profiles.ts",
+        "line": 71,
+        "anchor": "export function generateConceptTemplates"
+      }
+    },
+    {
+      "id": "cq-008",
+      "repository": "code-analyzer",
+      "question": "Where are the line-anchored sections of a file lesson computed from a file's symbols?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/lesson.ts",
+        "line": 108,
+        "anchor": "export function buildFileLesson"
+      }
+    },
+    {
+      "id": "cq-009",
+      "repository": "code-analyzer",
+      "question": "Where is the rule that a file lesson becomes stale once its file changes defined?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/lesson.ts",
+        "line": 167,
+        "anchor": "export function isLessonStale"
+      }
+    },
+    {
+      "id": "cq-010",
+      "repository": "code-analyzer",
+      "question": "Where are the R1-R6 rules that drop unsupported prose claims applied?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/prose.ts",
+        "line": 217,
+        "anchor": "export function verifyProseClaims"
+      }
+    },
+    {
+      "id": "cq-011",
+      "repository": "code-analyzer",
+      "question": "Where is the deterministic three-sentence fallback prose rendered when no claim survives?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/prose.ts",
+        "line": 199,
+        "anchor": "export function renderTemplate"
+      }
+    },
+    {
+      "id": "cq-012",
+      "repository": "code-analyzer",
+      "question": "Where is the word limit for one prose claim set?",
+      "gold": {
+        "filePath": "packages/intelligence/src/learn/prose.ts",
+        "line": 104,
+        "anchor": "export const MAX_CLAIM_WORDS"
+      }
+    },
+    {
+      "id": "cq-013",
+      "repository": "code-analyzer",
+      "question": "Where is the self-contained HTML report for a tour rendered?",
+      "gold": {
+        "filePath": "packages/cli/src/commands/learn.ts",
+        "line": 137,
+        "anchor": "export function renderLearnHtml"
+      }
+    },
+    {
+      "id": "cq-014",
+      "repository": "code-analyzer",
+      "question": "Where is the project glossary section of the HTML report rendered?",
+      "gold": {
+        "filePath": "packages/cli/src/commands/learn.ts",
+        "line": 123,
+        "anchor": "export function renderGlossarySection"
+      }
+    },
+    {
+      "id": "cq-015",
+      "repository": "code-analyzer",
+      "question": "Where does the learn command index a checkout and plan its tour?",
+      "gold": {
+        "filePath": "packages/cli/src/commands/learn.ts",
+        "line": 214,
+        "anchor": "export async function learnRepository"
+      }
+    },
+    {
+      "id": "cq-016",
+      "repository": "code-analyzer",
+      "question": "Where is the MCP tool that returns a tour and its glossary defined?",
+      "gold": {
+        "filePath": "packages/mcp/src/tools/learn.ts",
+        "line": 164,
+        "anchor": "export const learnTourTool"
+      }
+    },
+    {
+      "id": "cq-017",
+      "repository": "code-analyzer",
+      "question": "Where is the MCP tool that explains one node with its facts defined?",
+      "gold": {
+        "filePath": "packages/mcp/src/tools/learn.ts",
+        "line": 233,
+        "anchor": "export const explainNodeTool"
+      }
+    },
+    {
+      "id": "cq-018",
+      "repository": "code-analyzer",
+      "question": "Where is the MCP tool that returns a file lesson defined?",
+      "gold": {
+        "filePath": "packages/mcp/src/tools/learn.ts",
+        "line": 310,
+        "anchor": "export const codeLessonTool"
+      }
+    },
+    {
+      "id": "cq-019",
+      "repository": "code-analyzer",
+      "question": "Where is the Web Learn tab component that renders steps, quizzes and the glossary?",
+      "gold": {
+        "filePath": "packages/web/src/components/LearnPanel.tsx",
+        "line": 119,
+        "anchor": "const LearnPanel: React.FC<LearnPanelProps> = ("
+      }
+    },
+    {
+      "id": "cq-020",
+      "repository": "code-analyzer",
+      "question": "Where is the node and edge budget that warns at nine nodes and twelve edges declared?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/spec.ts",
+        "line": 80,
+        "anchor": "export const DIAGRAM_BUDGET"
+      }
+    },
+    {
+      "id": "cq-021",
+      "repository": "code-analyzer",
+      "question": "Where does diagram input compile into a validated DiagramSpec?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/spec.ts",
+        "line": 185,
+        "anchor": "export function compileDiagram"
+      }
+    },
+    {
+      "id": "cq-022",
+      "repository": "code-analyzer",
+      "question": "Where is the deterministic node layout that minimises edge crossings implemented?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/layout.ts",
+        "line": 109,
+        "anchor": "export function layoutDiagram"
+      }
+    },
+    {
+      "id": "cq-023",
+      "repository": "code-analyzer",
+      "question": "Where is the bounded motion plan that keeps a diagram settled before the ceiling computed?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/motion.ts",
+        "line": 68,
+        "anchor": "export function motionPlan"
+      }
+    },
+    {
+      "id": "cq-024",
+      "repository": "code-analyzer",
+      "question": "Where is the 6.5-second settle ceiling for diagram motion declared?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/motion.ts",
+        "line": 27,
+        "anchor": "export const MOTION_SETTLE_CEILING_MS"
+      }
+    },
+    {
+      "id": "cq-025",
+      "repository": "code-analyzer",
+      "question": "Where is the interactive viewer rendered around a diagram spec?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/viewer.ts",
+        "line": 761,
+        "anchor": "export function renderDiagramViewer"
+      }
+    },
+    {
+      "id": "cq-026",
+      "repository": "code-analyzer",
+      "question": "Where is the byte budget for the inline viewer script declared?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/viewer.ts",
+        "line": 118,
+        "anchor": "export const VIEWER_SCRIPT_BUDGET"
+      }
+    },
+    {
+      "id": "cq-027",
+      "repository": "code-analyzer",
+      "question": "Where is the five-stage panorama compiled from the architecture model?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/panorama.ts",
+        "line": 259,
+        "anchor": "export function buildPanorama"
+      }
+    },
+    {
+      "id": "cq-028",
+      "repository": "code-analyzer",
+      "question": "Where is the architecture diagram built from the explorer's facts?",
+      "gold": {
+        "filePath": "packages/intelligence/src/diagram/architecture.ts",
+        "line": 51,
+        "anchor": "export function architectureDiagram"
+      }
+    },
+    {
+      "id": "cq-029",
+      "repository": "code-analyzer",
+      "question": "Where is the pipeline that answers a question over a checkout composed?",
+      "gold": {
+        "filePath": "packages/intelligence/src/qa/ask.ts",
+        "line": 260,
+        "anchor": "export async function askCodebase"
+      }
+    },
+    {
+      "id": "cq-030",
+      "repository": "code-analyzer",
+      "question": "Where are the citation ids in an answer checked against the context blocks that were shown?",
+      "gold": {
+        "filePath": "packages/intelligence/src/qa/citations.ts",
+        "line": 90,
+        "anchor": "export function verifyCitations"
+      }
+    },
+    {
+      "id": "cq-031",
+      "repository": "code-analyzer",
+      "question": "Where is a question's repository scope resolved to a named project?",
+      "gold": {
+        "filePath": "packages/intelligence/src/qa/scope.ts",
+        "line": 195,
+        "anchor": "export function resolveScope"
+      }
+    },
+    {
+      "id": "cq-032",
+      "repository": "code-analyzer",
+      "question": "Where is the hybrid lexical-and-vector search engine class defined?",
+      "gold": {
+        "filePath": "packages/intelligence/src/search/hybrid-search.ts",
+        "line": 656,
+        "anchor": "export class HybridSearchEngine"
+      }
+    },
+    {
+      "id": "cq-033",
+      "repository": "code-analyzer",
+      "question": "Where is the list of supported languages the concept atlas must cover declared?",
+      "gold": {
+        "filePath": "packages/shared/src/types/graph.ts",
+        "line": 462,
+        "anchor": "export const SUPPORTED_LANGUAGES"
+      }
+    },
+    {
+      "id": "cq-034",
+      "repository": "code-analyzer",
+      "question": "Where is the in-memory graph store class defined?",
+      "gold": {
+        "filePath": "packages/infra/src/storage/in-memory-graph-store.ts",
+        "line": 89,
+        "anchor": "export class InMemoryGraphStore"
+      }
+    },
+    {
+      "id": "cq-035",
+      "repository": "understand-anything",
+      "question": "Where is the heuristic tour generator that orders steps without a model implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/analyzer/tour-generator.ts",
+        "line": 135,
+        "anchor": "export function generateHeuristicTour"
+      }
+    },
+    {
+      "id": "cq-036",
+      "repository": "understand-anything",
+      "question": "Where does it detect the language concepts a lesson card can show?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/analyzer/language-lesson.ts",
+        "line": 69,
+        "anchor": "export function detectLanguageConcepts"
+      }
+    },
+    {
+      "id": "cq-037",
+      "repository": "understand-anything",
+      "question": "Where is the prompt that asks a model for a language lesson built?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/analyzer/language-lesson.ts",
+        "line": 112,
+        "anchor": "export function buildLanguageLessonPrompt"
+      }
+    },
+    {
+      "id": "cq-038",
+      "repository": "understand-anything",
+      "question": "Where does it detect the architectural layers of a graph?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/analyzer/layer-detector.ts",
+        "line": 105,
+        "anchor": "export function detectLayers"
+      }
+    },
+    {
+      "id": "cq-039",
+      "repository": "understand-anything",
+      "question": "Where is the Louvain community detection implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/louvain.ts",
+        "line": 17,
+        "anchor": "export function detectCommunities"
+      }
+    },
+    {
+      "id": "cq-040",
+      "repository": "understand-anything",
+      "question": "Where is the fingerprint analysis policy constant declared?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/fingerprint.ts",
+        "line": 42,
+        "anchor": "export const FINGERPRINT_ANALYSIS_POLICY"
+      }
+    },
+    {
+      "id": "cq-041",
+      "repository": "understand-anything",
+      "question": "Where is the Zod schema for the knowledge graph defined?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/schema.ts",
+        "line": 484,
+        "anchor": "export const KnowledgeGraphSchema"
+      }
+    },
+    {
+      "id": "cq-042",
+      "repository": "understand-anything",
+      "question": "Where is the Zod schema for a single graph node defined?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/schema.ts",
+        "line": 422,
+        "anchor": "export const GraphNodeSchema"
+      }
+    },
+    {
+      "id": "cq-043",
+      "repository": "understand-anything",
+      "question": "Where is a graph document validated against its schema?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/schema.ts",
+        "line": 573,
+        "anchor": "export function validateGraph"
+      }
+    },
+    {
+      "id": "cq-044",
+      "repository": "understand-anything",
+      "question": "Where is the graph index class that answers lookups over the knowledge graph defined?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/graph-index.ts",
+        "line": 5,
+        "anchor": "export class GraphIndex"
+      }
+    },
+    {
+      "id": "cq-045",
+      "repository": "understand-anything",
+      "question": "Where is the plugin registry that holds the language plugins defined?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/registry.ts",
+        "line": 11,
+        "anchor": "export class PluginRegistry"
+      }
+    },
+    {
+      "id": "cq-046",
+      "repository": "understand-anything",
+      "question": "Where are the block-grammar parsers for formats such as markdown and YAML listed?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/parsers/block-grammars.ts",
+        "line": 6,
+        "anchor": "export const BLOCK_GRAMMARS"
+      }
+    },
+    {
+      "id": "cq-047",
+      "repository": "understand-anything",
+      "question": "Where is the SQL parser plugin implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/parsers/sql-parser.ts",
+        "line": 174,
+        "anchor": "export class SQLParser"
+      }
+    },
+    {
+      "id": "cq-048",
+      "repository": "understand-anything",
+      "question": "Where is the TypeScript extractor plugin implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/extractors/typescript-extractor.ts",
+        "line": 150,
+        "anchor": "export class TypeScriptExtractor"
+      }
+    },
+    {
+      "id": "cq-049",
+      "repository": "understand-anything",
+      "question": "Where is the Python extractor plugin implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/extractors/python-extractor.ts",
+        "line": 103,
+        "anchor": "export class PythonExtractor"
+      }
+    },
+    {
+      "id": "cq-050",
+      "repository": "understand-anything",
+      "question": "Where is the Go extractor plugin implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/extractors/go-extractor.ts",
+        "line": 84,
+        "anchor": "export class GoExtractor"
+      }
+    },
+    {
+      "id": "cq-051",
+      "repository": "understand-anything",
+      "question": "Where is the Rust extractor plugin implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/extractors/rust-extractor.ts",
+        "line": 94,
+        "anchor": "export class RustExtractor"
+      }
+    },
+    {
+      "id": "cq-052",
+      "repository": "understand-anything",
+      "question": "Where are the Kotlin AST node kinds that count as classes listed?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/plugins/extractors/kotlin-ast.ts",
+        "line": 3,
+        "anchor": "export const KOTLIN_CLASS_NODES"
+      }
+    },
+    {
+      "id": "cq-053",
+      "repository": "understand-anything",
+      "question": "Where are the files that changed since a graph was built listed?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/staleness.ts",
+        "line": 365,
+        "anchor": "export function getChangedFiles"
+      }
+    },
+    {
+      "id": "cq-054",
+      "repository": "understand-anything",
+      "question": "Where is a file update classified as a content or structural change?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/change-classifier.ts",
+        "line": 21,
+        "anchor": "export function classifyUpdate"
+      }
+    },
+    {
+      "id": "cq-055",
+      "repository": "understand-anything",
+      "question": "Where are the derived containers around communities built?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/containers.ts",
+        "line": 294,
+        "anchor": "export function deriveContainers"
+      }
+    },
+    {
+      "id": "cq-056",
+      "repository": "understand-anything",
+      "question": "Where is the ignore filter that keeps generated files out of a scan built?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/ignore-filter.ts",
+        "line": 90,
+        "anchor": "export function createIgnoreFilter"
+      }
+    },
+    {
+      "id": "cq-057",
+      "repository": "understand-anything",
+      "question": "Where is the schema of an analysis report defined?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/analysis-report.ts",
+        "line": 20,
+        "anchor": "export const AnalysisReportSchema"
+      }
+    },
+    {
+      "id": "cq-058",
+      "repository": "understand-anything",
+      "question": "Where is the search engine class over the graph defined?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/core/src/search.ts",
+        "line": 41,
+        "anchor": "export class SearchEngine"
+      }
+    },
+    {
+      "id": "cq-059",
+      "repository": "understand-anything",
+      "question": "Where is the builder for the six-part onboarding guide implemented?",
+      "gold": {
+        "filePath": "understand-anything-plugin/src/onboard-builder.ts",
+        "line": 7,
+        "anchor": "export function buildOnboardingGuide"
+      }
+    },
+    {
+      "id": "cq-060",
+      "repository": "understand-anything",
+      "question": "Where is the chat context that selects nodes for a question built?",
+      "gold": {
+        "filePath": "understand-anything-plugin/src/context-builder.ts",
+        "line": 70,
+        "anchor": "export function buildChatContext"
+      }
+    },
+    {
+      "id": "cq-061",
+      "repository": "understand-anything",
+      "question": "Where is the explain context for one node built?",
+      "gold": {
+        "filePath": "understand-anything-plugin/src/explain-builder.ts",
+        "line": 24,
+        "anchor": "export function buildExplainContext"
+      }
+    },
+    {
+      "id": "cq-062",
+      "repository": "understand-anything",
+      "question": "Where is the LearnPanel component that renders a guided tour in the dashboard?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/dashboard/src/components/LearnPanel.tsx",
+        "line": 6,
+        "anchor": "export default function LearnPanel"
+      }
+    },
+    {
+      "id": "cq-063",
+      "repository": "understand-anything",
+      "question": "Where is the onboarding overlay component that walks a first-time visitor through the dashboard?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/dashboard/src/components/OnboardingOverlay.tsx",
+        "line": 21,
+        "anchor": "export default function OnboardingOverlay"
+      }
+    },
+    {
+      "id": "cq-064",
+      "repository": "understand-anything",
+      "question": "Where does the dashboard store's setPersona action reset the container caches?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/dashboard/src/store.ts",
+        "line": 577,
+        "anchor": "setPersona: (persona) =>"
+      }
+    },
+    {
+      "id": "cq-065",
+      "repository": "understand-anything",
+      "question": "Where does the dashboard apply a theme configuration to the document?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/dashboard/src/themes/theme-engine.ts",
+        "line": 33,
+        "anchor": "export function applyTheme"
+      }
+    },
+    {
+      "id": "cq-066",
+      "repository": "understand-anything",
+      "question": "Where are file lessons normalized before the dashboard renders them?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/dashboard/src/utils/codeLessons.ts",
+        "line": 47,
+        "anchor": "export function normalizeCodeLessons"
+      }
+    },
+    {
+      "id": "cq-067",
+      "repository": "understand-anything",
+      "question": "Where does the dashboard request a freshness report for its graph?",
+      "gold": {
+        "filePath": "understand-anything-plugin/packages/dashboard/src/freshness.ts",
+        "line": 167,
+        "anchor": "export async function requestFreshnessReport"
+      }
+    },
+    {
+      "id": "cq-068",
+      "repository": "seecode",
+      "question": "Where is the maximum number of motion steps a diagram animation will use capped?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/motion.mjs",
+        "line": 6,
+        "anchor": "export const MAX_STEPS = 12;"
+      }
+    },
+    {
+      "id": "cq-069",
+      "repository": "seecode",
+      "question": "Where are the five motion presets listed?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/motion.mjs",
+        "line": 7,
+        "anchor": "export const PRESETS"
+      }
+    },
+    {
+      "id": "cq-070",
+      "repository": "seecode",
+      "question": "Where is the stagger timing for a motion preset computed so a reveal stays short?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/motion.mjs",
+        "line": 29,
+        "anchor": "export function timing"
+      }
+    },
+    {
+      "id": "cq-071",
+      "repository": "seecode",
+      "question": "Where is the keyframe stylesheet for motion generated?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/motion.mjs",
+        "line": 40,
+        "anchor": "export const MOTION_CSS"
+      }
+    },
+    {
+      "id": "cq-072",
+      "repository": "seecode",
+      "question": "Where is the JSON-schema validator that collects every error path in a spec?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/schema.mjs",
+        "line": 24,
+        "anchor": "export function validate"
+      }
+    },
+    {
+      "id": "cq-073",
+      "repository": "seecode",
+      "question": "Where are stylesheet rules scoped to one diagram's id?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/scope.mjs",
+        "line": 9,
+        "anchor": "export function scopeCss"
+      }
+    },
+    {
+      "id": "cq-074",
+      "repository": "seecode",
+      "question": "Where is the XML text escaping helper for SVG output defined?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/svg.mjs",
+        "line": 3,
+        "anchor": "export function esc"
+      }
+    },
+    {
+      "id": "cq-075",
+      "repository": "seecode",
+      "question": "Where are rounded edge paths built from a list of points?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/svg.mjs",
+        "line": 41,
+        "anchor": "export function roundedPath"
+      }
+    },
+    {
+      "id": "cq-076",
+      "repository": "seecode",
+      "question": "Where are the SVG arrowhead markers defined?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/svg.mjs",
+        "line": 63,
+        "anchor": "export function markers"
+      }
+    },
+    {
+      "id": "cq-077",
+      "repository": "seecode",
+      "question": "Where is the contrast ratio between two colours computed?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/color.mjs",
+        "line": 63,
+        "anchor": "export function contrast"
+      }
+    },
+    {
+      "id": "cq-078",
+      "repository": "seecode",
+      "question": "Where is relative luminance computed for a colour?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/color.mjs",
+        "line": 57,
+        "anchor": "export function luminance"
+      }
+    },
+    {
+      "id": "cq-079",
+      "repository": "seecode",
+      "question": "Where is a text run measured so labels can be laid out?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/text.mjs",
+        "line": 56,
+        "anchor": "export function textWidth"
+      }
+    },
+    {
+      "id": "cq-080",
+      "repository": "seecode",
+      "question": "Where is the line-wrapping routine for long labels implemented?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/text.mjs",
+        "line": 113,
+        "anchor": "export function wrap"
+      }
+    },
+    {
+      "id": "cq-081",
+      "repository": "seecode",
+      "question": "Where are the light and dark palettes derived from a skin and brand?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/tokens.mjs",
+        "line": 85,
+        "anchor": "export function themePalettes"
+      }
+    },
+    {
+      "id": "cq-082",
+      "repository": "seecode",
+      "question": "Where are font stacks assembled from brand fonts?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/tokens.mjs",
+        "line": 57,
+        "anchor": "export function fontStacks"
+      }
+    },
+    {
+      "id": "cq-083",
+      "repository": "seecode",
+      "question": "Where are CSV and delimited data files loaded for a chart spec?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/data.mjs",
+        "line": 44,
+        "anchor": "export function loadData"
+      }
+    },
+    {
+      "id": "cq-084",
+      "repository": "seecode",
+      "question": "Where is the HTML page that wraps a rendered diagram built?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/page.mjs",
+        "line": 27,
+        "anchor": "export function buildPage"
+      }
+    },
+    {
+      "id": "cq-085",
+      "repository": "seecode",
+      "question": "Where is a diagram spec dispatched to its renderer?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/render.mjs",
+        "line": 76,
+        "anchor": "export function renderSpec"
+      }
+    },
+    {
+      "id": "cq-086",
+      "repository": "seecode",
+      "question": "Where are the CLI configuration defaults defined?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/config/config.mjs",
+        "line": 8,
+        "anchor": "export const DEFAULTS"
+      }
+    },
+    {
+      "id": "cq-087",
+      "repository": "seecode",
+      "question": "Where is a saved brand profile loaded?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/config/config.mjs",
+        "line": 58,
+        "anchor": "export function loadProfile"
+      }
+    },
+    {
+      "id": "cq-088",
+      "repository": "seecode",
+      "question": "Where does the brand learner read fonts and colours from a site?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/brand/brand.mjs",
+        "line": 290,
+        "anchor": "export async function learnBrand"
+      }
+    },
+    {
+      "id": "cq-089",
+      "repository": "seecode",
+      "question": "Where is export of a rendered diagram to image and vector formats implemented?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/export/export.mjs",
+        "line": 49,
+        "anchor": "export async function exportDiagram"
+      }
+    },
+    {
+      "id": "cq-090",
+      "repository": "seecode",
+      "question": "Where is the table of destination presets such as docs, slides and video defined?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/export/export.mjs",
+        "line": 32,
+        "anchor": "export const DESTINATIONS"
+      }
+    },
+    {
+      "id": "cq-091",
+      "repository": "seecode",
+      "question": "Where is the SVG export extracted from the rendered HTML page?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/export/svg.mjs",
+        "line": 40,
+        "anchor": "export async function exportSvg"
+      }
+    },
+    {
+      "id": "cq-092",
+      "repository": "seecode",
+      "question": "Where does the exporter locate a Chrome binary?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/export/chrome.mjs",
+        "line": 31,
+        "anchor": "export function findChrome"
+      }
+    },
+    {
+      "id": "cq-093",
+      "repository": "seecode",
+      "question": "Where is import from diagram files such as Mermaid, DOT and D2 dispatched?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/importers/import.mjs",
+        "line": 180,
+        "anchor": "export function importFile"
+      }
+    },
+    {
+      "id": "cq-094",
+      "repository": "seecode",
+      "question": "Where is the Mermaid importer implemented?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/importers/mermaid.mjs",
+        "line": 27,
+        "anchor": "export function parseMermaid"
+      }
+    },
+    {
+      "id": "cq-095",
+      "repository": "seecode",
+      "question": "Where is the Graphviz DOT importer implemented?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/importers/dot.mjs",
+        "line": 35,
+        "anchor": "export function parseDot"
+      }
+    },
+    {
+      "id": "cq-096",
+      "repository": "seecode",
+      "question": "Where is the D2 importer implemented?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/importers/d2.mjs",
+        "line": 9,
+        "anchor": "export function parseD2"
+      }
+    },
+    {
+      "id": "cq-097",
+      "repository": "seecode",
+      "question": "Where is the PlantUML importer implemented?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/importers/plantuml.mjs",
+        "line": 10,
+        "anchor": "export function parsePlantUml"
+      }
+    },
+    {
+      "id": "cq-098",
+      "repository": "seecode",
+      "question": "Where does the tool scan a repository for diagram material?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/scan/scan.mjs",
+        "line": 71,
+        "anchor": "export function scanRepo"
+      }
+    },
+    {
+      "id": "cq-099",
+      "repository": "seecode",
+      "question": "Where is the node and edge budget table per graph strictness defined?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/render/graph/graph.mjs",
+        "line": 17,
+        "anchor": "const BUDGET = { strict: [7, 9]"
+      }
+    },
+    {
+      "id": "cq-100",
+      "repository": "seecode",
+      "question": "Where is the journey lane renderer declared?",
+      "gold": {
+        "filePath": "skills/seecode/scripts/lib/render/lanes/journey.mjs",
+        "line": 7,
+        "anchor": "export const family = 'lanes'"
+      }
+    }
+  ],
+  "quizQuestions": [
+    {
+      "id": "qz-001",
+      "repository": "code-analyzer",
+      "question": "When the learn command is run without a format flag, which format does it emit?",
+      "answer": "text",
+      "evidence": {
+        "filePath": "packages/cli/src/commands/learn.ts",
+        "line": 259,
+        "anchor": "const format = options.format ?? 'text';"
+      }
+    },
+    {
+      "id": "qz-002",
+      "repository": "code-analyzer",
+      "question": "What upper bound does the tour planner clamp a requested step count to?",
+      "answer": "15",
+      "evidence": {
+        "filePath": "packages/intelligence/src/learn/tour.ts",
+        "line": 430,
+        "anchor": "const maxSteps = Math.min(15"
+      }
+    },
+    {
+      "id": "qz-003",
+      "repository": "code-analyzer",
+      "question": "Which five motion presets can a diagram spec declare?",
+      "answer": "none, reveal, trace, step, loop",
+      "evidence": {
+        "filePath": "packages/intelligence/src/diagram/spec.ts",
+        "line": 14,
+        "anchor": "export type MotionPreset = 'none' | 'reveal' | 'trace' | 'step' | 'loop';"
+      }
+    },
+    {
+      "id": "qz-004",
+      "repository": "understand-anything",
+      "question": "Which policy string identifies the raw-bytes fingerprint analysis?",
+      "answer": "raw-bytes-v3",
+      "evidence": {
+        "filePath": "understand-anything-plugin/packages/core/src/fingerprint.ts",
+        "line": 42,
+        "anchor": "export const FINGERPRINT_ANALYSIS_POLICY"
+      }
+    },
+    {
+      "id": "qz-005",
+      "repository": "understand-anything",
+      "question": "How many tour steps does the tour-builder agent aim to produce?",
+      "answer": "5 to 15",
+      "evidence": {
+        "filePath": "understand-anything-plugin/agents/tour-builder.md",
+        "line": 4,
+        "anchor": "creating 5-15 pedagogical steps"
+      }
+    },
+    {
+      "id": "qz-006",
+      "repository": "understand-anything",
+      "question": "What does changing the persona in the dashboard invalidate?",
+      "answer": "the container layout and size caches, because persona changes filter node types and shifts container.nodeIds",
+      "evidence": {
+        "filePath": "understand-anything-plugin/packages/dashboard/src/store.ts",
+        "line": 580,
+        "anchor": "Persona changes filter node types"
+      }
+    },
+    {
+      "id": "qz-007",
+      "repository": "seecode",
+      "question": "What is the maximum number of motion steps a diagram uses?",
+      "answer": "12",
+      "evidence": {
+        "filePath": "skills/seecode/scripts/lib/motion.mjs",
+        "line": 6,
+        "anchor": "export const MAX_STEPS = 12;"
+      }
+    },
+    {
+      "id": "qz-008",
+      "repository": "seecode",
+      "question": "Which formats does the video destination preset request?",
+      "answer": "mp4 and gif",
+      "evidence": {
+        "filePath": "skills/seecode/scripts/lib/export/export.mjs",
+        "line": 45,
+        "anchor": "video: { formats: 'mp4,gif'"
+      }
+    }
+  ]
+}

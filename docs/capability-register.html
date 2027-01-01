@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>230</b><span>capabilities</span></li>
-    <li><b>226</b><span>done</span></li>
+    <li><b>231</b><span>capabilities</span></li>
+    <li><b>227</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>230</b><span>with an end-to-end case</span></li>
-    <li><b>205</b><span>ours only</span></li>
+    <li><b>231</b><span>with an end-to-end case</span></li>
+    <li><b>206</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">230</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">231</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">226</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">227</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -2107,9 +2107,9 @@
     </table>
   </section>
   <section>
-    <h2>newcomer, I want the codebase explained and drawn for me, with every claim cited<span class="count">15</span></h2>
+    <h2>newcomer, I want the codebase explained and drawn for me, with every claim cited<span class="count">16</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 13</span>
+      <span class="mine">ours-only 14</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -2252,6 +2252,15 @@
         <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model — glossary section after the viewer in the offline HTML report, and a learn_tour reply glossary whose every whereInRepo resolves to a real file and line</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§462) — R-396. projectGlossary is deterministic, GLOSSARY_LIMIT is 12 and the definition lists at most 3 neighbours; rendered as section.glossary in the CLI HTML report, carried by the MCP learn_tour reply and listed under the steps in the Web Learn tab. ¥0, no model call.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">231</td>
+        <td class="cap">A team can point at a teaching corpus pinned to three real repositories and prove every question's gold file:line — three MIT repositories fixed by commit and tree SHA carrying 100 citation questions (34 / 33 / 33) and 8 canonical quiz questions, each gold record naming a file, a line and a literal anchor that occurs once in that file; the verifier fetches each repository at its pinned commit, re-checks commit, tree and tracked-file count, requires every gold line to contain its anchor and re-derives a deterministic record byte for byte<span class="surface">scripts (learn-golden-corpus.mjs, workflow learn-golden-corpus.yml), fixture (tests/fixtures/learn-golden/corpus.json), record (benchmarks/learn-golden-corpus.json)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-golden-corpus (19)</code></td>
+        <td class="proof"><code>a-teaching-corpus-is-pinned-and-cited — real subprocess: --json equals the committed record and every pin, tree, file count and anchor holds on disk; --check accepts the record and refuses a drifted record, a missing one and a moved anchor; malformed input is refused before any network</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§463) — R-397. Corpus tests/fixtures/learn-golden/corpus.json 37,252 B / sha256 7dc76353…; repositories code-analyzer@5a4e5ae3 (3,775 files, 34 + 3), understand-anything@c52a8315 (721 files, 33 + 3), seecode@827744bf (499 files, 33 + 2); checks {citation: 100, quiz: 8, anchors: 108}; learn:golden and learn:golden:check; ¥0, no model call.</td>
       </tr>
       </tbody>
     </table>
