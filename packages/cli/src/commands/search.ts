@@ -12,8 +12,8 @@ import { existsSync } from 'node:fs';
 import { EOL } from 'node:os';
 import { basename, relative, resolve } from 'node:path';
 
-import { InMemoryGraphStore } from '@code-analyzer/infra';
 import { persistGraph, PipelineOrchestrator, type PipelineResult } from '@code-analyzer/analyzer';
+import { InMemoryGraphStore } from '@code-analyzer/infra';
 import { searchEngineFor, type FusionRuleName } from '@code-analyzer/intelligence';
 
 import { buildPipelineContext, loadPhases } from './analyze.js';
@@ -122,7 +122,7 @@ export function defaultProjectId(root: string, cwd: string = process.cwd()): str
  * cost: this parses the checkout, so a question about a large repository takes as long as indexing it once. `locate`
  * exists for the case where that is too slow and a path-level answer is enough.
  */
-async function indexCheckout(
+export async function indexCheckout(
   store: InMemoryGraphStore,
   directory: string,
   projectId: string | undefined,

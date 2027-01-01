@@ -23,7 +23,7 @@
 Code Analyzer is a code intelligence platform that helps developers understand, search, and review code at depth. It includes:
 
 - **Knowledge Graph**: Models source code as a typed property graph with 36 node types and 43 relationship types
-- **MCP Server**: Exposes 60 tools to AI coding agents via the Model Context Protocol
+- **MCP Server**: Exposes 63 tools to AI coding agents via the Model Context Protocol
 - **VS Code Extension**: Integrates with Copilot Chat for real-time code intelligence
 - **Web Dashboard**: Provides 6 interactive views for exploring your codebase
 - **CLI**: Standalone command-line interface for analysis, search, and review
@@ -92,7 +92,7 @@ Checkmarks indicate features verified through automated tests.
 | Scope Resolution (3-tier: same-file, cross-file, namespace)                                                                                                                                                                                                                                                                          | Tested — unit                                                                                                                                                                                                                                                                                                |
 | PR Review (50+ heuristic rules, 6 categories)                                                                                                                                                                                                                                                                                        | Tested — integration                                                                                                                                                                                                                                                                                         |
 | Cypher Query Engine (lexer → parser → planner → executor)                                                                                                                                                                                                                                                                            | Tested — unit                                                                                                                                                                                                                                                                                                |
-| MCP Server (60 tools, 15 resources, 5 prompts)                                                                                                                                                                                                                                                                                       | Partial — see register                                                                                                                                                                                                                                                                                       |
+| MCP Server (63 tools, 15 resources, 5 prompts)                                                                                                                                                                                                                                                                                       | Partial — see register                                                                                                                                                                                                                                                                                       |
 | Agent Tool Selection (100 tasks over the 51-tool catalog)                                                                                                                                                                                                                                                                            | Verified — 0.8250 decoyed vs 0.3500 for BM25                                                                                                                                                                                                                                                                 |
 | Agent Capability Boundary (profile × effect, read-only role)                                                                                                                                                                                                                                                                         | Verified — 0 of 200 read, 96 of 100 when the user asked                                                                                                                                                                                                                                                      |
 | VS Code Extension (15 Copilot Chat slash commands)                                                                                                                                                                                                                                                                                   | Tested — unit                                                                                                                                                                                                                                                                                                |
@@ -136,7 +136,7 @@ The platform is structured as an 11-package pnpm monorepo with clear separation 
 |     Web Dashboard (6 views)                                   |
 +---------------------------------------------------------------+
 |                     Integration Layer                         |
-|    MCP Server (60 tools)  |  HTTP REST API  |  Webhooks      |
+|    MCP Server (63 tools)  |  HTTP REST API  |  Webhooks      |
 +---------------------------------------------------------------+
 |                     Service Layer                             |
 |    Review Engine  |  Search (BM25 + vector)  |  Standards    |
@@ -165,7 +165,7 @@ The platform is structured as an 11-package pnpm monorepo with clear separation 
 | `@code-analyzer/analyzer`     | Analysis: 31-language parsers, 19-phase DAG pipeline, scope resolution, auto-index/watch      |
 | `@code-analyzer/intelligence` | Intelligence: 50+ review rules, cross-repo, impact analysis, embeddings, taint analysis       |
 | `@code-analyzer/verify`       | Verification obligations, capability cards, evidence gates and projection-only views          |
-| `@code-analyzer/mcp`          | MCP server: 60 tools, 15 resources, 5 prompts, Cypher engine, middleware                      |
+| `@code-analyzer/mcp`          | MCP server: 63 tools, 15 resources, 5 prompts, Cypher engine, middleware                      |
 | `@code-analyzer/server`       | HTTP REST API server with webhook support, rate limiting, graceful shutdown                   |
 | `@code-analyzer/cli`          | CLI: init, analyze, search, review, status, agent commands                                    |
 | `@code-analyzer/vscode`       | VS Code extension with Copilot Chat participant (15 slash commands)                           |
@@ -214,6 +214,7 @@ artifact is public and checkable, and it is the number the next iteration is mea
 - **[MCP Server](docs/MCP-SERVER.md)** — Tool reference, resources, prompts, configuration
 - **[Code Review & PR Review](docs/PR-REVIEW.md)** — Rules reference, PR review workflow
 - **[Web Dashboard](docs/WEB-DASHBOARD.md)** — Interactive UI guide, hooks, API client
+- **[Learn and Draw](docs/LEARN-AND-DRAW.md)** — Cited tours, file lessons, concept cards, `DiagramSpec` v2, deterministic SVG and motion
 - **[GitHub Integration](docs/GITHUB-INTEGRATION.md)** — Webhooks, cross-repo PR, check runs
 - **[Language Support](docs/language-support.md)** — 31-language coverage and quality matrix
 - **[Formal Verification](docs/VERIFY-ARCHITECTURE.md)** — Obligation bus, capability ceilings, evidence gates and projection rules

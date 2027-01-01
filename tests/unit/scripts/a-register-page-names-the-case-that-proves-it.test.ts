@@ -126,12 +126,12 @@ describe('the page', () => {
     expect(html).toContain('data-who="O"');
     // R-198 / §204 retired the register's only `NONE` row (formal cross-check, now DONE). The filter
     // axis still exists, but no row may still claim NONE — a stale NONE here would mean the page was
-    // generated from a register older than the one §7 counts.
+    // generated from a register older than the one §8 counts.
     expect(html).toContain('data-state="DONE"');
     expect(html).not.toContain('data-state="NONE"');
   });
 
-  it('recounts §7 from the table, so the summary cannot disagree with the rows it summarises', () => {
+  it('recounts §8 from the table, so the summary cannot disagree with the rows it summarises', () => {
     // **The one paragraph in this file that was typed rather than computed**, and it was wrong: the block said
     // `end-to-end 41` while the table held thirty-eight, because every round added a row and incremented a number by eye.
     // The rule is stated here once and applied to the same parse the page uses.
@@ -152,7 +152,7 @@ describe('the page', () => {
       if (hasCase(String(row.unit ?? ''))) unit += 1;
       if (hasCase(String(row.e2e ?? ''))) e2e += 1;
     }
-    const section = MARKDOWN.slice(MARKDOWN.indexOf('## 7. Coverage, counted'));
+    const section = MARKDOWN.slice(MARKDOWN.indexOf('## 8. Coverage, counted'));
     // **The label is the row's first cell with its emphasis stripped**, because the block writes `**\`O\` ours-only**` and
     // a pattern anchored on the pipe would have to spell out every decoration a later edit might add.
     const row = (label: string): number => {
@@ -183,7 +183,7 @@ describe('the page', () => {
     // **The story table and the sentence beside it were typed by hand and drifted for four rounds.** Every round added a
     // row to one story and no one incremented the split; by R-340 the table claimed story 1 held thirty-five rows while
     // the parser read forty-four, and the prose claimed four complete stories while three were. The aggregate block was
-    // covered, the split was not, so a reader comparing the two halves of §7 saw them disagree and had no way to know
+    // covered, the split was not, so a reader comparing the two halves of §8 saw them disagree and had no way to know
     // which to believe. The rule is the same as the aggregate: compute it from the parse the page uses.
     const hasCase = (cell: string) => /`[^`]+`/u.test(cell) && !cell.startsWith('—');
     const sections = [...new Set(ROWS.map((row) => String(row.section)))];
@@ -210,8 +210,8 @@ describe('the page', () => {
     });
 
     const block = MARKDOWN.slice(
-      MARKDOWN.indexOf('## 7. Coverage, counted'),
-      MARKDOWN.indexOf('## 8. '),
+      MARKDOWN.indexOf('## 8. Coverage, counted'),
+      MARKDOWN.indexOf('## 9. '),
     );
     const lines = block.split('\n').filter((line) => line.startsWith('|'));
     const cellsOf = (line: string) =>
@@ -276,7 +276,7 @@ describe('the page', () => {
     // **How many stories are complete**, which the sentence beside the table states and the rows decide: a story is
     // complete when none of its rows is `PART` or `NONE`.
     const complete = live.filter((own) => own.DONE === own.rows).length;
-    const statedComplete = /(\w+) of the six stories are complete/u.exec(flat);
+    const statedComplete = /(\w+) of the seven stories are complete/u.exec(flat);
     expect(statedComplete).not.toBeNull();
     expect(words[String(statedComplete?.[1])]).toBe(complete);
   });

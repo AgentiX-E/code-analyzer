@@ -1327,4 +1327,142 @@ describe('App Integration', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('opens the Learn tab from a deep link and writes the learn view parameters back', async () => {
+    localStorage.removeItem('code-analyzer.onboarded');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    try {
+      window.history.replaceState(null, '', '/#/learn?project=p1&persona=lead&step=2');
+      const { default: App } = await import('../App');
+      const { container, unmount } = render(<App />);
+      expect(
+        await screen.findByRole('heading', { name: 'Learn this codebase' }),
+      ).toBeInTheDocument();
+      expect(container.querySelector('.tab-nav button.active')?.textContent).toBe('Learn');
+      expect(screen.getByLabelText('Persona')).toHaveValue('lead');
+      expect(document.title).toBe('Learn · Code Analyzer');
+      expect(await screen.findByRole('alert')).toHaveTextContent('offline');
+      unmount();
+    } finally {
+      localStorage.removeItem('code-analyzer.onboarded');
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('writes a Learn step in place and opens a citation in the Graph', async () => {
+    localStorage.setItem('code-analyzer.onboarded', '1');
+    const jsonReply = (tool: string, payload: unknown) => ({
+      ok: true,
+      json: async () => ({
+        tool,
+        success: true,
+        content: [{ type: 'text', text: JSON.stringify(payload) }],
+      }),
+    });
+    const fetchMock = vi.fn(async (url: unknown, init?: { body?: string }) => {
+      if (String(url) === '/api/v1/tools/call') {
+        const body = JSON.parse(String(init?.body ?? '{}')) as { tool?: string };
+        if (body.tool === 'list_projects') {
+          return jsonReply('list_projects', {
+            items: [{ projectId: 'p1', nodeCount: 2, edgeCount: 1, fileCount: 1, status: 'ready' }],
+          });
+        }
+        if (body.tool === 'learn_tour') {
+          return jsonReply('learn_tour', {
+            tour: {
+              id: 'tour:p1:junior',
+              projectId: 'p1',
+              persona: 'junior',
+              graphVersion: '0123456789abcdef',
+              steps: [
+                {
+                  order: 1,
+                  title: 'Function: index',
+                  goal: 'Start here.',
+                  nodeIds: [1],
+                  facts: [{ filePath: 'src/index.ts', line: 1, symbol: 'index' }],
+                  whyHere: 'entry point',
+                  estimateSeconds: 60,
+                },
+                {
+                  order: 2,
+                  title: 'Function: createOrder',
+                  goal: 'Read the order path.',
+                  nodeIds: [2],
+                  facts: [{ filePath: 'src/orders.ts', line: 5, symbol: 'createOrder' }],
+                  whyHere: 'fan-in 1',
+                  estimateSeconds: 55,
+                },
+              ],
+            },
+          });
+        }
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.replaceState(null, '', '/#/learn?project=p1');
+    try {
+      const { default: App } = await import('../App');
+      const { container } = render(<App />);
+      await screen.findByText(/Function: index/u);
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      expect(await screen.findByText(/Function: createOrder/u)).toBeInTheDocument();
+      expect(window.location.hash).toBe('#/learn?project=p1&step=2');
+      fireEvent.click(container.querySelector<HTMLButtonElement>('.learn-citation')!);
+      expect(window.location.hash).toBe('#/graph?project=p1&node=2');
+      expect(container.querySelector('.graph-explorer')).not.toBeNull();
+    } finally {
+      localStorage.removeItem('code-analyzer.onboarded');
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('shows the onboarding overlay for ?onboard=force, closes it on Skip, strips the query and starts the tour', async () => {
+    localStorage.removeItem('code-analyzer.onboarded');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('offline'))),
+    );
+    try {
+      window.history.replaceState(null, '', '/?onboard=force');
+      window.history.replaceState(null, '', '/?onboard=force#/overview');
+      const { default: App } = await import('../App');
+      const first = render(<App />);
+      expect(screen.getByRole('dialog', { name: 'Welcome to Code Analyzer' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+      expect(
+        screen.queryByRole('dialog', { name: 'Welcome to Code Analyzer' }),
+      ).not.toBeInTheDocument();
+      expect(localStorage.getItem('code-analyzer.onboarded')).toBe('1');
+      expect(window.location.search).toBe('');
+      first.unmount();
+
+      // A dismissed overlay stays hidden on a plain visit, and the last slide's button opens Learn.
+      localStorage.removeItem('code-analyzer.onboarded');
+      window.history.replaceState(null, '', '/?onboard=force#/overview');
+      const second = render(<App />);
+      expect(screen.getByRole('dialog', { name: 'Welcome to Code Analyzer' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Take the cited tour' }));
+      expect(window.location.hash).toBe('#/learn');
+      expect(window.location.search).toBe('');
+      expect(screen.getByRole('heading', { name: 'Learn this codebase' })).toBeInTheDocument();
+      second.unmount();
+
+      window.history.replaceState(null, '', '/?onboard=off#/overview');
+      const third = render(<App />);
+      expect(
+        screen.queryByRole('dialog', { name: 'Welcome to Code Analyzer' }),
+      ).not.toBeInTheDocument();
+      third.unmount();
+    } finally {
+      localStorage.removeItem('code-analyzer.onboarded');
+      vi.unstubAllGlobals();
+    }
+  });
 });

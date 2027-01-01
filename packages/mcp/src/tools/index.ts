@@ -1,22 +1,56 @@
 // @code-analyzer/mcp — Tools Index
-// Registers all 60 MCP tools into the ToolRegistry.
+// Registers all 63 MCP tools into the ToolRegistry.
 
 import { exploreArchitectureTool } from './architecture-explorer.js';
 // **The question-answering surface**, first in the local group because that is where its path sorts.
 import { askCodebaseSchema, askCodebaseTool } from './ask.js';
-import { deadCodeDetectionTool } from './dead-code-detection.js';
-import { verifyFsmTool } from './formal-verify.js';
+import { runBenchmark, runBenchmarkSchema } from './benchmark.js';
 import {
-  coordinateCrossRepoPrsTool,
-  coordinatePrsTool,
-  reviewPrecedentTool,
-} from './pr-coordination.js';
-import { ToolRegistry } from './registry.js';
-
-export { ToolRegistry };
-export type { ToolHandler, RegisteredTool, ToolResult } from './registry.js';
-export { ToolContextImpl } from './tool-context.js';
-export type { ToolContext, GraphStats, DependencyTreeNode } from './tool-context.js'; // Indexing & Lifecycle
+  detectChanges,
+  detectChangesSchema,
+  impactAnalysis,
+  impactAnalysisSchema,
+  routeMap,
+  routeMapSchema,
+  checkCycles,
+  checkCyclesSchema,
+  testsFor,
+  testsForSchema,
+} from './change-impact.js';
+import {
+  reviewDiff,
+  reviewDiffSchema,
+  reviewFile,
+  reviewFileSchema,
+  reviewTaskAnnotate,
+  reviewTaskAnnotateSchema,
+  reviewTaskFeedback,
+  reviewTaskFeedbackSchema,
+  reviewTaskOpen,
+  reviewTaskOpenSchema,
+} from './code-review.js';
+import { codeSuggestionTool } from './code-suggestion.js';
+import {
+  crossRepoSearch,
+  crossRepoSearchSchema,
+  crossRepoTrace,
+  crossRepoTraceSchema,
+  crossRepoImpact,
+  crossRepoImpactSchema,
+  manageRepoGroup,
+  manageRepoGroupSchema,
+  syncContracts,
+  syncContractsSchema,
+  discoverRelatedRepos,
+  discoverRelatedReposSchema,
+  crossRepoReviewPR,
+  crossRepoReviewPRSchema,
+} from './cross-repo.js';
+import { deadCodeDetectionTool } from './dead-code-detection.js';
+import { docGenerationTool } from './doc-generation.js';
+import { verifyFsmTool } from './formal-verify.js';
+import { hallucinationDetectionTool } from './hallucination-detection.js';
+import { hotspotDetectionTool } from './hotspot-detection.js';
 import {
   analyzeRepository,
   analyzeRepositorySchema,
@@ -27,8 +61,21 @@ import {
   indexStatus,
   indexStatusSchema,
 } from './indexing-lifecycle.js';
-
-// Querying & Exploration
+import { codeLessonTool, explainNodeTool, learnTourTool } from './learn.js';
+import {
+  pdgQuery,
+  pdgQuerySchema,
+  taintAnalysis,
+  taintAnalysisSchema,
+  explainTaint,
+  explainTaintSchema,
+} from './pdg.js';
+import {
+  coordinateCrossRepoPrsTool,
+  coordinatePrsTool,
+  reviewPrecedentTool,
+} from './pr-coordination.js';
+import { reviewPR, reviewPRSchema, checkStandards, checkStandardsSchema } from './pr-review.js';
 import {
   searchGraph,
   searchGraphSchema,
@@ -51,39 +98,8 @@ import {
   findImplementations,
   findImplementationsSchema,
 } from './querying-exploration.js';
-
-// Change & Impact
-import {
-  detectChanges,
-  detectChangesSchema,
-  impactAnalysis,
-  impactAnalysisSchema,
-  routeMap,
-  routeMapSchema,
-  checkCycles,
-  checkCyclesSchema,
-  testsFor,
-  testsForSchema,
-} from './change-impact.js';
-
-// Code Review
-import {
-  reviewDiff,
-  reviewDiffSchema,
-  reviewFile,
-  reviewFileSchema,
-  reviewTaskAnnotate,
-  reviewTaskAnnotateSchema,
-  reviewTaskFeedback,
-  reviewTaskFeedbackSchema,
-  reviewTaskOpen,
-  reviewTaskOpenSchema,
-} from './code-review.js';
-
-// PR Review
-import { reviewPR, reviewPRSchema, checkStandards, checkStandardsSchema } from './pr-review.js';
-
-// Reports
+import { refactorSuggestionTool } from './refactor-suggestion.js';
+import { ToolRegistry } from './registry.js';
 import { reportGenerationTool } from './report-generation.js';
 import {
   generateReport,
@@ -93,37 +109,7 @@ import {
   getRecommendations,
   getRecommendationsSchema,
 } from './reports.js';
-
-// Cross-Repo
-import {
-  crossRepoSearch,
-  crossRepoSearchSchema,
-  crossRepoTrace,
-  crossRepoTraceSchema,
-  crossRepoImpact,
-  crossRepoImpactSchema,
-  manageRepoGroup,
-  manageRepoGroupSchema,
-  syncContracts,
-  syncContractsSchema,
-  discoverRelatedRepos,
-  discoverRelatedReposSchema,
-  crossRepoReviewPR,
-  crossRepoReviewPRSchema,
-} from './cross-repo.js';
-
-// PDG
-import {
-  pdgQuery,
-  pdgQuerySchema,
-  taintAnalysis,
-  taintAnalysisSchema,
-  explainTaint,
-  explainTaintSchema,
-} from './pdg.js';
 import { sessionMemoryTool } from './session-memory.js';
-
-// Standards, ADR, Agent
 import {
   listStandards,
   listStandardsSchema,
@@ -134,24 +120,19 @@ import {
   installSkills,
   installSkillsSchema,
 } from './standards-adr-agent.js';
-
-// Benchmark
-import { runBenchmark, runBenchmarkSchema } from './benchmark.js';
-
-// Intelligence Tools (Iteration 15)
 import { testGenerationTool } from './test-generation.js';
 import { trendAnalysisTool } from './trend-analysis.js';
-import { hotspotDetectionTool } from './hotspot-detection.js';
-import { refactorSuggestionTool } from './refactor-suggestion.js';
-import { docGenerationTool } from './doc-generation.js';
-import { codeSuggestionTool } from './code-suggestion.js';
-import { hallucinationDetectionTool } from './hallucination-detection.js';
+
+export { ToolRegistry };
+export type { ToolHandler, RegisteredTool, ToolResult } from './registry.js';
+export { ToolContextImpl } from './tool-context.js';
+export type { ToolContext, GraphStats, DependencyTreeNode } from './tool-context.js';
 
 // ---------------------------------------------------------------------------
 // Register All Tools
 // ---------------------------------------------------------------------------
 
-/** Create and configure a ToolRegistry with all 60 tools. */
+/** Create and configure a ToolRegistry with all 63 tools. */
 export function createToolRegistry(): ToolRegistry {
   const registry = new ToolRegistry();
 
@@ -688,6 +669,34 @@ export function createToolRegistry(): ToolRegistry {
     verifyFsmTool.description,
     verifyFsmTool.inputSchema,
     verifyFsmTool.handler,
+    'analysis',
+    'read',
+  );
+
+  // **R-393: the teaching surface - a cited tour, a node explained and a file lesson, all deterministic.** They are
+  // read-only and declared beside the question-answering surface they extend. Registered with literal names, because
+  // the doc-code sync gate counts literal registrations and a loop over descriptors would be invisible to it.
+  registry.register(
+    'learn_tour',
+    learnTourTool.description,
+    learnTourTool.inputSchema,
+    learnTourTool.handler,
+    'analysis',
+    'read',
+  );
+  registry.register(
+    'explain_node',
+    explainNodeTool.description,
+    explainNodeTool.inputSchema,
+    explainNodeTool.handler,
+    'analysis',
+    'read',
+  );
+  registry.register(
+    'code_lesson',
+    codeLessonTool.description,
+    codeLessonTool.inputSchema,
+    codeLessonTool.handler,
     'analysis',
     'read',
   );

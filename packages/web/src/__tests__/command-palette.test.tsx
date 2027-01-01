@@ -15,7 +15,7 @@ const labelsOf = (items: readonly { label: string }[]): string[] => items.map((i
 
 describe('the command catalogue', () => {
   it('holds every tab, every quick action and every sample question in that order', () => {
-    expect(COMMAND_ITEMS).toHaveLength(13 + 6 + 3);
+    expect(COMMAND_ITEMS).toHaveLength(14 + 6 + 3);
     expect(COMMAND_ITEMS[0]?.id).toBe('tab:overview');
     expect(new Set(COMMAND_ITEMS.map((item) => item.id)).size).toBe(COMMAND_ITEMS.length);
     const questions = COMMAND_ITEMS.filter((item) => item.kind === 'question');
@@ -26,8 +26,8 @@ describe('the command catalogue', () => {
   });
 
   it('returns every item for an empty or whitespace query', () => {
-    expect(filterCommands(COMMAND_ITEMS, '')).toHaveLength(22);
-    expect(filterCommands(COMMAND_ITEMS, '   ')).toHaveLength(22);
+    expect(filterCommands(COMMAND_ITEMS, '')).toHaveLength(23);
+    expect(filterCommands(COMMAND_ITEMS, '   ')).toHaveLength(23);
   });
 
   it('narrows to the tab and the quick action that read the same word', () => {
@@ -65,7 +65,7 @@ describe('the command catalogue', () => {
   });
 
   it('appends the code-search row after the catalogue matches and omits it for a blank query', () => {
-    expect(paletteRows('   ')).toHaveLength(22);
+    expect(paletteRows('   ')).toHaveLength(23);
     const rows = paletteRows('dead');
     expect(labelsOf(rows)).toEqual([
       'Dead Code',
@@ -84,7 +84,7 @@ describe('the command palette', () => {
     expect(screen.getByRole('dialog', { name: 'Command palette' })).toBeInTheDocument();
     expect(document.activeElement).toBe(screen.getByLabelText('Search commands'));
     const rows = screen.getAllByRole('button');
-    expect(rows).toHaveLength(22);
+    expect(rows).toHaveLength(23);
     expect(rows[0]?.getAttribute('aria-current')).toBe('true');
     expect(rows[1]?.getAttribute('aria-current')).toBeNull();
   });
@@ -94,7 +94,7 @@ describe('the command palette', () => {
     render(<CommandPalette onClose={vi.fn()} onRun={onRun} />);
     const input = screen.getByLabelText('Search commands');
     fireEvent.keyDown(input, { key: 'ArrowUp' });
-    expect(screen.getAllByRole('button')[21]?.getAttribute('aria-current')).toBe('true');
+    expect(screen.getAllByRole('button')[22]?.getAttribute('aria-current')).toBe('true');
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     expect(screen.getAllByRole('button')[0]?.getAttribute('aria-current')).toBe('true');
     fireEvent.keyDown(input, { key: 'ArrowDown' });

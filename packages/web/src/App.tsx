@@ -14,6 +14,8 @@ import Dashboard from './components/Dashboard';
 import DeadCodePanel from './components/DeadCodePanel';
 import GraphExplorer from './components/GraphExplorer';
 import HitlReviewPanel from './components/HitlReviewPanel';
+import LearnPanel, { toPersona, toStep, type LearnViewParams } from './components/LearnPanel';
+import Onboarding, { onboardingVisible } from './components/Onboarding';
 import OverviewPanel from './components/OverviewPanel';
 import PRReviewPanel from './components/PRReviewPanel';
 import RepoGroupManager from './components/RepoGroupManager';
@@ -35,13 +37,15 @@ interface NavigateOptions {
   readonly question?: string | null;
   readonly query?: string | null;
   readonly project?: string | null;
+  readonly node?: string | null;
 }
 
 /** The one parameter a navigation carries: Ask's question, Search's query, Graph's repository, nothing elsewhere. */
 function navigationParams(tab: Tab, options: NavigateOptions): Route['params'] {
   if (tab === 'ask') return buildParams('ask', { q: options.question ?? null });
   if (tab === 'search') return buildParams('search', { q: options.query ?? null });
-  if (tab === 'graph') return buildParams('graph', { project: options.project ?? null });
+  if (tab === 'graph')
+    return buildParams('graph', { project: options.project ?? null, node: options.node ?? null });
   return {};
 }
 
@@ -50,6 +54,12 @@ const App: React.FC = () => {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(() =>
     questionOf(readRoute()),
+  );
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() =>
+    onboardingVisible(
+      window.location.search,
+      typeof localStorage === 'undefined' ? null : localStorage,
+    ),
   );
   const activeTab = route.tab;
 
@@ -284,6 +294,46 @@ const App: React.FC = () => {
     [applyParams],
   );
 
+  // **The Learn view's three parameters are view state too**: the toured repository, the reader persona and the
+  // open step each rewrite the address bar in place, so a shared link opens the same tour at the same step.
+  const setLearnParams = useCallback(
+    (params: LearnViewParams): void => {
+      applyParams('learn', {
+        project: params.project,
+        persona: params.persona === 'junior' ? null : params.persona,
+        step: params.step === null || params.step === 1 ? null : String(params.step),
+      });
+    },
+    [applyParams],
+  );
+
+  // **A citation chip in the tour is a door to the graph**: it opens `#/graph?project=<id>&node=<nodeId>` with the
+  // node inspected, and writes nothing but the route.
+  const openLearnCitation = useCallback(
+    (projectId: string, nodeId: number): void => {
+      navigate('graph', { project: projectId, node: String(nodeId) });
+    },
+    [navigate],
+  );
+
+  // **Closing the tour overlay strips `?onboard=force` from the query**, so a reload after Start exploring opens the
+  // Overview rather than the overlay again.
+  const closeOnboarding = useCallback((): void => {
+    setOnboardingOpen(false);
+    if (window.location.search !== '') {
+      const query = new URLSearchParams(window.location.search);
+      if (query.has('onboard')) {
+        query.delete('onboard');
+        const rest = query.toString();
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${rest === '' ? '' : `?${rest}`}${window.location.hash}`,
+        );
+      }
+    }
+  }, []);
+
   const runCommand = (item: CommandItem): void => {
     setPaletteOpen(false);
     if (item.kind === 'search') {
@@ -379,6 +429,15 @@ const App: React.FC = () => {
             onOpenProject={openProject}
           />
         )}
+        {activeTab === 'learn' && (
+          <LearnPanel
+            initialProject={route.params['project'] ?? null}
+            initialPersona={toPersona(route.params['persona'] ?? null)}
+            initialStep={toStep(route.params['step'] ?? null)}
+            onParamsChange={setLearnParams}
+            onOpenCitation={openLearnCitation}
+          />
+        )}
         {activeTab === 'dead-code' && (
           <DeadCodePanel
             initialLanguage={route.params['lang'] ?? null}
@@ -417,10 +476,13 @@ const App: React.FC = () => {
           />
         )}
       </main>
+      {onboardingOpen && (
+        <Onboarding onClose={closeOnboarding} onStartTour={() => navigate('learn')} />
+      )}
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} onRun={runCommand} />}
     </div>
   );
 };
 
-export { TAB_LABELS, TAB_ORDER, type Tab };
+export { TAB_LABELS, TAB_ORDER, type Tab, type LearnViewParams };
 export default App;

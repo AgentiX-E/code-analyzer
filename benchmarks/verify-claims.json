@@ -1,6 +1,6 @@
 {
   "schema": "verify-claims/v1",
-  "documentsScanned": 136,
+  "documentsScanned": 137,
   "documents": [
     ".github/ISSUE_TEMPLATE/bug_report.md",
     ".github/ISSUE_TEMPLATE/feature_request.md",
@@ -31,6 +31,7 @@
     "docs/ITERATION_1_COMPLETION_REPORT.md",
     "docs/ITERATION_3_COMPLETION_REPORT.md",
     "docs/LEADERBOARDS.md",
+    "docs/LEARN-AND-DRAW.md",
     "docs/MCP-SERVER.md",
     "docs/PR-REVIEW.md",
     "docs/QUALITY_AUDIT_REPORT.md",

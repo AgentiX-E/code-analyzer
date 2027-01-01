@@ -39078,3 +39078,81 @@ answers `/api/v1/tools/call` in memory.
 graph store already keys every node by, so a question pinned in the browser runs the same retrieval, rerank and
 citation path as the CLI and MCP surfaces; no new retrieval logic is introduced and the AACR / Martian / EMSE boards
 are untouched (AACR 0.4081 vs competitor 0.2144; Martian 0.4058 vs 0.2591; EMSE 0.9827 vs 0.8671).
+
+### 459 R-393 (2027-01-01): the codebase is taught and drawn — a deterministic cited tour, line-anchored lessons, a facts-to-prose verifier, `DiagramSpec` v2, and the Learn tab with onboarding
+
+**1. What was built.** The complaint was exact: the product could retrieve and review, and could not teach or draw.
+This round lands the first half of the 19-step teach-and-draw plan (`code-analyzer-docs/planning/2027-01-01-teach-and-draw-plan.md`,
+steps **S01–S03**, **S07–S12**) with **¥0** of model calls. **Teach** (`packages/intelligence/src/learn/`): `tour.ts`
+plans a deterministic 5–15 step tour for a persona (`junior` / `lead` / `pm` / `agent`) over the graph's own entry
+points and traversal relations (never containment), with cited facts on every step and a quiz every third step whose
+key is computed from the graph; `lesson.ts` splits a file into 2–10 non-overlapping line-anchored sections pinned to a
+SHA-256 content hash, with an enclosing symbol winning a same-line tie over its parameters and locals; `concepts.ts`
+carries 12 hand-authored language templates plus 3 generic fallbacks and shows a card only where its pattern matches a
+real line; `prose.ts` is the facts-to-prose contract — six mechanical rules (R1 citation in the pack, R2 no unknown
+identifier/path/symbol, R3 no unknown number, R4 capability verb needs an evidence line, R5 at most two sentences and
+sixty words, R6 dropped claims are counted and an empty step falls back to the deterministic template). `paths.ts`
+relativises citations to the checkout root. **Draw** (`packages/intelligence/src/diagram/`): `spec.ts` compiles
+`DiagramSpec` schema v2 (six types, five motion presets, evidence on every node and edge, cumulative steps derived
+from levels or edge depth and capped at 12, budget 9 nodes × 12 edges, collapse thresholds 16 × 24); `layout.ts`
+assigns layers from declared levels or longest path, runs four barycentre sweeps per direction and returns an explicit
+crossing count; `motion.ts` computes `stagger = min(420, round(5200 / steps))`, `draw = min(640, stagger + 200)` and
+`settle ≤ 6,080 ms` at twelve steps, with a reduced-motion and print end-frame stylesheet; `svg.ts` renders a
+deterministic SVG with inline `<style>`, role-token paper/ink themes whose text pairs clear 4.5:1 and line pair 3:1.
+`learn/diagram.ts` bridges the two halves (`tourDiagramSpec`, `tourDiagram`, `elementStep` with first-step-wins) so the
+CLI, the MCP tool and the web panel read one implementation. **Surfaces**: a `learn` CLI command (text, JSON or a
+self-contained HTML report with the inline SVG and no `<script>` or external URL; `--directory`, `--project-id`,
+`--persona`, `--steps`, `--format`, `--out`); three MCP tools registered by literal name under `analysis` / `read` —
+`learn_tour` (optional diagram payload), `explain_node`, `code_lesson` — taking the catalog from **60 to 63** tools;
+the web **Learn tab** (14 tabs, 23 command-palette entries) at `#/learn?project=<id>&persona=<persona>&step=<n>`
+with persona and step controls, a step card, quiz feedback, citation chips opening `#/graph?project=<id>&node=<id>`,
+step-by-step diagram reveal, Play at 1.6 s and a reduced-motion jump to the end frame, and a deep link that never calls
+a model; and a three-slide **Onboarding** overlay persisted in `localStorage` with `?onboard=force` / `?onboard=off`,
+closed by Skip, Escape, Start exploring or Take the cited tour, stripping the query with `replaceState`.
+
+**2. Why this is a product gap, not a nicety.** A tool that finds the symbol but cannot say why it matters leaves the
+newcomer exactly where a search box does; a diagram that is a still force layout with no fact behind a node cannot be
+checked and has to be believed. Both halves here are derived from the graph and carry `file:line` evidence, so a tour
+step, a lesson section and a diagram node can each be falsified by a stale line — and a file lesson names the hash it
+was written against rather than pretending to be current.
+
+**3. Cases.** New suites: `learn-tour` 11, `learn-lesson` 7, `learn-concepts` 5, `learn-prose` 13, `diagram-spec` 9,
+`diagram-layout` 5, `diagram-motion` 4, `diagram-svg` 7, `diagram-tour` 4, `learn-paths` 2, CLI `learn` 8, MCP
+`learn-tools` **18** (three new: diagram payload, omitted diagram when no step names a drawable node, name tie-break by
+lowest id, plus context-root relativisation and a line-less fact fallback), web `learn-panel` **17**, `onboarding` 5,
+`learn-routing` 2, `App` 47, and the user-story E2E **`a-tour-is-planned-and-drawn-without-a-model`** (7 cases: a cold
+CLI subprocess with `DEEPSEEK_API_KEY`/`ZHIPU_API_KEY`/`OPENAI_API_KEY`/`ANTHROPIC_API_KEY` removed produces a
+byte-identical JSON tour whose every fact names an existing file and a line in range; the HTML report is
+self-contained after stripping the SVG namespace; an unknown persona exits 1; MCP `learn_tour`/`explain_node`/
+`code_lesson` answer over a real indexed checkout, and `../escape.ts` is refused). Web suite **27 files / 497 tests**,
+99.91 % statements, 99.19 % branches, 100 % functions, 100 % lines (`LearnPanel.tsx` 98.5 / 96.61 / 100 / 100,
+`Onboarding.tsx` 100 on all four). Full `pnpm test:coverage`: **1,412 files passed, 6 skipped; 26,404 tests passed,
+48 skipped**; lines 99.8 % (55,610/55,737), branches 98.3 % (40,042/40,743), functions 99.8 % (9,173/9,190),
+statements 99.5 % (62,659/62,977); per-file gate **571 checked · 20 skipped · 1 recorded floor · all pass**. The
+landing browser gate is **90/90** checks with **31 screenshots** — five new checks (`learn-tour-live`,
+`learn-quiz-live`, `learn-diagram-stepwise`, `learn-step-in-url`, `learn-citation-opens-graph`) and two screenshots
+(`learn.png`, `learn-step-two.png`) — 0 console errors, 0 external requests; the HITL browser gate stays **29/29**
+after it closes the new first-visit overlay the way a reader does.
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The overlay is a real modal backdrop and blocked the HITL gate's first pointer click
+until the gate clicked Skip — a real user path rather than a test bypass, and the same dismissal the landing gate
+performs. The `verify-claims.json` artifact was regenerated because the new and edited documents changed the scanned
+set (137 documents, 4 negative controls rejected). Module counts moved as modules were added: CLI 23 → 24,
+intelligence 248 → 258, MCP 47 → 48, shared 18 → 19, web 39 → 41; the register's two `## 7.` headings were renumbered
+(story 7, coverage §8, optimisation path §9) with the gate test updated. **Not built yet (named rather than
+implied):** S04 viewer controls, S05 five-stage panorama, S06 explorer integration and SVG/PNG export, the generated
+concept cards beyond the 12 authored + 3 generic (S09), the golden corpus and judge harness (S13–S14), layout/motion
+gates and head-to-head against SeeCode / Understand-Anything (S15–S17), optional LLM prose (S19, ceiling ≤ ¥20), W8
+(¥25 diagnostic draw), W9 (host pilot) and the four `PART` rows stay with §444.5.
+
+**6. Cost.** ¥0 — no LLM call, no model call, no prompt, default, floor or ranking moved; the tour, lesson, diagram
+and all three MCP tools are deterministic, and the E2E proves a cold tour with every model key removed.
+
+**7. Cross-repository and multi-language coverage unchanged.** Every surface reads the same graph store and project
+ids as retrieval, review and ask, and the diagram and lesson work per node/file regardless of language; the AACR /
+Martian / EMSE boards are untouched (AACR 0.4081 vs competitor 0.2144, floor 0.3739; Martian 0.4058 vs 0.2591;
+Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥ the same-LLM competitor).

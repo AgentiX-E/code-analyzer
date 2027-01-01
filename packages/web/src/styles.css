@@ -4452,3 +4452,245 @@ body {
   color: var(--text-muted);
   font-size: 0.75rem;
 }
+
+/* ===== Learn tab ===== */
+.learn-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.learn-header h2 {
+  margin: 0 0 4px;
+  font-size: 1.4rem;
+}
+
+.learn-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.learn-controls select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+}
+
+.learn-meta {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.learn-error {
+  padding: 10px 14px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  background: var(--red-muted);
+  color: var(--text-primary);
+}
+
+.learn-empty,
+.learn-loading {
+  color: var(--text-secondary);
+}
+
+.learn-body {
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 420px);
+  gap: 20px;
+  align-items: start;
+}
+
+.learn-steps {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.learn-step-button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.learn-step-button.active {
+  border-color: var(--accent);
+  background: var(--accent-muted);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.learn-step {
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.learn-step h3 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+
+.learn-step-meta,
+.learn-why {
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.learn-goal {
+  margin: 8px 0;
+}
+
+.learn-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learn-citation {
+  padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-muted);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.learn-citation:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.learn-quiz {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+}
+
+.learn-quiz legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.learn-quiz ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.learn-quiz-option {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.learn-quiz-option.correct {
+  border-color: var(--green);
+  background: var(--green-muted);
+}
+
+.learn-quiz-option.wrong {
+  border-color: var(--red);
+  background: var(--red-muted);
+}
+
+.learn-quiz-feedback {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+}
+
+.learn-transport {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+}
+
+.learn-diagram {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.learn-diagram figcaption {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 900px) {
+  .learn-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Onboarding overlay ===== */
+.onboarding-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(3, 6, 12, 0.72);
+}
+
+.onboarding-card {
+  max-width: 520px;
+  padding: 24px 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+}
+
+.onboarding-progress {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.onboarding-card h2 {
+  margin: 6px 0 10px;
+  font-size: 1.35rem;
+}
+
+.onboarding-body {
+  color: var(--text-secondary);
+}
+
+.onboarding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}

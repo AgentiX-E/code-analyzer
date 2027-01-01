@@ -14,6 +14,8 @@ export { default as AskPanel } from './components/AskPanel';
 export { default as DeadCodePanel } from './components/DeadCodePanel';
 export { default as ToolWorkbench } from './components/ToolWorkbench';
 export { default as OverviewPanel } from './components/OverviewPanel';
+export { default as LearnPanel } from './components/LearnPanel';
+export { default as Onboarding } from './components/Onboarding';
 export { TAB_LABELS, TAB_ORDER, type Tab } from './tabs';
 export {
   CAPABILITY_LANES,

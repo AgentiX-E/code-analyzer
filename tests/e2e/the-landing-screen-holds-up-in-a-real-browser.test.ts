@@ -1,7 +1,7 @@
 // The user story: a reader opens the product and lands on the Overview first screen. In a real browser the hero
 // reads the server's own health, version, environment and live counts (12 nodes, 19 call edges, 3 files, 11 MCP
 // tools in 3 categories), six quick actions, six capability lanes and seven answer stages fit the viewport at
-// desktop and phone widths, every one of the thirteen tabs survives a real pointer click and returns to the
+// desktop and phone widths, every one of the fourteen tabs survives a real pointer click and returns to the
 // Overview, and the three panels wired in section 432 are driven with real pointer events (a typed cross-repo
 // search, a created repo group, a severity filter on the PR review, a typed telemetry name, a palette query run as
 // a code search) and the address bar carries each view — tab, question, query, type filter, dead-code language,
@@ -54,7 +54,7 @@ const TSX = join(ROOT, 'node_modules', '.bin', 'tsx');
 const SCRIPT = join(ROOT, 'scripts', 'overview-browser-gate.ts');
 
 describe('the landing screen in a real browser', () => {
-  it('measures the Overview at two widths and clicks through all thirteen tabs', (context) => {
+  it('measures the Overview at two widths and clicks through all fourteen tabs', (context) => {
     const screenshotDir = mkdtempSync(join(tmpdir(), 'landing-e2e-shots-'));
     try {
       const result = spawnSync(TSX, [SCRIPT, '--json', '--screenshots', screenshotDir], {
@@ -80,7 +80,7 @@ describe('the landing screen in a real browser', () => {
       expect(record.browser?.name).toBeTruthy();
       expect(Object.values(record.checks).every(Boolean)).toBe(true);
       for (const check of [
-        'thirteen-tabs-in-order',
+        'fourteen-tabs-in-order',
         'overview-active',
         'hero-copy',
         'status-pill-online',
@@ -136,6 +136,11 @@ describe('the landing screen in a real browser', () => {
         'ask-answer-live',
         'ask-params-in-url',
         'ask-citation-opens-search',
+        'learn-tour-live',
+        'learn-quiz-live',
+        'learn-diagram-stepwise',
+        'learn-step-in-url',
+        'learn-citation-opens-graph',
         'ask-project-in-url',
         'deep-link-ask-options',
         'deep-link-ask-project',
@@ -178,6 +183,7 @@ describe('the landing screen in a real browser', () => {
         'Cross-Repo',
         'PR Review',
         'Ask',
+        'Learn',
         'Dead Code',
         'Tools',
         'Repo Groups',
@@ -202,6 +208,8 @@ describe('the landing screen in a real browser', () => {
         'graph-project.png',
         'landing-desktop.png',
         'landing-phone.png',
+        'learn-step-two.png',
+        'learn.png',
         'overview-filter-linked.png',
         'overview-filtered.png',
         'overview-lang-linked.png',

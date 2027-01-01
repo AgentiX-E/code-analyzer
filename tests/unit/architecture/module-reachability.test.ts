@@ -388,7 +388,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // terminal client over the shared HITL HTTP client and the deterministic regeneration request.
       // **23 since R-373**, which added `telemetry.ts`: the CLI's telemetry-from-env entry point, a module so the
       // off-by-default switch can be tested without booting a command.
-      cli: 23,
+      // **24 since R-393**, which added `commands/learn.ts`: the cited learning tour as text, JSON or a
+      // self-contained HTML report, a module so the tour planner stays in `intelligence` and the CLI only renders.
+      cli: 24,
       // **56 since R-370**, which added the eleven modules of `telemetry/`: the vendor-neutral port,
       // its attribute rules, Noop/Recording/Core implementations, the factory, env parsing, the semantic
       // convention constants and the structural OTEL bridge. They are modules because the port must be
@@ -666,7 +668,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // `file_comment` / `task_done` and capped at two new claims (§397).
       // **248 since R-373**, which added `review/llm/validation.ts`: the one refusal classifier/recorder the parse
       // sites outside the lane engine share.
-      intelligence: 248,
+      // **258 since R-393**, which added the teaching layer (`learn/tour.ts`, `lesson.ts`, `concepts.ts`, `prose.ts`,
+      // `paths.ts`, `diagram.ts`) and the drawing pipeline (`diagram/spec.ts`, `layout.ts`, `motion.ts`, `svg.ts`):
+      // ten modules because each contract — planner, lesson, concepts, prose verifier, spec, layout, motion, renderer
+      // — has to be testable without a store, a browser or a model.
+      intelligence: 258,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a
@@ -683,7 +689,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // handlers.
       // **47 since R-306**, which added `tools/hitl-bridge.ts` and `tools/hitl-review.ts`: the agent-facing
       // `review_task_open` / `review_task_annotate` / `review_task_feedback` tools over the HITL server routes.
-      mcp: 47,
+      // **48 since R-393**, which added `tools/learn.ts`: the three teaching tools (`learn_tour`, `explain_node`,
+      // `code_lesson`) over the shared planner, lesson and diagram modules.
+      mcp: 48,
       // **25 since R-287**, which added `routes/architecture.ts`: the dashboard HTTP surface over the shared explorer
       // compiler, mounted beside the graph routes and refusing malformed topology with a named 400.
       // **30 since R-297**, which added the HITL review hub, review model, service, route table and contract types.
@@ -713,7 +721,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **18 since R-370**, which added `types/telemetry.ts` and `types/pipeline-hooks.ts`: the port
       // and observer contracts both `core` (plugin interface) and `analyzer` (orchestrator) name, in the
       // shared layer because `core` may not import `analyzer`.
-      shared: 18,
+      // **19 since R-393**, which added `types/learn.ts`: the tour, lesson and concept-card contracts shared by the
+      // planner, the CLI, the MCP tools and the web panel.
+      shared: 19,
       vscode: 16,
       // **24 since R-300**, which added `backends/process.ts`: the process-level external checker
       // adapter speaking `code-analyzer/backend-protocol/1` with timeout/refusal mapping. (23 was
@@ -758,7 +768,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // **39 since R-383 / §451**, which added `hooks/useProjectList.ts`: the reader behind the Overview's Indexed
       // repositories section, a module so `list_projects`'s fetch / error / refetch shape is testable without rendering
       // the panel.
-      web: 39,
+      // **41 since R-393**, which added `components/LearnPanel.tsx` (the Learn tab: persona, step card, quiz,
+      // citation chips, step-by-step diagram, deep link) and `components/Onboarding.tsx` (the three-slide first-visit
+      // overlay with `localStorage` persistence and `?onboard=force|off`). Two modules because the panel and the
+      // overlay fail independently and each has its own suite.
+      web: 41,
     });
   });
 

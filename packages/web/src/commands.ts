@@ -1,6 +1,6 @@
 // @code-analyzer/web — the command palette catalogue and its pure helpers
 //
-// The palette lists three families and nothing hand-written: the thirteen tabs from the navigation table, the six
+// The palette lists three families and nothing hand-written: the fourteen tabs from the navigation table, the six
 // quick actions the Overview already offers, and the sample questions the Ask panel suggests. Every item names the
 // tab it opens; a question item also carries the text it hands to the Ask panel. A query that matches no command
 // is still a query: `searchCommand` turns whatever the reader typed into one more row that opens Search with that

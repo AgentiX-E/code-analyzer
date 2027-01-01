@@ -1,15 +1,15 @@
 # MCP Server Guide
 
-> Setup and usage guide for the Code Analyzer MCP server — expose 60 tools, 15 resources, and 5 prompts to AI coding agents.
+> Setup and usage guide for the Code Analyzer MCP server — expose 63 tools, 15 resources, and 5 prompts to AI coding agents.
 
-> **Alpha Status**: The MCP server framework, middleware, transports, and Cypher query engine are fully functional. The 60 tool definitions exist and are callable, but most tool implementations currently return placeholder or empty data. The table below summarizes per-tool status. Use the legends `[Functional]` (tested and working), `[Partial]` (may return real data in some cases), and `[Experimental]` (placeholder data only) to understand what to expect.
+> **Alpha Status**: The MCP server framework, middleware, transports, and Cypher query engine are fully functional. The 63 tool definitions exist and are callable, but most tool implementations currently return placeholder or empty data. The table below summarizes per-tool status. Use the legends `[Functional]` (tested and working), `[Partial]` (may return real data in some cases), and `[Experimental]` (placeholder data only) to understand what to expect.
 
 ### The tool surface
 
-**60 tools.** Three facts about them are enforced by CI rather than asserted here: the count is read from the code by
+**63 tools.** Three facts about them are enforced by CI rather than asserted here: the count is read from the code by
 `scripts/doc-code-sync-gate.js`, every tool is called through the server by `e2e-all-tools` (66 cases), and each
 tool's own suite covers the behaviour a client sees. **The complete, generated inventory is
-[All 60 tools](#all-60-tools).**
+[All 63 tools](#all-63-tools).**
 
 ---
 
@@ -44,9 +44,9 @@ Code Analyzer works with every major MCP-compatible AI coding client. Below are 
 }
 ```
 
-**After restarting Claude Desktop**, you'll see a hammer icon in the chat input indicating 60 tools are available.
+**After restarting Claude Desktop**, you'll see a hammer icon in the chat input indicating 63 tools are available.
 
-**Tools available:** All 60 tools across 9 categories — `analyze_repository`, `search_graph`, `search_code`, `semantic_search`, `trace_call_path`, `query_graph`, `get_code_snippet`, `get_architecture`, `explore_symbol`, `find_implementations`, `explore_architecture`, `impact_analysis`, `review_pr`, `review_file`, `review_diff`, `check_standards`, `generate_report`, `pdg_query`, `taint_analysis`, `cross_repo_search`, `cross_repo_trace`, and more.
+**Tools available:** All 63 tools across 10 categories — `analyze_repository`, `search_graph`, `search_code`, `semantic_search`, `trace_call_path`, `query_graph`, `get_code_snippet`, `get_architecture`, `explore_symbol`, `find_implementations`, `explore_architecture`, `impact_analysis`, `review_pr`, `review_file`, `review_diff`, `check_standards`, `generate_report`, `pdg_query`, `taint_analysis`, `cross_repo_search`, `cross_repo_trace`, and more.
 
 **Example queries you can ask Claude:**
 
@@ -418,7 +418,7 @@ npx @code-analyzer/mcp --transport http
 
 ---
 
-## All 60 tools
+## All 63 tools
 
 **Generated from the registry, not written by hand.** The list below is what `createToolRegistry()` returns, in
 registration order, with the description each tool declares; `tools/list` returns the same inventory with each
@@ -588,6 +588,19 @@ direction; `list` and `stats` read the catalogue. Rejected and open threads are 
 | `session_memory` | Remember and recall cross-session context (past chats, pull requests, code notes) through the Cortex session corpus; `ask_codebase` accepts `sessionId` to recall and record turns |
 
 **`session_memory`** persists an append-only transcript on SQLite through the Cortex `Corpus` contract: provenance is encoded in the session key (`chat:`, `pr:`, `code:`), replay of an identical turn is idempotent, rewriting a stored turn is refused, and `forget` erases turns by exact text. Recall ranks turns with deterministic Okapi BM25 over a cached inverted index refreshed on append and invalidated on erase, tokenising camelCase identifiers and CJK bigrams; the official `recall-eval` workflow measures it on six pinned sets with no model call. With `CORTEX_LINK` pointing at a Cortex checkout, the linked `@agentix-e/cortex-memory` `Corpus` implementation is loaded through local linking; without it, the in-repo compatible corpus is used over the same rows.
+
+### Teaching (3 tools)
+
+| Tool           | Description                                                                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `learn_tour`   | Plan a cited learning tour of an indexed project for a reader persona: ordered steps over graph nodes, each with file:line facts and a deterministic quiz             |
+| `explain_node` | Explain one graph node deterministically from a fact pack: what it is, where it sits (file:line), how many edges reach it and which nodes it connects to              |
+| `code_lesson`  | Teach one indexed file as non-overlapping line-anchored sections pinned to the content hash, with concept cards matched in the file; a changed file is reported stale |
+
+**The teaching surface (R-393)** answers "what am I looking at, and why does it matter" from the same graph with no
+model call. `learn_tour` accepts a step budget and, with `diagram: true`, returns the deterministic SVG end frame, the
+first step each element shows in and the motion stylesheet, so the browser draws the tour step by step without a
+second request. Every citation is relative to the indexed checkout and names a real file and line.
 
 ### Formal Verification (1 tool)
 
@@ -808,7 +821,7 @@ const policy = new ToolPolicy('analysis');
 // Only analysis-profile tools are available
 
 policy.setProfile('all');
-// All 60 tools are now available
+// All 63 tools are now available
 ```
 
 ---

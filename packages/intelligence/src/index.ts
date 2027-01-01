@@ -1556,3 +1556,118 @@ export type {
   ReferenceFixtures,
   ReferenceValue,
 } from './host-contract/index.js';
+
+// Teaching & drawing — deterministic tour planner, line-anchored lessons, concept cards, the facts-to-prose
+// verifier, and the diagram compiler / layout / motion plan / SVG renderer.
+export {
+  PERSONA_PLANS,
+  TEACHING_LABELS,
+  TRAVERSAL_RELATIONS,
+  formatStep,
+  graphVersion,
+  learnGraphFromKnowledgeGraph,
+  planTour,
+} from './learn/tour.js';
+export type { LearnGraph, LearnGraphEdge, LearnGraphNode, PlanTourOptions } from './learn/tour.js';
+
+export {
+  MAX_LESSON_SECTIONS,
+  MIN_LESSON_SECTIONS,
+  buildFileLesson,
+  hashContent,
+  isLessonStale,
+  resolveFileLesson,
+  withTourOrder,
+} from './learn/lesson.js';
+export type { LessonFile, LessonSymbol, ResolvedLesson } from './learn/lesson.js';
+
+export {
+  AUTHORED_CONCEPT_LANGUAGES,
+  cardsForRepository,
+  cardsFromFile,
+  conceptTemplatesFor,
+  lineAtIndex,
+} from './learn/concepts.js';
+export type { ConceptFile, ConceptTemplate } from './learn/concepts.js';
+
+export {
+  CAPABILITY_VERBS,
+  MAX_CLAIM_SENTENCES,
+  MAX_CLAIM_WORDS,
+  buildFactPack,
+  renderTemplate,
+  verifyProseClaims,
+} from './learn/prose.js';
+export type {
+  DroppedClaim,
+  DropReason,
+  FactPack,
+  FactPackInput,
+  ProseClaimInput,
+  ProseFact,
+  ProseResult,
+  VerifiedClaim,
+} from './learn/prose.js';
+
+export { relativizePath } from './learn/paths.js';
+export { tourDiagram, tourDiagramSpec } from './learn/diagram.js';
+export type { TourDiagram } from './learn/diagram.js';
+
+export {
+  DIAGRAM_BUDGET,
+  DIAGRAM_COLLAPSE_EDGES,
+  DIAGRAM_COLLAPSE_NODES,
+  MAX_DIAGRAM_STEPS,
+  applyBudget,
+  compileDiagram,
+  deriveSteps,
+  edgeId,
+} from './diagram/spec.js';
+export type {
+  BudgetResult,
+  DiagramEdge,
+  DiagramEvidence,
+  DiagramInput,
+  DiagramNode,
+  DiagramSpec,
+  DiagramStep,
+  DiagramType,
+  MotionPreset,
+} from './diagram/spec.js';
+
+export {
+  LAYOUT_COLUMN_GAP,
+  LAYOUT_ROW_GAP,
+  LAYOUT_SWEEP_PASSES,
+  assignLayers,
+  countCrossings,
+  layoutDiagram,
+} from './diagram/layout.js';
+export type { LayoutEdge, LayoutNode, LayoutPosition, LayoutResult } from './diagram/layout.js';
+
+export {
+  MAX_MOTION_STEPS,
+  MOTION_ENTER_MS,
+  MOTION_KEYFRAMES,
+  MOTION_MAX_DRAW_MS,
+  MOTION_MAX_STAGGER_MS,
+  MOTION_SETTLE_CEILING_MS,
+  MOTION_STAGGER_BASE_MS,
+  motionPlan,
+  motionStylesheet,
+  reducedMotionStylesheet,
+} from './diagram/motion.js';
+export type { MotionPlan } from './diagram/motion.js';
+
+export {
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  SVG_PADDING,
+  TEXT_PAIRS,
+  THEMES,
+  contrastRatio,
+  escapeXml,
+  relativeLuminance,
+  renderDiagramSvg,
+} from './diagram/svg.js';
+export type { RenderOptions, ThemeName, ThemeTokens } from './diagram/svg.js';

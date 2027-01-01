@@ -340,6 +340,24 @@ export async function runHitlBrowserGate(
       "document.readyState === 'complete' && document.querySelector('.tab-nav')",
       'web shell',
     );
+    // **The first-visit onboarding dialog is a modal backdrop**, so a reader (and this gate) dismisses it with Skip
+    // before clicking a tab; the dismissal persists, so the deep-link navigation below does not show it again.
+    await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      `(() => {
+        const skip = document.querySelector('.onboarding-backdrop .secondary');
+        if (!skip) return false;
+        skip.click();
+        return true;
+      })()`,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "!document.querySelector('.onboarding-backdrop')",
+      'onboarding dismissed',
+    );
     // The shell's default Graph tab polls the index status through the fixture registry, so every
     // request on the page succeeds and console errors are scored across the whole session.
     await evaluate<boolean>(

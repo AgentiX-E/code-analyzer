@@ -5,8 +5,8 @@
 // filter of Search, the language
 // filter of the Dead Code record, the task selected on the HITL Review surface, the catalog filter and the tool
 // selected in the Tool Workbench, the capability filter of the Overview, the repository the Graph is scoped to and
-// the node inspected in it, the name/attribute/value row of Telemetry, the severity chips of PR Review, the
-// cross-repository question and
+// the node inspected in it, the repository, reader persona and open step of the Learn tour, the name/attribute/value
+// row of Telemetry, the severity chips of PR Review, the cross-repository question and
 // the repository group selected in Repo Groups, the language narrowing the Overview's indexed repositories, and
 // the JSON recipe of the tool selected in Tools — from
 // `window.location.hash`, writes every navigation back as a
@@ -39,6 +39,7 @@ export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
   'cross-repo': ['q'],
   'pr-review': ['severity'],
   ask: ['q', 'scope', 'evidence', 'project'],
+  learn: ['project', 'persona', 'step'],
   'dead-code': ['lang'],
   tools: ['tool', 'filter', 'args'],
   'repo-groups': ['group'],
@@ -86,11 +87,12 @@ export function buildParams(
 }
 
 /**
- * Read a hash into a route. Anything that is not one of the thirteen tabs — an empty hash, an unknown name, a path
+ * Read a hash into a route. Anything that is not one of the fourteen tabs — an empty hash, an unknown name, a path
  * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q`, `scope`,
  * `evidence` and `project` on Ask are the question, its two switches and the repository the question is pinned
  * to, `q` and `type` on Search are the query and the type
- * filter, `lang` on Dead Code is the language,
+ * filter, `project`, `persona` and `step` on Learn are the toured repository, the reader persona and the open step,
+ * `lang` on Dead Code is the language,
  * `project` and `node` on Graph are the repository it is scoped to and the node inspected in it, `task` on HITL
  * Review is the selected review task,
  * `tool`, `filter` and `args` on Tools are the selected tool, the catalog filter and the JSON recipe that tool

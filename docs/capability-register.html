@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>215</b><span>capabilities</span></li>
-    <li><b>211</b><span>done</span></li>
+    <li><b>227</b><span>capabilities</span></li>
+    <li><b>223</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>215</b><span>with an end-to-end case</span></li>
-    <li><b>192</b><span>ours only</span></li>
+    <li><b>227</b><span>with an end-to-end case</span></li>
+    <li><b>202</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">215</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">227</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">211</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">223</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -533,7 +533,7 @@
         <td class="cap">An operator opens the Tool Workbench and runs any registered MCP tool from the browser — the catalog grouped by category, a name/description filter, a JSON argument editor that refuses invalid JSON and a non-object payload without calling the tool, the pretty-printed reply in place, a five-entry run history, and the selected tool carried in the address bar as #/tools?tool=…<span class="surface">Web (ToolWorkbench), server (tool routes), scripts (overview-browser-gate.ts)</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>tool-workbench (13), routing (11), App (35)</code></td>
-        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (85 checks, 29 screenshots)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§450) — R-382. packages/web/src/components/ToolWorkbench.tsx renders the catalog beside the runner and the run history; initialTool selects the linked tool (a bare tab selects the first visible tool), onToolSelect reports a pick, and App.setTool writes #/tools?tool=&lt;name&gt; with replaceState. The landing gate asserts tool-catalog-live, tool-selection-in-url and deep-link-tool (59/59 checks, 15 screenshots, 0 console errors, 0 external requests); web suite 24 files / 423 tests at 100 % on all four dimensions. R-386 (§454): tools owns filter beside tool, ToolWorkbench takes initialFilter / onFilterChange, and App.setTool / App.setToolFilter each keep the other key, so a filter and a picked tool travel together; a linked filter narrows the catalog and never runs a tool; 2 new tests (tool-workbench 15 from 13, App 39 from 37); web suite 24 files / 449 tests at 100 % on all four dimensions; gate tool-filter-in-url and deep-link-tool-filter. R-387 (§455): App.setGraphProject and App.setGraphNode each keep the other key, so a scope change keeps the inspected node and clearing the selection keeps the scope; App.openAskFromGraph and App.openCitation turn a node into an Ask question or a Search query without running either; web suite 24 files / 454 tests at 100 % on all four dimensions.</td>
       </tr>
@@ -542,7 +542,7 @@
         <td class="cap">A reader's first screen lists every repository the graph is holding right now — each project's name, status, node, call-edge and file counts, a bar that is its share of the largest index, and the real per-language node counts the server recorded as clickable chips that narrow the list to #/overview?lang=&lt;language&gt; — and says the list is still reading, unavailable or empty rather than drawing a zero, with the empty state opening Dashboard<span class="surface">Web (OverviewPanel, overview.ts, useProjectList), scripts (overview-browser-gate.ts)</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>overview-panel (29), hooks (27), App (43)</code></td>
-        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (85 checks, 29 screenshots)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§451) — R-383. useProjectList reads list_projects; projectRows turns each project into counts plus a whole-percent share of the largest index (0 when nothing is counted); the Overview draws each repository with its status pill, bar and counts, and reads a note while loading, on error and when the list is empty with an Open Dashboard button. The landing gate asserts overview-indexed-projects (the fixture's landing row: 12 nodes / 19 call edges / 3 files, bar 100 %); web suite 24 files / 436 tests at 100 % on all four dimensions. R-384 (§452): each repository row is a button that opens the Graph scoped to that project (#/graph?project=&lt;id&gt;), the scoped Graph names the scope and asks for that project only, and the landing gate asserts overview-project-opens-graph, graph-scope-resets-to-whole and deep-link-graph-scope (65/65 checks, 17 screenshots including graph-project.png). R-389 (§457): list_projects now reports real per-language node counts from GraphNode.language, and each repository row shows them as language chips that write #/overview?lang=&lt;language&gt; in place without calling a tool; the landing gate asserts overview-project-languages, overview-lang-link and deep-link-overview-lang (82/85 checks, 29 screenshots including overview-languages.png and overview-lang-linked.png).</td>
       </tr>
@@ -701,7 +701,7 @@
         <td class="cap">A reader drives the three cross-repository panels and the PR review in a real browser — a typed cross-repo search shows its ranked hit, the Repo Groups create form writes a new group through the manager and the list re-reads it, and the PR severity chips narrow the findings to High and restore them to All — and the shell's routes hold in the same pass: a fresh document at /?deep=1#/dead-code opens Dead Code and titles the tab, a clicked tab writes its hash, Back returns to the previous tab, and #/ask?q=… writes the question into the composer — and the filters are links too: a fresh /?deep=3#/search?q=createOrder&amp;type=function opens Search with the box, the select and the fixture symbol, /?deep=4#/dead-code?lang=java narrows the published record to Java, and a palette query with no matching command runs as a code search<span class="surface">Web (CrossRepoDashboard, RepoGroupManager, PRReviewPanel, routing.ts), scripts (overview-browser-gate.ts)</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>cross-repo-dashboard (14), repo-group-manager (23), pr-review-panel (8)</code></td>
-        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (85 checks, 29 screenshots)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§433) — R-364. The gate's fixture registry now holds an in-memory group store and a cross_repo_search tool (9 tools / 3 profiles); the pointer tour types order and presses Search expecting shop.createOrder, clicks + New, fills Gate Group and presses Create expecting the re-read list to show it, and filters High then All on the PR Review tabs. packages/web reaches 100 % statements, branches, functions and lines (330 tests in 18 files); dead branches the earlier round could not reach were removed — unreachable guards behind disabled buttons, the never-assigned abort ref in useSearch, and the impossible non-Error catch fallbacks — instead of being mocked. R-377 (§445): the gate's deep-link pass loads /?deep=1#/dead-code as a fresh document (Dead Code tab, title Dead Code · Code Analyzer), clicks Graph and reads #/graph, clicks Search and calls history.back() expecting Graph again, loads /?deep=2#/ask?q=How+is+the+session+token+parsed%3F expecting the composer to hold that question (deep-link.png) and returns to / for the phone measurement. R-378 (§446): the palette gains a search_code fixture so an unmatched query (createOrder) lands in Search with the text typed and the fixture symbol drawn; the type select narrows to classes (no row) and back to functions (#/search?q=createOrder&amp;type=function), the Dead Code language click writes #/dead-code?lang=java, and the two filtered deep links open already narrowed; a twelfth screenshot search.png, 46/46 checks, 0 console errors, 0 external requests. R-379 (§447): the Telemetry name filter and the PR Review High chip now write the address bar (#/telemetry?name=…, #/pr-review?severity=high, then back to #/pr-review on All); two more deep links (/?deep=5#/telemetry?name=nothing-matches-this, /?deep=6#/pr-review?severity=high) open already filtered; thirteenth screenshot pr-review-filtered.png, 50/50 checks, 0 console errors, 0 external requests. R-380 (§448): the PR Review severity and Telemetry filter counts are corrected to the gate's current 50/50 checks and 13 screenshots. R-381 (§449): the Ask console is driven in the same pass — a typed question writes #/ask?q=…, scope=workspace and evidence=1 join the hash, the answer draws its citation, clicking the citation opens #/search?q=parseSession, and /?deep=7#/ask?q=…&amp;scope=workspace&amp;evidence=1 opens both switches on; the fixture registry holds 11 tools (an ask_codebase fixture), a fourteenth screenshot ask.png, 56/56 checks, 0 console errors, 0 external requests. R-382 (§450): the Tool Workbench is driven in the same pass — the catalog lists all eleven registered tools, clicking cross_repo_search writes #/tools?tool=cross_repo_search with its runner open and its row current, and /?deep=8#/tools?tool=review_pr opens the linked tool with its title Tools · Code Analyzer; a fifteenth screenshot tools.png, 59/59 checks, 0 console errors, 0 external requests. R-384 (§452): the repository row opens #/graph?project=landing with the scope named and the fixture's scoped nodes drawn (OrderService), Whole graph widens back to #/graph in place, and /?deep=9#/graph?project=landing opens the same scoped graph with title Graph · Code Analyzer (graph-project.png); 65/65 checks, 17 screenshots, 0 console errors, 0 external requests. R-385 (§453): the cross-repo question and the selected repository group join the route — typing order writes #/cross-repo?q=order, creating Gate Group writes #/repo-groups?group=gate-group-1, and fresh documents at /?deep=10#/cross-repo?q=order and /?deep=11#/repo-groups?group=landing-group prefill the box without running the search and select the linked group (cross-repo-linked.png, repo-groups-linked.png); 69/69 checks, 19 screenshots, 0 console errors, 0 external requests. R-386 (§454): the filters join the route — typing kotlin writes #/overview?filter=kotlin and clearing restores #/overview, typing cross_repo in the Tools catalog writes #/tools?tool=cross_repo_search&amp;filter=cross_repo and clearing keeps the picked tool, and fresh documents at /?deep=12#/overview?filter=kotlin and /?deep=13#/tools?filter=search open the same narrowed map and catalog without running a tool (overview-filter-linked.png, tools-filter-linked.png); 73/73 checks, 21 screenshots, 0 console errors, 0 external requests. R-387 (§455): clicking a scoped node writes #/graph?project=landing&amp;node=landing-order-service, keeps the node visible, opens an inspector with its type, connection count and neighbour buttons, and its Ask about button navigates to #/ask?q=Explain+OrderService without running a model call (graph-node-linked.png, graph-node-ask-door.png); 76/76 checks, 23 screenshots, 0 console errors, 0 external requests.</td>
       </tr>
@@ -710,7 +710,7 @@
         <td class="cap">A repository row opens the Graph scoped to that repository — the address bar carries #/graph?project=&lt;id&gt;, the toolbar names the scope, index_status and search_graph are asked for that project only, Whole graph widens back in place, a fresh document at the link opens the same scoped view, and the force layout seeds nodes on a ring so a graph draws the same picture with visible edges<span class="surface">Web (OverviewPanel, GraphExplorer, App, routing.ts), scripts (overview-browser-gate.ts)</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>overview-panel (25), components (42), routing (11), App (35)</code></td>
-        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (85 checks, 29 screenshots)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§452) — R-384. graph owns project in TAB_PARAMS; OverviewPanel turns each indexed repository row into a button (onOpenProject), App.openProject navigates to #/graph?project=&lt;id&gt; and App.setGraphProject rewrites the scope in place with replaceState; GraphExplorer takes initialProject / onProjectChange, calls useGraphStats(scope) and searchGraph('*', { limit: 50, projectId }) with that project only, draws a Scoped to &lt;id&gt; chip with a Whole graph reset, follows a new link's project, and seeds the force layout on a ring with brighter edges so the same graph draws the same picture. The landing gate asserts overview-project-opens-graph (row → #/graph?project=landing, Live data — 12 nodes, 19 edges, fixture node OrderService drawn), graph-scope-resets-to-whole (#/graph, chip gone) and deep-link-graph-scope (/?deep=9#/graph?project=landing, title Graph · Code Analyzer); 17 screenshots (graph-project.png); web suite 24 files / 436 tests at 100 % on all four dimensions. R-387 (§455): graph owns project, node in TAB_PARAMS; GraphExplorer takes initialNode / onNodeSelect / onAskNode / onSearchNode, a link to a node the graph does not hold stays unselected with a named notice (Clear selection drops the parameter), and a linked selection is inspected rather than collapsed; the landing gate asserts graph-node-in-url, graph-node-ask-door, deep-link-graph-node (76/76 checks, 23 screenshots including graph-node-linked.png and graph-node-ask-door.png); web suite 24 files / 454 tests at 100 % on all four dimensions.</td>
       </tr>
@@ -719,7 +719,7 @@
         <td class="cap">A reader shares a cross-repository question and a selected repository group as links — typing writes #/cross-repo?q=&lt;text&gt;, selecting or creating a group writes #/repo-groups?group=&lt;id&gt;, a fresh document at either link opens the same box or the same selected group without running the search, and a link naming a group the server does not hold stays empty rather than guessing<span class="surface">Web (CrossRepoDashboard, RepoGroupManager, App, routing.ts), scripts (overview-browser-gate.ts)</span></td>
         <td><span class="tag O">ours only</span></td>
         <td class="proof"><code>cross-repo-dashboard (16), repo-group-manager (27), App (37), routing (11)</code></td>
-        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (85 checks, 29 screenshots)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§453) — R-385. cross-repo owns q and repo-groups owns group in TAB_PARAMS; CrossRepoDashboard takes initialQuery / onQueryChange and RepoGroupManager takes initialGroupId / onGroupSelect, with App.setCrossRepoQuery and App.setRepoGroup writing the hash with replaceState; a link writes the box without submitting the search; a linked group the server does not hold leaves the selection empty and deleting the selected group drops the parameter; the landing gate asserts cross-repo-query-in-url, repo-group-selection-in-url, deep-link-cross-repo-query and deep-link-repo-group (69/69 checks, 19 screenshots including cross-repo-linked.png and repo-groups-linked.png); web suite 24 files / 444 tests at 100 % on all four dimensions.</td>
       </tr>
@@ -2102,6 +2102,129 @@
         <td class="proof"><code>the-telemetry-panel-reads-the-servers-own-record, the-landing-screen-holds-up-in-a-real-browser</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§442) — R-374. telemetry.snapshot.enabled (off by default) makes the server's port a RecordingTelemetry that also fans out to the Prometheus sink, so /metrics and the snapshot describe one stream; the route is always registered and answers 200 with recording: false when no recorder answers; ?limit= defaults to 500 and clamps to 1..2000 while totals and evicted stay full-buffer; the recorder counts sink fan-out failures and ring evictions (kept across reset()); checkContextProvider (6 rules) and checkFeedbackSink (4 rules) let a host assert the port contract against real microglia; the dashboard gains its 13th tab and the browser gate asserts 13 tabs in order plus the live panel and filter. No default, floor, prompt or ranking moved; ¥0. R-379 (§447): the panel's filter row is a link — initialName/initialAttribute/initialValue seed the inputs, a change reports the whole row and follows new props, so #/telemetry?name=…&amp;attr=…&amp;value=… reopens the same view; a linked key the server never stamped simply matches nothing.</td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>newcomer, I want the codebase explained and drawn for me, with every claim cited<span class="count">12</span></h2>
+    <p class="mix">
+      <span class="mine">ours-only 10</span>
+      <span class="public">public 2</span>
+      <span class="rival">competitor-only 0</span>
+      <span class="ok">every row has an end-to-end case</span>
+      <span>0 partial</span>
+    </p>
+    <table>
+      <thead><tr><th>#</th><th>Capability</th><th>Ships at</th><th>Unit</th><th>End-to-end</th><th>State</th><th>What the state means</th></tr></thead>
+      <tbody>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">216</td>
+        <td class="cap">A newcomer can read a cited learning tour of a repository — the deterministic planner picks entry nodes from the graph, orders steps by a traversal relation, filters and budgets them by the reader persona (junior, lead, pm, agent), cites file:line facts for every step, asks a quiz every third step whose answer key is real evidence, and pins the tour to a SHA-256 of the graph document; the same graph prints the same tour with no model call<span class="surface">Intelligence (learn/tour), CLI (learn), MCP (learn_tour)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-tour (11)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. planTour scores entry nodes by name pattern and depth, walks traversal relations, clamps the step budget to the persona range, and builds a quiz every third step from the repository's own file paths. Every step carries facts and estimateSeconds; the graph version is a content hash.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">217</td>
+        <td class="cap">A file is taught as non-overlapping line-anchored sections pinned to its content hash — the lesson covers the whole file in 2 to 10 sections anchored on symbol starts (an enclosing function keeps its title over parameters that start on the same line), and a file whose bytes moved reports the lesson stale and hides every section rather than teaching the wrong lines<span class="surface">Intelligence (learn/lesson), MCP (code_lesson)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-lesson (7)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. buildFileLesson cleans and sorts symbol ranges, clamps an end line past the file, splits a multi-line file without symbols into two sections, and caps at ten; resolveFileLesson compares SHA-256 and returns stale: true, sections: [] with one sentence.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">218</td>
+        <td class="cap">A reader gets language concept cards only where the concept really occurs — 12 hand-authored templates (TypeScript, JavaScript, Java, Python, Kotlin, Swift, Go, Rust, C#, Ruby, PHP, C++) plus 3 generic fallbacks, each card naming the definition and the file:line of a matched occurrence, and never shown for a concept the repository does not use<span class="surface">Intelligence (learn/concepts), MCP (code_lesson)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-concepts (5)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. conceptTemplatesFor falls back to imports, exported surface and documentation comment; cardsFromFile reports 1-based lines from pattern matches and cardsForRepository orders by path.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">219</td>
+        <td class="cap">A model may phrase a step but may not invent one — the facts-to-prose contract gives the model a fact pack and keeps only claims that cite a fact in the pack, name no unknown identifier or path, quote no unknown number, claim no capability verb without an evidence line, and stay within two sentences and sixty words; dropped claims are counted and a step with nothing surviving renders the deterministic template<span class="surface">Intelligence (learn/prose), MCP (explain_node)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-prose (13)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. buildFactPack derives identifiers and numbers from the node's own facts and neighbours; verifyProseClaims applies R1–R6 with named drop reasons; renderTemplate is the default and the only path explain_node uses.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">220</td>
+        <td class="cap">A reader can run learn in the CLI and get a cited tour as text, JSON or a self-contained HTML report with the inline SVG diagram, reduced-motion stylesheet, facts, quiz answers and no script or network request<span class="surface">CLI (learn), Intelligence (learn), learn/diagram</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn (8)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. learnRepository reuses the same indexCheckout pipeline as search, answers every failure with one sentence, honours the project id and step budget, and writes HTML with the SVG inline.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">221</td>
+        <td class="cap">An agent gets the teaching surface as three MCP tools — learn_tour (cited tour, optional diagram payload), explain_node (deterministic explanation from a fact pack) and code_lesson (line-anchored lesson with concept cards) — registered read-only over the same registry every other tool uses<span class="surface">MCP (learn_tour, explain_node, code_lesson)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-tools (18)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. The 61st to 63rd tools; the doc-code sync gate counts 63 registrations, the MCP suites assert the same total, and every tool is declared analysis / read.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">222</td>
+        <td class="cap">A reader opens the Learn tab in the browser — picks a project and a reader persona, steps through the cited tour (Previous, Next or step buttons), answers the quiz and reads the evidence line, follows a citation chip to the graph at that node, and watches the diagram reveal one step at a time; the view is a link (#/learn?project=&amp;persona=&amp;step=) and opening it calls no model<span class="surface">Web (LearnPanel, routing, tabs), server tool route, MCP (learn_tour)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-panel (17), learn-routing (2), routing (12), App (47)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. The tab sits between Ask and Dead Code, writes its three keys in place, hides later diagram elements until their step (transition disabled under reduced motion), and plays the steps until the last one.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">223</td>
+        <td class="cap">A first-time reader is introduced to the product in three slides and is asked once — the overlay explains asking, the graph and the cited tour, closes from Skip, Escape or the last slide, remembers the dismissal in localStorage, and honours ?onboard=force and ?onboard=off; the last slide opens the Learn tab<span class="surface">Web (Onboarding, App)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>onboarding (5), App (47)</code></td>
+        <td class="proof"><code>the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. The overlay covers the page with a modal backdrop, so the browser gate dismisses it the way a reader does before clicking through the tabs; closing strips onboard from the query.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">224</td>
+        <td class="cap">A diagram is a specification before it is a picture — DiagramSpec schema version 2 declares six types, five motion presets, nodes with evidence and optional level, edges with evidence and count, and steps derived from declared levels or longest-path depth (at most 12); more than 9 nodes or 12 edges warns without blocking, and more than 16 nodes or 24 edges collapses the least connected nodes into one cluster with no self-loop or duplicate edge<span class="surface">Intelligence (diagram/spec)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>diagram-spec (9)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. compileDiagram refuses an empty graph, a duplicate id and a dangling edge; deriveSteps bounds the step count; applyBudget keeps the highest-degree nodes and rewires edges deterministically.</td>
+      </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">225</td>
+        <td class="cap">A diagram is laid out deterministically — layers from declared levels or longest path, four barycentre sweeps per direction that reduce edge crossings, positions on a fixed grid and a crossing count that skips reversed, same-source, cross-layer and dangling edges; the same spec always produces the same coordinates<span class="surface">Intelligence (diagram/layout)</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>diagram-layout (5)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. assignLayers, layoutDiagram and countCrossings are pure functions over the sorted node list, so two runs give byte-identical positions; the CLI and the web both consume the same layout.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">226</td>
+        <td class="cap">Motion is a pacing device with a ceiling — five presets (none, reveal, trace, step, loop) over twelve keyframes, a stagger derived from the step count, and a settle time of (steps + 1) × stagger + draw that stays under 6.5 s at the twelve-step maximum; a reduced-motion reader and a printed page get no animation at all<span class="surface">Intelligence (diagram/motion)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>diagram-motion (4)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. motionPlan clamps the step count and derives stagger/draw/settle; motionStylesheet emits only the declarations a preset needs; reducedMotionStylesheet disables animation and transition under prefers-reduced-motion and print.</td>
+      </tr>
+      <tr data-state="DONE" data-who="P" data-e2e="true">
+        <td class="id">227</td>
+        <td class="cap">A diagram renders as a deterministic self-contained SVG — two themes whose eight text/token pairs clear 4.5:1 and whose line pair clears 3:1, XML-escaped labels, arrow markers, same-layer edges curved above the boxes, a step frame that sets unseen elements to opacity 0 with their data intact, an inline stylesheet over theme tokens, and a title and description that name the counts and the step<span class="surface">Intelligence (diagram/svg), CLI report, MCP (learn_tour), Web (LearnPanel)</span></td>
+        <td><span class="tag P">public</span></td>
+        <td class="proof"><code>diagram-svg (7), diagram-tour (4), learn-paths (2)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7), the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§453) — R-393. renderDiagramSvg carries its theme tokens inline and styles itself with a &lt;style&gt; element, so the frame works inside the CLI report and the web panel with no external stylesheet; citations are relative to the indexed checkout.</td>
       </tr>
       </tbody>
     </table>

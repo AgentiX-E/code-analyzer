@@ -28,11 +28,12 @@ import { extensionsForLanguages } from './commands/change-set.js';
 import { runConfigCommand } from './commands/config.js';
 import { coordinateCrossRepoAction } from './commands/coordinate-cross-repo.js';
 import { createFormalAnnotateCommand } from './commands/formal-annotate.js';
-import { createFormalCommand, processIo } from './commands/formal.js';
 import { createFormalDiscoverCommand } from './commands/formal-discover.js';
 import { createFormalFromChartCommand, createFormalViewCommand } from './commands/formal-view.js';
+import { createFormalCommand, processIo } from './commands/formal.js';
 import { createHitlCommand } from './commands/hitl.js';
 import { initProject, type InitOptions } from './commands/init.js';
+import { learnRepository, writeLearnReport } from './commands/learn.js';
 import {
   formatLocateOutput,
   locateRepository,
@@ -306,7 +307,7 @@ program
     const options: SearchOptions = {
       query,
       directory: opts['directory'] ?? process.cwd(),
-      projectId: opts['project-id'],
+      projectId: opts['projectId'],
       format: (opts['format'] as SearchOptions['format']) ?? 'text',
       limit: parseInt(opts['limit'] ?? '50', 10) || 50,
       type: opts['type'],
@@ -1064,6 +1065,39 @@ program
     const report = getStatus(options);
     const output = formatStatusReport(report, options.format ?? 'text');
     process.stdout.write(`${output}${EOL}`);
+  });
+
+// ---------------------------------------------------------------------------
+// learn — Plan a cited learning tour of a checkout (deterministic, no model call)
+// ---------------------------------------------------------------------------
+program
+  .command('learn')
+  .description('Plan a cited learning tour of a checkout — deterministic, no model call')
+  .option('-d, --directory <path>', 'Checkout to index and tour', process.cwd())
+  .option('-p, --project-id <id>', 'Name the indexed checkout something other than its path')
+  .option('--persona <persona>', 'Reader persona: junior, lead, pm or agent', 'junior')
+  .option('--steps <n>', 'Preferred step budget (clamped to the persona range)')
+  .option('-f, --format <format>', 'Output format: text, json or html', 'text')
+  .option('-o, --out <path>', 'Write the report to a file instead of stdout')
+  .action(async (opts: Record<string, string>) => {
+    const rawSteps = opts['steps'];
+    const steps = rawSteps === undefined ? undefined : Number(rawSteps);
+    const result = await learnRepository({
+      directory: opts['directory'],
+      projectId: opts['projectId'],
+      persona: opts['persona'] as never,
+      ...(steps === undefined ? {} : { steps }),
+      format: opts['format'] as 'text' | 'json' | 'html',
+    });
+    if (!result.success) {
+      process.stderr.write(`[code-analyzer] ${result.error ?? 'learn failed'}${EOL}`);
+      process.exit(1);
+    }
+    if (opts['out'] !== undefined) {
+      writeLearnReport(opts['out'], result.output);
+    } else {
+      process.stdout.write(`${result.output}${EOL}`);
+    }
   });
 
 // ---------------------------------------------------------------------------

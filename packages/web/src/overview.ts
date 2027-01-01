@@ -58,14 +58,14 @@ export const CAPABILITY_LANES: readonly CapabilityLane[] = [
     ask: 'As an agent, I want one answer from whichever surface I ask.',
     title: 'One answer from every surface',
     capabilities: [
-      '60 MCP tools behind one registry and one context',
+      '63 MCP tools behind one registry and one context',
       'Index a checkout, then ask where a token is parsed',
       'The CLI, the HTTP API, the browser and the MCP server read the same graph',
       'A human reviews, annotates and closes a task without leaving the browser',
     ],
     tab: 'ask',
     action: 'Open Ask',
-    related: ['tools', 'graph', 'hitl-review'],
+    related: ['learn', 'tools', 'graph', 'hitl-review'],
   },
   {
     id: 'platform',

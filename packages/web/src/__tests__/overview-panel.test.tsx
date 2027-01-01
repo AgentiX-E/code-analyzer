@@ -165,7 +165,7 @@ describe('the Overview first screen', () => {
     expect(navigated).toEqual(CAPABILITY_LANES.map((lane) => lane.tab));
   });
 
-  it('reaches every other tab from the screen, with no dead end among the thirteen', () => {
+  it('reaches every other tab from the screen, with no dead end among the fourteen', () => {
     // **The screen is a map of the product**, so every tab but itself is one click away from it: a lane, a quick
     // action, a related chip or a pipeline stage. Collecting what the buttons actually call proves the map is closed.
     const { navigated } = renderPanel();

@@ -21,7 +21,7 @@ The dashboard opens at `http://localhost:5173` with the dev server proxying API 
 ### Command palette
 
 Ctrl/⌘+K opens a searchable catalogue of every tab, the six Overview quick actions and the three sample questions —
-22 entries, all derived from `tabs.ts`, `overview.ts` and `sample-questions.ts` rather than typed twice. Arrow keys
+23 entries, all derived from `tabs.ts`, `overview.ts` and `sample-questions.ts` rather than typed twice. Arrow keys
 move with wrapping, Enter opens the active row, Escape or a click on the backdrop closes it. A question row opens
 the Ask tab with the question already written in the composer.
 
@@ -29,33 +29,34 @@ the Ask tab with the question already written in the composer.
 
 The address bar names the open view — the tab and the parameters that narrow it. Each tab reads only its own keys:
 
-| Address                                                                        | Opens                                                                                |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `/` or `#/overview`                                                            | the Overview (an empty or unknown hash is the Overview)                              |
-| `#/overview?filter=kotlin`                                                     | the Overview with the capability filter written and the map narrowed to the match    |
-| `#/overview?lang=kotlin`                                                       | the Overview with repositories narrowed to those whose nodes record Kotlin           |
-| `#/overview?filter=kotlin&lang=java`                                           | the Overview with both the capability map and the repository list narrowed           |
-| `#/dead-code`                                                                  | the Dead Code tab (`#dead-code` parses the same)                                     |
-| `#/dead-code?lang=java`                                                        | the Dead Code record already narrowed to Java                                        |
-| `#/ask?q=How+is+the+session+token+parsed%3F`                                   | the Ask tab with that question in the composer                                       |
-| `#/ask?q=where+is+the+token%3F&scope=workspace&evidence=1`                     | Ask with the question written and both switches already on (a citation opens Search) |
-| `#/ask?q=where+is+the+token%3F&project=landing`                                | Ask with the question written and the repository pinned to `landing` (asks nothing)  |
-| `#/search?q=createOrder&type=function`                                         | Search with the box and the type filter already set                                  |
-| `#/search?q=order`                                                             | Search with the query typed and every type                                           |
-| `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file`                       | Telemetry with the filter row already filled                                         |
-| `#/pr-review?severity=high`                                                    | PR Review with the High chip pressed and its findings                                |
-| `#/hitl-review?task=hitl-queued`                                               | HITL Review with that review task selected                                           |
-| `#/tools?tool=cross_repo_search`                                               | the Tool Workbench with that tool selected in its runner                             |
-| `#/tools?filter=search`                                                        | the Tool Workbench with the catalog filter written (no tool run)                     |
-| `#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D` | the Tool Workbench with that tool, catalog filter and JSON recipe (no tool run)      |
-| `#/graph?project=landing`                                                      | the Graph scoped to that indexed repository (`Whole graph` widens back)              |
-| `#/graph?project=landing&node=landing-order-service`                           | the Graph with that node inspected (the node stays drawn; no tool call is run)       |
-| `#/cross-repo?q=order`                                                         | Cross-Repo with that question in the search box (the reader still presses Search)    |
-| `#/repo-groups?group=landing-group`                                            | Repo Groups with that repository group selected                                      |
+| Address                                                                        | Opens                                                                                 |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `/` or `#/overview`                                                            | the Overview (an empty or unknown hash is the Overview)                               |
+| `#/overview?filter=kotlin`                                                     | the Overview with the capability filter written and the map narrowed to the match     |
+| `#/overview?lang=kotlin`                                                       | the Overview with repositories narrowed to those whose nodes record Kotlin            |
+| `#/overview?filter=kotlin&lang=java`                                           | the Overview with both the capability map and the repository list narrowed            |
+| `#/dead-code`                                                                  | the Dead Code tab (`#dead-code` parses the same)                                      |
+| `#/dead-code?lang=java`                                                        | the Dead Code record already narrowed to Java                                         |
+| `#/ask?q=How+is+the+session+token+parsed%3F`                                   | the Ask tab with that question in the composer                                        |
+| `#/ask?q=where+is+the+token%3F&scope=workspace&evidence=1`                     | Ask with the question written and both switches already on (a citation opens Search)  |
+| `#/ask?q=where+is+the+token%3F&project=landing`                                | Ask with the question written and the repository pinned to `landing` (asks nothing)   |
+| `#/learn?project=landing&persona=lead&step=2`                                  | Learn with that repository, persona and open step (a deep link; plans no tour itself) |
+| `#/search?q=createOrder&type=function`                                         | Search with the box and the type filter already set                                   |
+| `#/search?q=order`                                                             | Search with the query typed and every type                                            |
+| `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file`                       | Telemetry with the filter row already filled                                          |
+| `#/pr-review?severity=high`                                                    | PR Review with the High chip pressed and its findings                                 |
+| `#/hitl-review?task=hitl-queued`                                               | HITL Review with that review task selected                                            |
+| `#/tools?tool=cross_repo_search`                                               | the Tool Workbench with that tool selected in its runner                              |
+| `#/tools?filter=search`                                                        | the Tool Workbench with the catalog filter written (no tool run)                      |
+| `#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D` | the Tool Workbench with that tool, catalog filter and JSON recipe (no tool run)       |
+| `#/graph?project=landing`                                                      | the Graph scoped to that indexed repository (`Whole graph` widens back)               |
+| `#/graph?project=landing&node=landing-order-service`                           | the Graph with that node inspected (the node stays drawn; no tool call is run)        |
+| `#/cross-repo?q=order`                                                         | Cross-Repo with that question in the search box (the reader still presses Search)     |
+| `#/repo-groups?group=landing-group`                                            | Repo Groups with that repository group selected                                       |
 
-`routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
+`routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the fourteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence, project`, `search: q, type`,
-`graph: project, node`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter, args`, `overview: filter, lang`, `cross-repo: q`,
+`graph: project, node`, `learn: project, persona, step`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter, args`, `overview: filter, lang`, `cross-repo: q`,
 `repo-groups: group`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
 tab's own keys and drops a blank value;
@@ -74,7 +75,8 @@ repository `project=<id>`),
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`),
 `ToolWorkbench` (`onToolSelect`, `onFilterChange`, `onArgsChange`), `OverviewPanel` (`onFilterChange`, `onLangChange`), `GraphExplorer`
-(`onProjectChange`, `onNodeSelect`, `onAskNode`, `onSearchNode`), `CrossRepoDashboard` (`onQueryChange`) and
+(`onProjectChange`, `onNodeSelect`, `onAskNode`, `onSearchNode`), `CrossRepoDashboard` (`onQueryChange`), `LearnPanel`
+(`onParamsChange` for project/persona/step, `onOpenCitation` to open the cited node in the Graph) and
 `RepoGroupManager` (`onGroupSelect`) take their initial
 state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
 `buildParams` and writes the hash with `replaceState`, so the address bar stays shareable and a linked view reopens
@@ -110,6 +112,34 @@ makes, and **a linked view never calls `ask_codebase`** — the reader presses A
 inspector; `Ask about …` navigates to `#/ask?q=Explain+<label>` and `Find … in Search` to `#/search?q=<label>`, and
 neither submits a model or tool call until the reader presses Ask or Search. `Clear selection` drops `node` in place
 and keeps `project`; a link to a node the graph does not hold stays unselected with a named notice.
+
+### Learn tab
+
+The Learn tab teaches a repository step by step without calling a model: it calls the `learn_tour` MCP tool with
+`{ projectId, persona, diagram: true }`, which plans a deterministic tour from the graph and returns each step with
+its facts, a quiz question, a citation chip and a step-by-step diagram.
+
+- **Personas and steps**: `Persona` selects `junior` (default), `lead`, `pm` or `agent`; the step card shows the current
+  step's title, prose, facts, and `Previous` / `Next` / `Play` controls. Every step change is written to the hash as
+  `#/learn?project=<id>&persona=<persona>&step=<n>` (the `junior` persona and step 1 are defaults and stay out of the
+  URL), so a step is a shareable deep link; a linked step past the end is clamped to the last step.
+- **Quiz and citation chips**: each step carries a multiple-choice question whose answer shows `Correct` or
+  `Not quite` with the reason, and the citation chip opens the cited node in the Graph at
+  `#/graph?project=<id>&node=<nodeId>`.
+- **Diagram**: the `learn_tour` reply's `svg`, `elementStep` and `reducedMotion` are rendered inline; elements reveal
+  as the step advances, and `Play` steps through the tour at 1.6 s intervals (under `prefers-reduced-motion: reduce`
+  it jumps straight to the final frame). The panel embeds no `<script>` and makes no external request.
+- **Empty and error states**: an empty store reads `Index a repository and its tour will appear here.`, a failed plan
+  names the error, and an unknown repository stays selectable rather than guessing another one. Like every linked
+  view, a deep link to Learn **never** calls a model.
+
+### Onboarding
+
+First visit opens a three-slide dialog (`Ask in your own words`, `See how the code connects`, `Learn it step by step`)
+with `Skip`, `Back`, `Next`, `Start exploring` and a final-slide `Take the cited tour` that closes the dialog and opens
+`#/learn`. Dismissal is persisted in `localStorage` under `code-analyzer.onboarded`; `?onboard=force` shows the dialog
+again and `?onboard=off` hides it without writing. `Escape` closes it like `Skip`, and closing removes the `onboard`
+query parameter from the address bar with `replaceState` so a reload does not show it twice.
 
 ### Overview first screen
 

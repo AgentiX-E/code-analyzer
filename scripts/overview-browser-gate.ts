@@ -5,7 +5,7 @@
 // the same-origin auth proxy, launches Chromium over the DevTools protocol and measures the Overview at desktop
 // and phone widths: the live numbers the server reports, the six lanes, the seven stages, the six quick actions,
 // every tab visible inside the viewport, the hero in two columns on desktop and stacked on a phone, and a real
-// pointer click to every one of the thirteen tabs ending back on Overview. Console errors and requests beyond the
+// pointer click to every one of the fourteen tabs ending back on Overview. Console errors and requests beyond the
 // origin are counted across the whole session.
 //
 // **A missing browser is SKIPPED, never PASS.** If no Chromium/Chrome executable is found the record says
@@ -106,7 +106,7 @@ interface PhoneReading {
   readonly tileGrid: Box;
 }
 
-/** The thirteen tabs in navigation order, each with the landmark its panel renders. */
+/** The fourteen tabs in navigation order, each with the landmark its panel renders. */
 const TAB_LANDMARKS: readonly { readonly label: string; readonly selector: string }[] = [
   { label: 'Overview', selector: '.overview' },
   { label: 'Graph', selector: '.graph-explorer' },
@@ -116,6 +116,7 @@ const TAB_LANDMARKS: readonly { readonly label: string; readonly selector: strin
   { label: 'Cross-Repo', selector: '.cross-repo-dashboard' },
   { label: 'PR Review', selector: '.pr-review-panel' },
   { label: 'Ask', selector: '.ask-panel' },
+  { label: 'Learn', selector: '.learn-panel' },
   { label: 'Dead Code', selector: '.dead-code-panel' },
   { label: 'Tools', selector: '.tool-workbench' },
   { label: 'Repo Groups', selector: '.repo-group-manager' },
@@ -225,6 +226,63 @@ async function startFixtureServer(): Promise<{
             snippet: 'export function createOrder(input: OrderInput) {}',
           },
         ],
+      });
+    },
+    'all',
+    'read',
+  );
+  // **The Learn tab speaks to `learn_tour`.** The fixture answers with a two-step cited tour and the diagram payload
+  // the real tool returns (SVG end frame, the first step each element shows in, the reduced-motion stylesheet), so
+  // the step card, the quiz answer key, the diagram reveal and the citation door are all driven against the DOM.
+  registry.register(
+    'learn_tour',
+    'Fixture cited tour with a diagram for the Learn tab',
+    {},
+    async (args) => {
+      const projectId = typeof args['projectId'] === 'string' ? args['projectId'] : 'landing';
+      const persona = typeof args['persona'] === 'string' ? args['persona'] : 'junior';
+      return fixtureResult({
+        tour: {
+          id: `tour:${projectId}:${persona}`,
+          projectId,
+          persona,
+          graphVersion: 'fixture1234567890abcdef',
+          steps: [
+            {
+              order: 1,
+              title: 'Function: index',
+              goal: 'Start where the program starts.',
+              nodeIds: [1, 2],
+              facts: [
+                { filePath: 'src/index.ts', line: 1, symbol: 'index' },
+                { filePath: 'src/orders.ts', line: 5 },
+              ],
+              whyHere: 'entry point · fan-out 2',
+              quiz: {
+                question: 'Which file contains `createOrder`?',
+                options: ['src/orders.ts', 'src/index.ts'],
+                correctIndex: 0,
+                because: '`createOrder` starts at line 5 of src/orders.ts',
+              },
+              estimateSeconds: 60,
+            },
+            {
+              order: 2,
+              title: 'Function: createOrder',
+              goal: 'Read the order path.',
+              nodeIds: [2, 3],
+              facts: [{ filePath: 'src/orders.ts', line: 5 }],
+              whyHere: 'fan-in 1',
+              estimateSeconds: 55,
+            },
+          ],
+        },
+        diagram: {
+          svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" role="img" data-motion="reveal"><g class="node" data-id="n1"><rect x="24" y="24" width="140" height="44" rx="8"/><text x="94" y="50" text-anchor="middle">index</text></g><g class="node" data-id="n2"><rect x="200" y="80" width="140" height="44" rx="8"/><text x="270" y="106" text-anchor="middle">createOrder</text></g><g class="edge" data-id="n1->n2:calls"><path d="M 164 46 C 182 46, 182 102, 200 102"/></g></svg>',
+          elementStep: { n1: 1, n2: 2, 'n1->n2:calls': 2 },
+          reducedMotion:
+            '@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}',
+        },
       });
     },
     'all',
@@ -653,20 +711,33 @@ export async function runOverviewBrowserGate(
       sessionId,
     );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
+    // **The first-run overlay opens on a fresh profile and is dismissed before the tour**, because its backdrop
+    // covers the page the pointer clicks have to reach. Dismissing it is the reader's own path, not a test bypass.
     await waitUntil(
       chrome.cdp,
       sessionId,
-      "document.readyState === 'complete' && document.querySelector('.overview') && [...document.querySelectorAll('.overview-tile__value')].length === 6 && [...document.querySelectorAll('.overview-tile__value')].every((element) => element.textContent !== '—')",
+      "document.readyState === 'complete' && Boolean(document.querySelector('.overview'))",
+      'landing loaded',
+    );
+    await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "(() => { const skip = document.querySelector('.onboarding-backdrop .secondary'); if (!skip) return false; skip.click(); return true; })()",
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "!document.querySelector('.onboarding-backdrop') && Boolean(document.querySelector('.overview')) && [...document.querySelectorAll('.overview-tile__value')].length === 6 && [...document.querySelectorAll('.overview-tile__value')].every((element) => element.textContent !== '—')",
       'landing with live numbers',
     );
 
     const landing = await evaluate<LandingReading>(chrome.cdp, sessionId, MEASURE_LANDING);
     const labels = landing.tabs.map((tab) => tab.text);
     const expectedLabels = TAB_LANDMARKS.map((tab) => tab.label);
-    checks['thirteen-tabs-in-order'] =
-      labels.length === 13 && labels.every((label, index) => label === expectedLabels[index]);
+    checks['fourteen-tabs-in-order'] =
+      labels.length === 14 && labels.every((label, index) => label === expectedLabels[index]);
     checks['overview-active'] =
-      landing.tabs.length === 13 &&
+      landing.tabs.length === 14 &&
       landing.tabs.filter((tab) => tab.active).length === 1 &&
       landing.tabs[0]?.active === true;
     checks['hero-copy'] =
@@ -682,7 +753,7 @@ export async function runOverviewBrowserGate(
       tile('Graph nodes')?.value === '12' &&
       tile('Call edges')?.value === '19' &&
       tile('Files')?.value === '3' &&
-      tile('MCP tools')?.value === '11' &&
+      tile('MCP tools')?.value === '12' &&
       tile('Tool categories')?.value === '3' &&
       /^[0-9]/.test(tile('Uptime')?.value ?? '') &&
       tile('Graph nodes')?.hint === 'in the graph store' &&
@@ -697,7 +768,7 @@ export async function runOverviewBrowserGate(
       landing.lanes.every((lane) => lane.hasOpen);
     checks['seven-stages'] = landing.stageCount === 7;
     checks['desktop-all-tabs-visible'] =
-      landing.tabs.length === 13 &&
+      landing.tabs.length === 14 &&
       landing.tabs.every((tab) => boxWithin(tab.rect, landing.innerWidth));
     if (landing.innerWidth <= 900) {
       checks['phone-hero-stacks'] = landing.tileGrid.top >= landing.copy.bottom - 1;
@@ -1058,6 +1129,11 @@ export async function runOverviewBrowserGate(
     let toolFilterInUrl = false;
     let toolArgsInUrl = false;
     let toolRecipeReset = false;
+    let learnTourLive = false;
+    let learnQuizLive = false;
+    let learnDiagramStepwise = false;
+    let learnStepInUrl = false;
+    let learnCitationOpensGraph = false;
     for (let index = 0; index < TAB_LANDMARKS.length; index += 1) {
       const entry = TAB_LANDMARKS[index]!;
       const nth = `.tab-nav button:nth-of-type(${String(index + 1)})`;
@@ -1366,6 +1442,93 @@ export async function runOverviewBrowserGate(
           );
         }
       }
+      if (entry.label === 'Learn') {
+        // **The Learn tab is a cited tour, a quiz with its answer key, a diagram revealed per step and a citation
+        // that opens the graph.** The fixture answers `learn_tour`, so each claim is measured on the DOM.
+        await waitUntil(
+          chrome.cdp,
+          sessionId,
+          "(() => { const panel = document.querySelector('.learn-panel'); const text = panel?.textContent ?? ''; return text.includes('Function: index') && Boolean(panel?.querySelector('.learn-diagram svg')); })()",
+          'Learn tour drawn with its diagram',
+        );
+        learnTourLive = true;
+        const revealedAtFirst = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          "(() => { const panel = document.querySelector('.learn-panel'); const first = panel?.querySelector('.learn-diagram [data-id=\"n1\"]'); const second = panel?.querySelector('.learn-diagram [data-id=\"n2\"]'); return first?.style.opacity === '1' && second?.style.opacity === '0'; })()",
+        );
+        learnDiagramStepwise = revealedAtFirst;
+        if (options.screenshotDir !== undefined) {
+          const file = join(options.screenshotDir, 'learn.png');
+          await captureScreenshot(chrome.cdp, sessionId, file);
+          screenshots.push(file);
+        }
+        // The quiz answers with the evidence line, not only right/wrong.
+        const answered = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const option = document.querySelector('.learn-quiz-option');
+            if (!option) return false;
+            option.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (answered) {
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "(() => { const feedback = document.querySelector('.learn-quiz-feedback')?.textContent ?? ''; return feedback.startsWith('Correct — ') && feedback.includes('createOrder'); })()",
+            'the quiz answered with its evidence',
+          );
+          learnQuizLive = true;
+        }
+        // Next advances the step, reveals the second node and writes the step to the address bar.
+        const advanced = await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          `(() => {
+            const button = [...document.querySelectorAll('.learn-transport button')].find((entry) => (entry.textContent ?? '').trim() === 'Next');
+            if (!button) return false;
+            button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            return true;
+          })()`,
+        );
+        if (advanced) {
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            "(() => { const panel = document.querySelector('.learn-panel'); const text = panel?.textContent ?? ''; const second = panel?.querySelector('.learn-diagram [data-id=\"n2\"]'); return text.includes('Function: createOrder') && location.hash === '#/learn?project=landing&step=2' && second?.style.opacity === '1'; })()",
+            'the second step is open, revealed in the diagram and in the address bar',
+          );
+          learnStepInUrl = true;
+          if (options.screenshotDir !== undefined) {
+            const file = join(options.screenshotDir, 'learn-step-two.png');
+            await captureScreenshot(chrome.cdp, sessionId, file);
+            screenshots.push(file);
+          }
+          // A citation chip is a door to the graph at the step's node.
+          const opened = await evaluate<boolean>(
+            chrome.cdp,
+            sessionId,
+            `(() => {
+              const chip = document.querySelector('.learn-citation');
+              if (!chip) return false;
+              chip.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+              return true;
+            })()`,
+          );
+          if (opened) {
+            await waitUntil(
+              chrome.cdp,
+              sessionId,
+              "location.hash === '#/graph?project=landing&node=2' && Boolean(document.querySelector('.graph-explorer'))",
+              'the citation opens the graph at the step node',
+            );
+            learnCitationOpensGraph = true;
+          }
+        }
+      }
       if (entry.label === 'Dead Code') {
         // The panel reads `GET /api/v1/benchmarks/dead-code` on mount and draws the published record.
         await waitUntil(
@@ -1419,8 +1582,8 @@ export async function runOverviewBrowserGate(
         await waitUntil(
           chrome.cdp,
           sessionId,
-          "document.querySelectorAll('.tool-workbench__tool').length === 11",
-          'Tools workbench catalog with all eleven tools',
+          "document.querySelectorAll('.tool-workbench__tool').length === 12",
+          'Tools workbench catalog with all twelve tools',
         );
         toolsDocumented = true;
         const selector = await evaluate<string | null>(
@@ -1464,7 +1627,7 @@ export async function runOverviewBrowserGate(
           screenshots.push(file);
         }
         // **The catalog filter is a link too**: typing narrows the catalog and writes `filter` beside the picked
-        // `tool`, and clearing restores all eleven tools without dropping the picked tool.
+        // `tool`, and clearing restores all twelve tools without dropping the picked tool.
         const typedToolFilter = await evaluate<boolean>(
           chrome.cdp,
           sessionId,
@@ -1501,7 +1664,7 @@ export async function runOverviewBrowserGate(
               await waitUntil(
                 chrome.cdp,
                 sessionId,
-                "location.hash === '#/tools?tool=cross_repo_search' && document.querySelectorAll('.tool-workbench__tool').length === 11",
+                "location.hash === '#/tools?tool=cross_repo_search' && document.querySelectorAll('.tool-workbench__tool').length === 12",
                 'the cleared tool filter restored the catalog and kept the picked tool',
               );
               toolFilterInUrl = true;
@@ -1626,7 +1789,7 @@ export async function runOverviewBrowserGate(
       'Overview after the tour',
     );
     checks['click-through-every-tab'] =
-      visited.length === 13 && visited.every((label, index) => label === expectedLabels[index]);
+      visited.length === 14 && visited.every((label, index) => label === expectedLabels[index]);
     checks['tour-returns-to-overview'] = true;
     checks['cross-repo-panel-live'] = crossRepoDocumented;
     checks['repo-groups-panel-live'] = repoGroupsDocumented;
@@ -1654,8 +1817,13 @@ export async function runOverviewBrowserGate(
     checks['ask-params-in-url'] = askParamsInUrl;
     checks['ask-citation-opens-search'] = askCitationOpensSearch;
     checks['ask-project-in-url'] = askProjectPickInUrl;
+    checks['learn-tour-live'] = learnTourLive;
+    checks['learn-quiz-live'] = learnQuizLive;
+    checks['learn-diagram-stepwise'] = learnDiagramStepwise;
+    checks['learn-step-in-url'] = learnStepInUrl;
+    checks['learn-citation-opens-graph'] = learnCitationOpensGraph;
 
-    // **The command palette**: Ctrl+K opens the shell's catalogue over the Overview (thirteen tabs, six quick
+    // **The command palette**: Ctrl+K opens the shell's catalogue over the Overview (fourteen tabs, six quick
     // actions, three sample questions), a typed word narrows it, Enter opens the matching tab, and a sample
     // question lands in the Ask panel with the question already written.
     let paletteOpens = false;
@@ -1676,7 +1844,7 @@ export async function runOverviewBrowserGate(
     paletteOpens = await evaluate<boolean>(
       chrome.cdp,
       sessionId,
-      "document.querySelectorAll('.command-palette__item').length === 22 && document.activeElement?.getAttribute('aria-label') === 'Search commands'",
+      "document.querySelectorAll('.command-palette__item').length === 23 && document.activeElement?.getAttribute('aria-label') === 'Search commands'",
     );
     if (options.screenshotDir !== undefined) {
       const file = join(options.screenshotDir, 'command-palette.png');
@@ -2366,7 +2534,7 @@ export async function runOverviewBrowserGate(
     checks['phone-viewport-width'] = phone.innerWidth <= 400;
     checks['no-horizontal-overflow-phone'] = phone.scrollWidth <= phone.innerWidth + 1;
     checks['phone-all-tabs-visible'] =
-      phone.tabs.length === 13 &&
+      phone.tabs.length === 14 &&
       phone.tabs.every((tab) => boxWithin(tab.rect, phone.innerWidth) && tab.rect.top >= -1);
     checks['phone-header-wraps'] = distinctRows(phone.tabs) >= 2;
     checks['phone-hero-stacks'] =
