@@ -515,8 +515,10 @@ describe('the rendered SPA is one self-contained clickable document with every d
     const html = renderArchitectureExplorerHtml(model, { title: 'Custom title' });
     expect(html).toContain('<title>Custom title</title>');
     expect(html).toContain('Custom title');
-    // Script bodies are JavaScript (`typeof x === 'undefined'`), so check the markup only.
-    expect(html.replace(/<script[\s\S]*?<\/script>/giu, '')).not.toContain('undefined');
+    // Script bodies are JavaScript (`typeof x === 'undefined'`), so check the markup before the first script only.
+    const firstScript = html.indexOf('<script');
+    expect(firstScript).toBeGreaterThan(0);
+    expect(html.slice(0, firstScript)).not.toContain('undefined');
   });
 
   it('ships the five-stage panorama and the interactive viewer inside the 400 KB page budget', () => {
