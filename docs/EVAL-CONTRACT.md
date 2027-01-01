@@ -39383,7 +39383,17 @@ regenerated page `230 capabilities, 421,804 bytes`. The browser viewer gate was 
 (25/25 checks, record refreshed: report 41,020 B / sha256 `239d40a9…`, viewer script 20,550 B) and its E2E (4 cases)
 compares live to the committed record.
 
-**4. CI.** Triggered on this round's push: **CI_LIST**.
+**4. CI.** Triggered on commit `a6d308cb2d062a2081c64461a532799d4c2ce7d7`: **27 workflows, 27 success** — CI
+(53115499182: Lint & Format, Type Check, Unit Tests, Integration Tests, Property-Based Tests, E2E Tests, Web UI
+Tests, Performance Benchmarks, Coverage ≥95% Gate; Impact of the Change skipped by design), Coverage Gate
+(53115499032), CodeQL (53115499146), OpenSSF Scorecard (53115499162), Docker Build & Publish (53115499197), Security
+Audit (53115499225), Benchmark Regression (53115499154), Performance Benchmarks (53115499071), Evaluation
+(53115499072), Documentation CI (53115499050), Release Drafter (53115499185), VS Code Extension CI (53115499102), and
+the Formal suite — Formal Source Extraction (53115499101), Formal Web View (53115499180), Formal Annotation Gate
+(53115499229), Formal Bundle Delivery (53115499092), Formal Liveness (53115499271), Formal Report & Replay
+(53115499084), Formal Cross-Check (53115499175), Formal SARIF Delivery (53115499273), ArkTS (53115499061), Groovy
+(53115499099), Java (53115499266), JavaScript (53115499081), Kotlin (53115499043), Python (53115499150) and Swift
+(53115499240) Formal Source Extraction.
 
 **5. Deviations and open items.** The plan counted 33 languages (12 authored, 21 generated); `SUPPORTED_LANGUAGES`
 now holds 34 because ArkTS joined the union, so the atlas covers 12 authored + 22 generated = 34. Generated patterns
