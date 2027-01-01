@@ -672,7 +672,9 @@ describe('every module a package compiles is reachable from an entry its manifes
       // `paths.ts`, `diagram.ts`) and the drawing pipeline (`diagram/spec.ts`, `layout.ts`, `motion.ts`, `svg.ts`):
       // ten modules because each contract — planner, lesson, concepts, prose verifier, spec, layout, motion, renderer
       // — has to be testable without a store, a browser or a model.
-      intelligence: 258,
+      // **259 since R-394**, which added `diagram/viewer.ts`: the interactive viewer fragment, its embedded payload
+      // and its one inline script, so the controls are asserted in unit tests and the browser gate reads one module.
+      intelligence: 259,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

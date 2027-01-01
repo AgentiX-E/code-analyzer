@@ -39156,3 +39156,80 @@ and all three MCP tools are deterministic, and the E2E proves a cold tour with e
 ids as retrieval, review and ask, and the diagram and lesson work per node/file regardless of language; the AACR /
 Martian / EMSE boards are untouched (AACR 0.4081 vs competitor 0.2144, floor 0.3739; Martian 0.4058 vs 0.2591;
 Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥ the same-LLM competitor).
+
+### 460 R-394 (2027-01-01): the diagram answers every control — 14 controls, 14 keys, SVG/PNG export, hash state and a 25-check Chromium gate
+
+**1. What was built.** R-393 drew a diagram; this round makes the picture a viewer, with **¥0** of model calls.
+`packages/intelligence/src/diagram/viewer.ts` wraps the end frame `renderDiagramSvg` already writes in a
+self-contained `<figure class="diagram-viewer" data-viewer …>` with a toolbar of **14 actions** (`prev`, `next`, `play`,
+`replay`, `still`, `path`, `zoom-out`, `fit`, `zoom-in`, `fullscreen`, `theme`, `export-svg`, `export-png`,
+`copy-link`), a lens select, a live status and route region, a side rail (evidence passport, minimap, export panel)
+and **one inline IIFE** measured at **20,098 bytes** against a `VIEWER_SCRIPT_BUDGET` of 22,000 — no `<script src>`,
+no `<link>`, no external request. **14 keys** (`ArrowLeft`, `ArrowRight`, `r`, Space, `s`, `p`, `l`, `m`, `+`, `-`,
+`0`, `f`, `t`, `e`) mirror every action and are ignored while focus sits in an input, textarea, select or
+contentEditable host. State lives twice: `data-step/theme/lens/focus/path/still/zoom/mode` on the figure and the URL
+hash (`#step=2&focus=n4&lens=file&theme=ink`), written through `history.replaceState` and restored on load via
+`readHash` and `hashchange`, so a link reloads the same step, theme, focus and lens. Behaviour: **Still** cancels
+`getAnimations({ subtree: true })` and lands on the end frame; under `prefers-reduced-motion` the first paint is the
+end frame and `getAnimations().length === 0`; autoplay runs at 2.5 s per step and pauses; hover dims non-incident
+elements to 18 % and lights the incident edges; the passport prints kind, `file:line` evidence and incoming/outgoing
+edges; **Path** runs a BFS `shortestPath` over the layout and walks its stops at 700 ms with a 1.6× focus zoom; the
+**lens** filters edges by kind and announces `n of N nodes`; the **minimap** draws the viewport rectangle
+(`scale = vw/cw`, `left = -tx·scale/zoom`, `w = cw·scale/zoom`) and jumps on click; zoom is 0.75–2.5 with a fit reset;
+fullscreen targets the figure; paper/ink themes swap eight role tokens on both the SVG and the document root.
+**Export:** SVG is a clone with animations stripped, node ids kept and a `<metadata data-viewer="citations">` block
+listing every `<citation file line>`; PNG is a 2× raster through `Image` + canvas `toDataURL('image/png')`; copy-link
+writes the same URL into `[data-viewer-link]`. The CLI `learn --format html` report now embeds this viewer — one
+inline script, the same `VIEWER_KEY_HELP` line, `.diagram-section` and `.keyhelp` styles — and its test asserts no
+`<script src>`, no `<link>` and no external URL after removing the SVG namespace. Verification: `scripts/viewer-browser-gate.ts`
+runs the real CLI on a throwaway three-file checkout and drives the `file://` report in Chromium over CDP (Page,
+Runtime, Log, Network), asserting **25 checks** — controls rendered (14 actions, aria-labels, `Step 1 of n`), inline
+script budget, export panel starts hidden, next/back, step latency ≤ 50 ms, keyboard step and replay, autoplay
+advance and pause, Still at the end frame, hover trace, passport evidence, route highlight and stop walk, lens filter
+and count, minimap jump, zoom and fit, fullscreen is the viewer, theme switch to ink, SVG export parses with
+citations, PNG is a raster (`naturalWidth > 100`, `naturalHeight > 50`), link carries state, deep link restores and
+reloads, reduced motion ends still, no console errors, no external requests, report self-contained. Its record
+`benchmarks/diagram-viewer-gate.json` says `status: pass`, `reportBytes: 38,782`, `viewerScriptBytes: 20,098`,
+`reportSha256` over the normalized report, `screenshots: ["viewer-ink.png", "viewer-paper.png"]`.
+
+**2. Why this is a product gap, not a nicety.** A still frame asks the reader to believe it. A viewer lets the reader
+step the story, stop the motion, hover a node for its `file:line`, walk a route, filter to one relation kind, jump on
+a minimap, switch to ink for print, and export a picture whose citations travel with the file. The state hash makes a
+step linkable in review; the zero-external-request report can be attached to an issue and still work offline.
+
+**3. Cases.** New suites: `diagram-viewer` **12** (payload boxes and evidence, edge labels, first-step-wins,
+clamping, overrides, kinds, `embedJson` escaping `</script>` and U+2028/9, controls and lens options, side rail
+escaping, byte-identical render, embedded theme, stylesheet guards, script budget and forbidden APIs). Updated:
+CLI `learn` **8** (viewer embedded, one inline script, no external reference, empty tour has no viewer), the
+user-story E2E `a-tour-is-planned-and-drawn-without-a-model` **7** (self-contained after stripping script bodies),
+new E2E `a-viewer-answers-every-control-in-a-real-browser` **4** (re-runs the live gate and asserts it equals the
+committed record check-for-check, browser 156.0.8078.79, 25/25, 0 console errors, 0 external requests, 20,098 bytes
+≤ 22,000, 1,000 < report < 400,000). Browser gate **25/25** with **2 screenshots**. Full `pnpm test:coverage`:
+**1,414 files passed, 6 skipped; 26,420 tests passed, 48 skipped**; lines 99.8 % (55,658/55,785), branches 98.3 %
+(40,062/40,765), functions 99.8 % (9,192/9,209), statements 99.5 % (62,715/63,033); per-file gate **572 checked · 20
+skipped · 1 recorded floor · all pass**; `viewer.ts` and CLI `learn.ts` 100 / 100 / 100 / 100. Module counts:
+intelligence 258 → **259**, CLI 24, MCP 48, shared 19, web 41 unchanged.
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The report's `graph <12 hex>` version hash embeds the checkout's absolute path, so
+the gate normalizes `graph [0-9a-f]{12}` to `graph <version>` before hashing and the E2E compares normalized digests;
+without that the same code at two temp paths gives two hashes. The tour E2E's "no `undefined` in the HTML" check now
+strips `<script>` bodies first, because the inline script is JavaScript, not HTML. The register and
+`docs/LEARN-AND-DRAW.md` were corrected from a draft count of 13 controls to **14** before the commit, and the
+register page (`227 capabilities`, 415,477 bytes) regenerated. **Not built yet (named rather than implied):** S05
+five-stage panorama, S06 explorer integration and budget enforcement, S09's remaining generated concept cards,
+S13–S19 (golden corpus, judge harness, layout/motion gate suite, head-to-head, docs/receipts, optional LLM prose
+≤ ¥20). The viewer is embedded in the single-file CLI report only; the Web Learn tab and the 388 KB explorer still
+render the static SVG frame. GIF/MP4 export stays refused per plan §3.8 (binary bloat, no citations, print and
+accessibility regression); SVG, 2× PNG, copy-PNG and link-at-step ship instead.
+
+**6. Cost.** ¥0 — no LLM call, no model call, no prompt, default, floor or ranking moved; every test runs local
+Chromium and a throwaway checkout, and the E2E spawns a cold CLI with no model key.
+
+**7. Cross-repository and multi-language coverage unchanged.** The viewer reads the same `DiagramSpec`, layout and
+`file:line` evidence as every other surface, so it draws any project's graph regardless of language or repository
+count; the AACR / Martian / EMSE boards are untouched (AACR 0.4081 vs competitor 0.2144, floor 0.3739; Martian 0.4058
+vs 0.2591; Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥ the same-LLM competitor).

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "gate": "DIAGRAM-VIEWER",
+  "status": "pass",
+  "browser": {
+    "name": "Chrome",
+    "version": "156.0.8078.79"
+  },
+  "checks": {
+    "controls-rendered": true,
+    "budget-inline-script": true,
+    "export-panel-starts-hidden": true,
+    "step-next-and-back": true,
+    "step-latency": true,
+    "keyboard-step-and-replay": true,
+    "autoplay-advances-and-pauses": true,
+    "still-ends-at-end-frame": true,
+    "hover-trace": true,
+    "passport-names-evidence": true,
+    "path-highlights-route": true,
+    "path-walk-walks-stops": true,
+    "lens-filters-and-counts": true,
+    "minimap-jumps": true,
+    "zoom-and-fit": true,
+    "fullscreen-is-the-viewer": true,
+    "theme-switches-to-ink": true,
+    "export-svg-parses-with-citations": true,
+    "export-png-is-a-raster": true,
+    "link-carries-the-state": true,
+    "deep-link-restores-and-reloads": true,
+    "reduced-motion-ends-still": true,
+    "no-console-errors": true,
+    "no-external-requests": true,
+    "report-self-contained": true
+  },
+  "consoleErrors": 0,
+  "externalRequests": 0,
+  "screenshots": [
+    "viewer-ink.png",
+    "viewer-paper.png"
+  ],
+  "reportBytes": 38782,
+  "reportSha256": "9864b28739da72e73c405c59c5d0fd810152e4fc4f650bc2c2cc334872c1794c",
+  "viewerScriptBytes": 20098
+}

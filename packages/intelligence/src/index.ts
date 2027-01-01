@@ -1671,3 +1671,26 @@ export {
   renderDiagramSvg,
 } from './diagram/svg.js';
 export type { RenderOptions, ThemeName, ThemeTokens } from './diagram/svg.js';
+
+export {
+  VIEWER_ACTIONS,
+  VIEWER_KEYS,
+  VIEWER_KEY_HELP,
+  VIEWER_SCRIPT_BUDGET,
+  elementSteps,
+  embedJson,
+  renderDiagramViewer,
+  viewerControlsHtml,
+  viewerData,
+  viewerKinds,
+  viewerScript,
+  viewerSideHtml,
+  viewerStylesheet,
+} from './diagram/viewer.js';
+export type {
+  ViewerData,
+  ViewerEdge,
+  ViewerEvidence,
+  ViewerNode,
+  ViewerOptions,
+} from './diagram/viewer.js';

@@ -165,7 +165,7 @@ describe('a cited tour and its diagram from the shipped CLI, with no model key',
     expect(first.stdout).not.toMatch(/undefined|null/);
   }, 120_000);
 
-  it('writes a self-contained HTML report with the inline diagram and no script or network reference', () => {
+  it('writes a self-contained HTML report with the inline diagram, its interactive viewer and no external reference', () => {
     const out = join(checkout, 'tour.html');
     const outcome = runCli([
       'learn',
@@ -189,10 +189,17 @@ describe('a cited tour and its diagram from the shipped CLI, with no model key',
     expect(html).toContain('data-motion="reveal"');
     expect(html).toContain('prefers-reduced-motion: reduce');
     expect(html).toContain('Answer:');
-    expect(html).not.toContain('<script');
-    // The only URL in the page is the SVG namespace, which is an identifier and not a request.
+    // **One inline viewer script and no external reference**: the report answers every control offline, and the
+    // only URL in the page is the SVG namespace, which is an identifier and not a request.
+    expect(html).toContain('<script>');
+    expect(html).not.toMatch(/<script[^>]+src=/u);
+    expect(html).toContain('data-viewer');
+    expect(html).toContain('data-viewer-action="replay"');
+    expect(html).toContain('data-viewer-passport');
+    expect(html).toContain('data-viewer-map');
     expect(html.replace(/http:\/\/www\.w3\.org\/2000\/svg/gu, '')).not.toMatch(/https?:\/\//u);
-    expect(html).not.toContain('undefined');
+    // No rendered field is missing; the script body legitimately tests for `undefined`.
+    expect(html.replace(/<script>[\s\S]*?<\/script>/gu, '')).not.toContain('undefined');
   }, 120_000);
 
   it('refuses an unknown persona with one sentence and a non-zero exit code', () => {

@@ -19,7 +19,9 @@ import {
   planTour,
   reducedMotionStylesheet,
   relativizePath,
+  renderDiagramViewer,
   tourDiagram,
+  VIEWER_KEY_HELP,
   type DiagramSpec,
   type LearnGraph,
   type LearnGraphEdge,
@@ -105,17 +107,26 @@ const REPORT_CSS = [
   'figure{margin:28px 0 0;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface)}',
   'figure svg{width:100%;height:auto;display:block}',
   'figcaption{color:var(--muted);font-size:13px;margin-top:10px}',
+  '.diagram-section{margin-top:28px}',
+  '.keyhelp{color:var(--muted);font-size:13px;margin:0 0 8px}',
 ].join('\n');
 
-/** Render a tour as a self-contained HTML report with no script and no external request. */
+/** Render a tour as a self-contained HTML report: inline styles, inline viewer script, no external request. */
 export function renderLearnHtml(tour: LearnTour, graph: LearnGraph): string {
   const diagram = tourDiagram(tour, graph, { theme: 'paper' });
   let figure = '';
+  let viewerCss = '';
+  let viewerJs = '';
   if (diagram !== null) {
     const spec: DiagramSpec = diagram.spec;
-    figure = `<figure class="diagram"><figcaption>${escapeXml(
-      `${spec.nodes.length} nodes and ${spec.edges.length} edges along the tour`,
-    )}</figcaption>${diagram.svg}</figure>`;
+    const viewer = renderDiagramViewer(spec, diagram.layout, {
+      elementStep: diagram.elementStep,
+      theme: 'paper',
+      caption: `${spec.nodes.length} nodes and ${spec.edges.length} edges along the tour`,
+    });
+    viewerCss = viewer.css;
+    viewerJs = `<script>${viewer.script}</script>`;
+    figure = `<section class="diagram-section"><p class="keyhelp">${escapeXml(VIEWER_KEY_HELP)}</p>${viewer.html}</section>`;
   } else {
     figure = '';
   }
@@ -145,6 +156,7 @@ export function renderLearnHtml(tour: LearnTour, graph: LearnGraph): string {
 <title>Learn ${escapeXml(tour.projectId)} — ${escapeXml(tour.persona)} tour</title>
 <style>:root{--paper:${tokens.paper};--surface:${tokens.surface};--ink:${tokens.ink};--muted:${tokens.muted};--line:${tokens.line};--accent:${tokens.accent};--link:${tokens.link}}
 ${REPORT_CSS}
+${viewerCss}
 ${motionCss}
 ${reducedMotionStylesheet()}</style>
 </head>
@@ -155,6 +167,7 @@ ${reducedMotionStylesheet()}</style>
 ${steps}
 ${figure}
 </main>
+${viewerJs}
 </body>
 </html>
 `;

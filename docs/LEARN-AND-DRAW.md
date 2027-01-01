@@ -8,9 +8,11 @@
 The plan this document records is `code-analyzer-docs/planning/2027-01-01-teach-and-draw-plan.md` (steps S01–S19).
 Landed in R-393: **S01–S03** (`DiagramSpec` v2, layout, motion, SVG), **S07–S11** (tour planner, file lessons,
 concept cards, facts-to-prose contract, CLI `learn`, three MCP tools, single-file HTML) and **S12** (Web Learn tab and
-onboarding). **Not yet built:** S04 (viewer controls), S05 (panorama), S06 (explorer integration, SVG/PNG export,
-budgets), S09's remaining generated concept cards for the non-authored languages, and S13–S19 (golden corpus, judge
-harness, head-to-head, optional prose run).
+onboarding). Landed in R-394: **S04 — the interactive diagram viewer**: fourteen controls, fourteen keys, pointer and
+keyboard parity, exports (SVG with citation metadata, 2× PNG), a state link in the hash and a browser gate of **25
+checks** in a real Chromium (`benchmarks/diagram-viewer-gate.json`). **Not yet built:** S05 (panorama), S06 (explorer
+integration, budgets), S09's remaining generated concept cards for the non-authored languages, and S13–S19 (golden
+corpus, judge harness, head-to-head, optional prose run).
 
 ## 1. The teaching model — 教
 
@@ -92,9 +94,37 @@ code-analyzer learn --directory . --project-id landing --steps 8
 
 Options: `-d, --directory <path>` (default `process.cwd()`), `-p, --project-id <id>`, `--persona <persona>`
 (`junior` default; `lead`, `pm`, `agent`), `--steps <n>` (clamped to the persona range and 15), `-f, --format`
-(`text`, `json`, `html`), `-o, --out <path>`. The HTML report carries the steps, facts, quiz answers, the SVG
-diagram, the motion stylesheet and the reduced-motion stylesheet, and contains **no `<script>` and no external
+(`text`, `json`, `html`), `-o, --out <path>`. The HTML report carries the steps, facts, quiz answers, the diagram,
+the motion stylesheets and **one inline viewer script**; it has **no `<script src>`, no `<link>` and no external
 request**. An unknown persona exits 1 with `Unknown persona: <value>` on stderr.
+
+#### The interactive viewer (R-394, S04)
+
+The report's picture is a viewer, not a frame. One inline IIFE (`VIEWER_SCRIPT_BUDGET` = 22 KB; measured 20,098
+bytes) and one stylesheet draw a toolbar of **14 actions** over the SVG the renderer already wrote:
+
+| control      | key              | what it does                                                                                              |
+| ------------ | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| Prev / Next  | ← / →            | reveal step `k`; status `Step k of n` is an `aria-live` region and the step goes into the hash            |
+| Play / Pause | Space            | system-paced autoplay at 2.5 s per step, stops at the end; under reduced motion it jumps to the end       |
+| Replay       | R                | restarts from step 1 and re-triggers the CSS animations                                                   |
+| Still        | S                | cancels animations, lands on the end frame, `getAnimations()` is 0                                        |
+| Hover trace  | —                | a node lights its incident edges and dims everything else to 18 %                                         |
+| Passport     | click node       | kind, `file:line` evidence, incoming and outgoing edges, escaped and escaped again                        |
+| Path         | P then two nodes | BFS over the drawn edges, highlights route nodes and edges, lists stops, `▶ Play` walks them              |
+| Lens         | L / select       | one kind only or all, live counter `n of N nodes`                                                         |
+| Map          | M                | minimap with a viewport rectangle; clicking a node centres it at zoom 1.6                                 |
+| Zoom / Fit   | + / − / 0        | CSS transform scale (0.75–2.5), viewport rectangle follows, Fit resets                                    |
+| Fullscreen   | F                | fullscreen on the viewer figure only                                                                      |
+| Theme        | T                | paper ↔ ink: the SVG and the document swap the eight role tokens                                          |
+| Export       | E                | SVG end frame with `<metadata><citations>` for every evidence pointer, 2× PNG built from it               |
+| Link         | —                | writes the whole state (`step`, `focus`, `path`, `lens`, `theme`, `still`) to the hash and the link field |
+
+The state is the hash (`#step=2&focus=n4&lens=file&theme=ink`), restored on load and on reload; reduced motion
+(`prefers-reduced-motion: reduce`) opens on the end frame with zero animations. The script uses no network call, no
+`eval`, no `import`, and its only URL string is the SVG namespace. `scripts/viewer-browser-gate.ts` opens the real
+CLI report in Chromium and measures every control, deep-link reload, fullscreen, both exports, theme tokens,
+contrast of the exported state, reduced motion, console errors (0) and external requests (0).
 
 ### MCP — the teaching surface (3 tools)
 
@@ -136,23 +166,26 @@ Dismissal is stored in `localStorage` under `code-analyzer.onboarded`; `?onboard
 
 ## 4. Proof
 
-| suite                                                                                               |                      cases | what it proves                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------------------------------------- | -------------------------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `learn-tour.test.ts`                                                                                |                         11 | deterministic plan, persona ranges, 5–15 steps, citation presence, quiz keys, graphVersion, entry order                                                                                                                          |
-| `learn-lesson.test.ts`                                                                              |                          7 | 2–10 non-overlapping sections, enclosing symbol wins a same-line tie, hash staleness, tour order                                                                                                                                 |
-| `learn-concepts.test.ts`                                                                            |                          5 | authored vs generic templates, real occurrence required, card pointers                                                                                                                                                           |
-| `learn-prose.test.ts`                                                                               |                         13 | R1–R6 drop reasons, template fallback, identifier/number/capability checks, two-sentence limit                                                                                                                                   |
-| `diagram-spec.test.ts`                                                                              |                          9 | schema v2, six types, five presets, level/depth steps, step cap, budget, edge ids                                                                                                                                                |
-| `diagram-layout.test.ts`                                                                            |                          5 | deterministic layers, barycentre ordering, crossing count rules, fixed grid                                                                                                                                                      |
-| `diagram-motion.test.ts`                                                                            |                          4 | stagger/draw/settle formula, 6.5 s ceiling at twelve steps, reduced-motion and print end frame                                                                                                                                   |
-| `diagram-svg.test.ts`                                                                               |                          7 | byte-identical output, both themes, contrast pairs, XML escaping, step frame, no `<script>`                                                                                                                                      |
-| `diagram-tour.test.ts` / `learn-paths.test.ts`                                                      |                      4 / 2 | tour→spec bridge, first-step `elementStep`, ink theme, relative path rules                                                                                                                                                       |
-| `packages/cli/src/__tests__/learn.test.ts`                                                          |                          8 | text/json/html output, project naming, stderr and exit 1 on failure                                                                                                                                                              |
-| `packages/mcp/src/__tests__/learn-tools.test.ts`                                                    |                         13 | three tools, catalog shapes, store/context errors, path escape, content hash, cards                                                                                                                                              |
-| `packages/web/src/__tests__/learn-panel.test.tsx` / `onboarding.test.tsx` / `learn-routing.test.ts` |                 16 / 4 / 2 | panel states, quiz, diagram reveal, reduced motion, URL params, onboarding persistence and query cleanup                                                                                                                         |
-| `learn-routing` + `App.test.tsx`                                                                    |                     2 + 45 | deep link opens Learn, never calls `ask_codebase`; onboarding force/off/start tour                                                                                                                                               |
-| `a-tour-is-planned-and-drawn-without-a-model.test.ts`                                               |                          7 | cold CLI subprocess with model keys removed: JSON byte-identical, every fact file exists and line in range, HTML self-contained, MCP `learn_tour`/`explain_node`/`code_lesson` over a real indexed checkout, path escape refused |
-| `scripts/overview-browser-gate.ts`                                                                  | 90 checks / 31 screenshots | real Chromium: Learn tab order, tour rendered, quiz feedback, diagram step visibility, step in URL, citation opens the Graph, onboarding Skip                                                                                    |
+| suite                                                                                               |                      cases | what it proves                                                                                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------- | -------------------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `learn-tour.test.ts`                                                                                |                         11 | deterministic plan, persona ranges, 5–15 steps, citation presence, quiz keys, graphVersion, entry order                                                                                                                                                                                                                      |
+| `learn-lesson.test.ts`                                                                              |                          7 | 2–10 non-overlapping sections, enclosing symbol wins a same-line tie, hash staleness, tour order                                                                                                                                                                                                                             |
+| `learn-concepts.test.ts`                                                                            |                          5 | authored vs generic templates, real occurrence required, card pointers                                                                                                                                                                                                                                                       |
+| `learn-prose.test.ts`                                                                               |                         13 | R1–R6 drop reasons, template fallback, identifier/number/capability checks, two-sentence limit                                                                                                                                                                                                                               |
+| `diagram-spec.test.ts`                                                                              |                          9 | schema v2, six types, five presets, level/depth steps, step cap, budget, edge ids                                                                                                                                                                                                                                            |
+| `diagram-layout.test.ts`                                                                            |                          5 | deterministic layers, barycentre ordering, crossing count rules, fixed grid                                                                                                                                                                                                                                                  |
+| `diagram-motion.test.ts`                                                                            |                          4 | stagger/draw/settle formula, 6.5 s ceiling at twelve steps, reduced-motion and print end frame                                                                                                                                                                                                                               |
+| `diagram-svg.test.ts`                                                                               |                          7 | byte-identical output, both themes, contrast pairs, XML escaping, step frame, no `<script>`                                                                                                                                                                                                                                  |
+| `diagram-viewer.test.ts`                                                                            |                         12 | viewer payload, boxes and evidence, element first steps, lens kinds, escaped minimap and payload, byte-identical fragment, 22 KB script budget, no network token in the script                                                                                                                                               |
+| `diagram-tour.test.ts` / `learn-paths.test.ts`                                                      |                      4 / 2 | tour→spec bridge, first-step `elementStep`, ink theme, relative path rules                                                                                                                                                                                                                                                   |
+| `packages/cli/src/__tests__/learn.test.ts`                                                          |                          8 | text/json/html output, interactive report with one inline script and no external URL, project naming, stderr and exit 1 on failure                                                                                                                                                                                           |
+| `packages/mcp/src/__tests__/learn-tools.test.ts`                                                    |                         18 | three tools, catalog shapes, store/context errors, path escape, content hash, cards                                                                                                                                                                                                                                          |
+| `packages/web/src/__tests__/learn-panel.test.tsx` / `onboarding.test.tsx` / `learn-routing.test.ts` |                 17 / 5 / 2 | panel states, quiz, diagram reveal, reduced motion, URL params, onboarding persistence and query cleanup                                                                                                                                                                                                                     |
+| `learn-routing` + `App.test.tsx`                                                                    |                     2 + 47 | deep link opens Learn, never calls `ask_codebase`; onboarding force/off/start tour                                                                                                                                                                                                                                           |
+| `a-tour-is-planned-and-drawn-without-a-model.test.ts`                                               |                          7 | cold CLI subprocess with model keys removed: JSON byte-identical, every fact file exists and line in range, HTML self-contained with one inline viewer script, MCP `learn_tour`/`explain_node`/`code_lesson` over a real indexed checkout, path escape refused                                                               |
+| `a-viewer-answers-every-control-in-a-real-browser.test.ts`                                          |                          4 | shipped gate over the shipped CLI report in Chromium: 25 checks pass, record matches byte for byte, script ≤ 22 KB, report self-contained                                                                                                                                                                                    |
+| `scripts/overview-browser-gate.ts`                                                                  | 90 checks / 31 screenshots | real Chromium: Learn tab order, tour rendered, quiz feedback, diagram step visibility, step in URL, citation opens the Graph, onboarding Skip                                                                                                                                                                                |
+| `scripts/viewer-browser-gate.ts`                                                                    |  25 checks / 2 screenshots | real Chromium over the real `learn --format html` report: controls, step latency ≤ 50 ms, keys, autoplay/pause, still frame, hover trace, passport evidence, BFS route, lens counter, minimap/zoom/fit, fullscreen, ink tokens, SVG+PNG export, state link, deep-link reload, reduced motion, console 0, external requests 0 |
 
 `node scripts/doc-code-sync-gate.js` passes with **63** MCP tools, **19** pipeline phases, **36** node types and **43**
 relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–227 (`DONE`), counted in §8.
@@ -163,9 +196,11 @@ relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–227 (
   model to phrase a step; S10's optional prose run (S19, ceiling ≤ ¥20) is open. The deterministic template is the
   shipped path.
 - **Concept cards for 12 authored languages + 3 generic**, not yet the 33-language generated set of S09.
-- **The viewer is the step frame only.** Stepper/replay/hover trace/passport/path/journey/lens/minimap/zoom/fullscreen
-  and keys (S04), the five-stage panorama (S05) and the explorer integration with SVG/PNG export and budgets (S06)
-  are not built; the SVG carries `data-motion` and the motion/reduced-motion stylesheets already.
+- **The viewer lives in the single-file CLI report.** It is not yet embedded in the Web Learn tab's diagram or in
+  the 388 KB architecture explorer, and the five-stage panorama (S05) and the explorer integration with budgets (S06)
+  are not built; the same `renderDiagramViewer` fragment and script are ready to host there.
+- **No GIF / MP4 export**, on the record in the plan: SVG and 2× PNG only, because clips are binary bloat with no
+  citations.
 - **No golden corpus or judge harness yet** (S13–S14), so no cross-repo head-to-head against SeeCode or
   Understand-Anything is claimed here (S17).
 - **Leaderboards untouched**: ¥0 model calls in this round; AACR F1 0.4081 (same-LLM competitor 0.2144, floor

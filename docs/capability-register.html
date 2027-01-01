@@ -2156,12 +2156,12 @@
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">220</td>
-        <td class="cap">A reader can run learn in the CLI and get a cited tour as text, JSON or a self-contained HTML report with the inline SVG diagram, reduced-motion stylesheet, facts, quiz answers and no script or network request<span class="surface">CLI (learn), Intelligence (learn), learn/diagram</span></td>
+        <td class="cap">A reader can run learn in the CLI and get a cited tour as text, JSON or a self-contained HTML report whose diagram is a working viewer — 14 controls, 14 keys, hover trace, evidence passport, BFS route, minimap, zoom, fullscreen, paper/ink themes, SVG/PNG export and a reload-safe state hash, all in one inline script with no external request<span class="surface">CLI (learn), Intelligence (learn), diagram/viewer</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>learn (8)</code></td>
-        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
+        <td class="proof"><code>learn (8), diagram-viewer (12)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7), a-viewer-answers-every-control-in-a-real-browser (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§453) — R-393. learnRepository reuses the same indexCheckout pipeline as search, answers every failure with one sentence, honours the project id and step budget, and writes HTML with the SVG inline.</td>
+        <td class="why">DONE (§453, §460) — R-393 + R-394. Report is self-contained: viewer fragment, one inline script (20,098 bytes ≤ 22 KB), no external request; browser gate 25/25 checks in Chromium.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">221</td>

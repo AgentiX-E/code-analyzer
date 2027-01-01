@@ -166,7 +166,15 @@ describe('learn from a store', () => {
     expect(html.success).toBe(true);
     expect(html.output).toContain('<!DOCTYPE html>');
     expect(html.output).toContain('<svg');
-    expect(html.output).not.toContain('<script');
+    // **The report is interactive offline**: one inline viewer script, no external script and no external URL
+    // other than the SVG namespace identifier.
+    expect(html.output).toContain('data-viewer');
+    expect(html.output).toContain('data-viewer-action="next"');
+    expect(html.output).toContain('<script>');
+    expect(html.output).not.toMatch(/<script[^>]+src=/u);
+    expect(html.output.replace(/http:\/\/www\.w3\.org\/2000\/svg/gu, '')).not.toMatch(
+      /https?:\/\//u,
+    );
     expect(html.output).toContain('persona lead');
   });
 
@@ -235,9 +243,12 @@ describe('learn HTML and text rendering', () => {
       ],
     };
     const html = renderLearnHtml(customTour(), graph);
-    expect(html).toContain('<figure class="diagram">');
-    expect(html).toContain('>3 nodes and 2 edges along the tour</figcaption>');
+    expect(html).toContain('<figure class="diagram-viewer"');
+    expect(html).toContain('<figcaption>3 nodes and 2 edges along the tour</figcaption>');
     expect(html).toContain('data-step="1"');
+    expect(html).toContain('data-viewer-passport');
+    expect(html).toContain('data-viewer-map');
+    expect(html).toContain('data-viewer-data');
     expect(html).toContain('src/a.ts:3');
     expect(html).toContain('@media (prefers-reduced-motion: reduce)');
   });
@@ -245,6 +256,7 @@ describe('learn HTML and text rendering', () => {
   it('renders no diagram when a tour has no steps, and still shows the header', () => {
     const html = renderLearnHtml(customTour({ steps: [] }), { nodes: [], edges: [] });
     expect(html).not.toContain('<figure');
+    expect(html).not.toContain('data-viewer');
     expect(html).toContain('0 steps · persona junior');
     expect(html).toContain('Learn t');
   });
