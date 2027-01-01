@@ -278,8 +278,8 @@ questions** (`cq-001`–`cq-100`, 34 / 33 / 33 per repository) plus **8 canonica
 line in the pinned tree whose literal token occurs exactly once in that file, and no two questions share a gold line.
 `scripts/learn-golden-corpus.mjs` validates the shape without touching the network, fetches each repository at its
 pinned commit (`git fetch --depth 1 origin <commit>`), re-checks commit, tree and `git ls-files` count, requires every
-gold line to contain its anchor, and writes the deterministic record `benchmarks/learn-golden-corpus.json` (1,089
-bytes, version `learn-golden-corpus-v1`, checks `{citation: 100, quiz: 8, anchors: 108}`); `--check` re-derives it
+gold line to contain its anchor, and writes the deterministic record `benchmarks/learn-golden-corpus.json` (1,113
+bytes, version `learn-golden-corpus-v1`, `snapshot: live`, checks `{citation: 100, quiz: 8, anchors: 108}`); `--check` re-derives it
 byte for byte. `package.json` exposes `learn:golden` and `learn:golden:check`, and
 `.github/workflows/learn-golden-corpus.yml` runs the check on a cold `ubuntu-latest` runner.
 

@@ -2,6 +2,7 @@
   "version": "learn-golden-corpus-v1",
   "corpus": {
     "path": "tests/fixtures/learn-golden/corpus.json",
+    "snapshot": "live",
     "bytes": 37252,
     "sha256": "7dc763538b1a7f966cd6465e42acf71d9bffda56206007f2126efc9272a5d7f9",
     "questions": {

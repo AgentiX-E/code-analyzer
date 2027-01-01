@@ -178,6 +178,7 @@ describe('the committed golden corpus', () => {
         ).length,
       })),
     );
+    expect(record.corpus.snapshot).toBe('live');
     expect(record.checks).toEqual({ citation: 100, quiz: 8, anchors: 108 });
   });
 });

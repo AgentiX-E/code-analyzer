@@ -611,11 +611,18 @@ export async function runViewerBrowserGate(
       "document.fullscreenElement ? document.fullscreenElement.className : ''",
     );
     checks['fullscreen-is-the-viewer'] = fullscreenClass.includes('diagram-viewer');
-    await evaluate<boolean>(chrome.cdp, sid, 'document.exitFullscreen()');
-    await sleep(200);
+    await evaluate<boolean>(chrome.cdp, sid, 'document.exitFullscreen()', true);
+    await waitUntil(chrome.cdp, sid, '!document.fullscreenElement', 'exit fullscreen');
+    await sleep(50);
 
     // 11 — theme tokens swap on the SVG and the page.
     await pointerClick(chrome.cdp, sid, '[data-viewer-action="theme"]');
+    await waitUntil(
+      chrome.cdp,
+      sid,
+      "document.querySelector('.viewer-stage svg')?.getAttribute('data-theme') === 'ink'",
+      'ink theme',
+    );
     const ink = await evaluate<{ theme: string; background: string; documentBackground: string }>(
       chrome.cdp,
       sid,
@@ -628,6 +635,12 @@ export async function runViewerBrowserGate(
 
     // 12 — export SVG: parses, carries citations in metadata, has no script.
     await pointerClick(chrome.cdp, sid, '[data-viewer-action="export-svg"]');
+    await waitUntil(
+      chrome.cdp,
+      sid,
+      "!document.querySelector('[data-viewer-export]').hidden",
+      'export panel',
+    );
     const svgExport = await evaluate<{
       visible: boolean;
       length: number;
@@ -682,6 +695,12 @@ export async function runViewerBrowserGate(
 
     // 14 — copy link holds the whole state.
     await pointerClick(chrome.cdp, sid, '[data-viewer-action="copy-link"]');
+    await waitUntil(
+      chrome.cdp,
+      sid,
+      "document.querySelector('[data-viewer-link]').value.includes('theme=ink')",
+      'state link',
+    );
     const link = await evaluate<string>(
       chrome.cdp,
       sid,

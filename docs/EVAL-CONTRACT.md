@@ -39442,7 +39442,7 @@ add origin` → `fetch --depth 1 origin <commit>` → `checkout FETCH_HEAD`) int
 checkout only when `rev-parse HEAD` already equals the pin; `verifyRepository` compares commit, tree and `git ls-files`
 count; `verifyQuestions` reads every gold line from disk and requires it to contain its anchor (failing lines name the
 question, the repository, the line and the anchor); `buildRecord` writes the deterministic record
-**`benchmarks/learn-golden-corpus.json`** (1,089 bytes, version `learn-golden-corpus-v1`: corpus bytes and sha256, the
+**`benchmarks/learn-golden-corpus.json`** (1,113 bytes, version `learn-golden-corpus-v1`: corpus bytes and sha256, the
 three pins with per-repository question counts, and `checks: { citation: 100, quiz: 8, anchors: 108 }`); `--check`
 re-derives that record byte for byte and exits 1 on drift. `package.json` gains `learn:golden` and `learn:golden:check`;
 `.github/workflows/learn-golden-corpus.yml` runs `node scripts/learn-golden-corpus.mjs --check
@@ -39488,9 +39488,13 @@ code-analyzer@5a4e5ae3 (3775 files), understand-anything@c52a8315 (721 files), s
 
 **4. CI.** Triggered on this round's push: **CI_LIST**
 
-**5. Deviations and open items.** S13 pins the corpus and proves the gold lines; **nothing here measures retrieval
-accuracy yet** — citation recall@3 (≥0.90), quiz coverage (8/8), the six judge dimensions and the persona win rate
-belong to S14–S17 and none is claimed. Each gold answer is a single literal anchor on one line rather than a
+**5. Deviations and open items.** Two CI findings were fixed in the follow-up commit: the record now states
+`corpus.snapshot: "live"` so `gate:corpus` can attribute the corpus it cites (a committed file in this tree,
+identified by its `bytes` and `sha256`), and the viewer browser gate now awaits `document.exitFullscreen()` as a
+promise and waits for the exit, the ink theme, the export panel and the state link before reading them — closing a
+click race that failed three checks (theme, SVG export, link) on the Node 22.14 CI job. S13 pins the corpus and
+proves the gold lines; **nothing here measures retrieval accuracy yet** — citation recall@3 (≥0.90), quiz coverage
+(8/8), the six judge dimensions and the persona win rate belong to S14–S17 and none is claimed. Each gold answer is a single literal anchor on one line rather than a
 multi-line region, so a rename of the token fails `--check` until the corpus is updated (by design); a quiz has one
 accepted string answer and comparison is exact after trimming; the corpus has one annotator and the provenance
 records that. **Not built yet:** S14–S19 (judge harness, layout/motion gates, head-to-head against SeeCode and

@@ -440,6 +440,7 @@ export function buildRecord(corpus, bytes, states) {
     version: RECORD_VERSION,
     corpus: {
       path: DEFAULT_CORPUS_PATH,
+      snapshot: 'live',
       bytes: bytes.length,
       sha256: sha256(bytes),
       questions: {

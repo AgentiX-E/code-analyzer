@@ -86,6 +86,7 @@ export interface GoldenRecord {
   readonly version: string;
   readonly corpus: {
     readonly path: string;
+    readonly snapshot: 'live';
     readonly bytes: number;
     readonly sha256: string;
     readonly questions: { readonly citation: number; readonly quiz: number };
