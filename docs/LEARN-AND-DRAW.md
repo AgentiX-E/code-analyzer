@@ -17,8 +17,11 @@ autoplay with pause, `#stage=` deep link, reduced motion, 48-node / 8-row / 300-
 interactive viewer above its drill-down, pools evidence and drops fixed box sizes so the whole self-contained page
 stays under `ARCHITECTURE_EXPLORER_HTML_BUDGET` = 400,000 bytes (395,934 B on the fidelity fixture, 391,708 B on
 the walkthrough fixture), and a new browser gate measures **18 checks** in a real Chromium
-(`benchmarks/walkthrough-browser-gate.json`). **Not yet built:** S09's remaining generated concept cards for the
-non-authored languages, and S13–S19 (golden corpus, judge harness, head-to-head, optional prose run).
+(`benchmarks/walkthrough-browser-gate.json`). Landed in R-396: **S09 — the language atlas and the project glossary**:
+all 34 supported languages now carry concept cards (12 hand-authored sets plus 22 profiles compiled by one
+generator), and `projectGlossary` derives the repository's own terms from graph relations, cited at their
+`file:line`, surfaced in the MCP `learn_tour` reply, the CLI HTML report and the Web Learn tab. **Not yet built:**
+S13–S19 (golden corpus, judge harness, layout and motion gates, head-to-head, optional prose run).
 
 ## 1. The teaching model — 教
 
@@ -40,10 +43,23 @@ optional line) and never reads the clock, the environment, the network or a mode
   range first (`startLine asc → endLine desc → name`), so a function keeps its title over the parameters and locals
   declared on its first line. A lesson is pinned to its content hash: `resolveFileLesson` reports `stale` when the
   file changed, and `isLessonStale` is the same rule for callers that hold only the lesson.
-- **Concept cards** (`concepts.ts`): 12 hand-authored language templates (TypeScript, JavaScript, Java, Python,
-  Kotlin, Swift, Go, Rust, C#, Ruby, PHP, C++) plus 3 generic fallbacks (`imports`, `exported surface`,
-  `documentation comment`) for every other language. **A card is only shown when its pattern matches a real line of
-  the repository** — a definition without a pointer is dropped.
+- **Concept cards** (`concepts.ts` + `language-profiles.ts`): all 34 supported languages. Twelve carry hand-authored
+  templates (TypeScript, JavaScript, Java, Python, Kotlin, Swift, Go, Rust, C#, Ruby, PHP, C++); the other 22 are
+  compiled by `generateConceptTemplates` from one profile row each — the declaration keyword, the include token, one
+  or more landmark patterns, and the comment token (e.g. `fn` / `@import(` / `const ... = struct` / `//` for Zig,
+  `[table]` / `key =` / `= [` / `#` for TOML, `resource` / `${...}` / `#` for HCL). `GENERATED_LANGUAGE_PROFILES` is
+  typed `Record<GeneratedLanguage, LanguageProfile>` and `ALL_CONCEPTS` is `Record<SupportedLanguage, …>`, so a new
+  language in the shared union fails `tsc` until its cards exist. An unrecognised language name keeps the 3 generic
+  fallbacks (`imports`, `exported surface`, `documentation comment`). **A card is only shown when its pattern matches
+  a real line of the repository** — a definition without a pointer is dropped. The plan counted 33 languages; ArkTS
+  joined `SUPPORTED_LANGUAGES` in the same week, so the atlas covers all 34.
+- **Project glossary** (`glossary.ts`): `projectGlossary(graph, { limit? })` ranks teachable nodes with a real
+  `filePath` and `startLine` by recorded relation count, then name, then id; deduplicates by term name; caps at
+  `GLOSSARY_LIMIT` (12); and defines each term from facts only — kind, `file:line`, in/out counts and up to three
+  connected names, or `with no recorded relations` for an isolated term. A node without an occurrence or with a
+  non-teachable label (a folder, a project, a variable) is hidden. `learn --format html` renders the list as
+  `section.glossary`, the MCP `learn_tour` reply carries it as `glossary`, and the Web Learn tab lists it under the
+  steps.
 - **Facts to prose** (`prose.ts`): a model may phrase a step but may not invent one. `buildFactPack` collects the
   subject, kind, file, cited lines, identifiers, numbers, evidence lines, fan-in/fan-out and neighbours.
   `verifyProseClaims` applies six mechanical rules: **R1** every claim cites a fact in the pack; **R2** no identifier,
@@ -101,8 +117,10 @@ code-analyzer learn --directory . --project-id landing --steps 8
 Options: `-d, --directory <path>` (default `process.cwd()`), `-p, --project-id <id>`, `--persona <persona>`
 (`junior` default; `lead`, `pm`, `agent`), `--steps <n>` (clamped to the persona range and 15), `-f, --format`
 (`text`, `json`, `html`), `-o, --out <path>`. The HTML report carries the steps, facts, quiz answers, the diagram,
-the motion stylesheets and **one inline viewer script**; it has **no `<script src>`, no `<link>` and no external
-request**. An unknown persona exits 1 with `Unknown persona: <value>` on stderr.
+the motion stylesheets, **one inline viewer script** and the **project glossary** (`section.glossary`,
+`role: region` named `Project glossary`, each term with its definition and `file:line` citation); it has **no
+`<script src>`, no `<link>` and no external request**. The JSON output stays the `LearnTour` object. An unknown
+persona exits 1 with `Unknown persona: <value>` on stderr.
 
 #### The interactive viewer (R-394, S04)
 
@@ -180,11 +198,11 @@ requests. Its record is `benchmarks/walkthrough-browser-gate.json`.
 Registered in `packages/mcp/src/tools/index.ts` by literal name (the doc-code gate counts them) under the `analysis`
 profile with effect `read`:
 
-| tool           | input                                          | output                                                                                           |
-| -------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `learn_tour`   | `projectId?`, `persona?`, `steps?`, `diagram?` | `{ tour, text }`; with `diagram: true` also `{ svg, elementStep, steps, motion, reducedMotion }` |
-| `explain_node` | `projectId?`, `nodeId?` or `name?`             | `{ nodeId, name, kind, filePath, line, fanIn, fanOut, neighbors, facts, explanation }`           |
-| `code_lesson`  | `projectId?`, `filePath`, `maxSections?`       | `{ filePath, contentHash, overview, stale, note, sections, cards }`                              |
+| tool           | input                                          | output                                                                                                     |
+| -------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `learn_tour`   | `projectId?`, `persona?`, `steps?`, `diagram?` | `{ tour, glossary, text }`; with `diagram: true` also `{ svg, elementStep, steps, motion, reducedMotion }` |
+| `explain_node` | `projectId?`, `nodeId?` or `name?`             | `{ nodeId, name, kind, filePath, line, fanIn, fanOut, neighbors, facts, explanation }`                     |
+| `code_lesson`  | `projectId?`, `filePath`, `maxSections?`       | `{ filePath, contentHash, overview, stale, note, sections, cards }`                                        |
 
 `code_lesson` reads the file from the indexed checkout recorded in the tool context and refuses a path that escapes
 that root (`filePath escapes the indexed checkout: <path>`). Paths in every reply are relative to the checkout root.
@@ -201,7 +219,8 @@ The MCP catalog is **63 tools** in total, and `scripts/doc-code-sync-gate.js` ch
 - Previous / Next / step buttons and `Play` (1.6 s per step; under `prefers-reduced-motion: reduce` Play jumps to the
   final frame instead of animating).
 - The diagram is rendered from the `learn_tour` reply's `svg`, with elements revealed step by step through
-  `elementStep`.
+  `elementStep`; the reply's `glossary` is listed below it as `section.learn-glossary` (term, kind, definition and
+  citations), hidden when the reply carries none.
 - A linked step past the end is clamped to the last step; an empty store reads `Index a repository and its tour will
 appear here.`; a failed plan names the error.
 
@@ -219,7 +238,8 @@ Dismissal is stored in `localStorage` under `code-analyzer.onboarded`; `?onboard
 | --------------------------------------------------------------------------------------------------- | -------------------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `learn-tour.test.ts`                                                                                |                         11 | deterministic plan, persona ranges, 5–15 steps, citation presence, quiz keys, graphVersion, entry order                                                                                                                                                                                                                      |
 | `learn-lesson.test.ts`                                                                              |                          7 | 2–10 non-overlapping sections, enclosing symbol wins a same-line tie, hash staleness, tour order                                                                                                                                                                                                                             |
-| `learn-concepts.test.ts`                                                                            |                          5 | authored vs generic templates, real occurrence required, card pointers                                                                                                                                                                                                                                                       |
+| `learn-concepts.test.ts`                                                                            |                          7 | 12 authored + 22 generated cover every supported language, representative snippet per language, generic fallback for unknown names, generated cards hidden without a match, card pointers                                                                                                                                    |
+| `learn-glossary.test.ts`                                                                            |                          5 | ranking by relation count then name then id, dedupe, occurrence and label filters, isolated-term wording, connection cap of three, limit and non-finite fallback, determinism                                                                                                                                                |
 | `learn-prose.test.ts`                                                                               |                         13 | R1–R6 drop reasons, template fallback, identifier/number/capability checks, two-sentence limit                                                                                                                                                                                                                               |
 | `diagram-spec.test.ts`                                                                              |                          9 | schema v2, six types, five presets, level/depth steps, step cap, budget, edge ids                                                                                                                                                                                                                                            |
 | `diagram-layout.test.ts`                                                                            |                          5 | deterministic layers, barycentre ordering, crossing count rules, fixed grid                                                                                                                                                                                                                                                  |
@@ -227,9 +247,9 @@ Dismissal is stored in `localStorage` under `code-analyzer.onboarded`; `?onboard
 | `diagram-svg.test.ts`                                                                               |                          7 | byte-identical output, both themes, contrast pairs, XML escaping, step frame, no `<script>`                                                                                                                                                                                                                                  |
 | `diagram-viewer.test.ts`                                                                            |                         12 | viewer payload, boxes and evidence, element first steps, lens kinds, escaped minimap and payload, byte-identical fragment, 22 KB script budget, no network token in the script                                                                                                                                               |
 | `diagram-tour.test.ts` / `learn-paths.test.ts`                                                      |                      4 / 2 | tour→spec bridge, first-step `elementStep`, ink theme, relative path rules                                                                                                                                                                                                                                                   |
-| `packages/cli/src/__tests__/learn.test.ts`                                                          |                          8 | text/json/html output, interactive report with one inline script and no external URL, project naming, stderr and exit 1 on failure                                                                                                                                                                                           |
-| `packages/mcp/src/__tests__/learn-tools.test.ts`                                                    |                         18 | three tools, catalog shapes, store/context errors, path escape, content hash, cards                                                                                                                                                                                                                                          |
-| `packages/web/src/__tests__/learn-panel.test.tsx` / `onboarding.test.tsx` / `learn-routing.test.ts` |                 17 / 5 / 2 | panel states, quiz, diagram reveal, reduced motion, URL params, onboarding persistence and query cleanup                                                                                                                                                                                                                     |
+| `packages/cli/src/__tests__/learn.test.ts`                                                          |                          9 | text/json/html output, interactive report with one inline script and no external URL, project naming, stderr and exit 1 on failure                                                                                                                                                                                           |
+| `packages/mcp/src/__tests__/learn-tools.test.ts`                                                    |                         19 | three tools, catalog shapes, store/context errors, path escape, content hash, cards                                                                                                                                                                                                                                          |
+| `packages/web/src/__tests__/learn-panel.test.tsx` / `onboarding.test.tsx` / `learn-routing.test.ts` |                 18 / 5 / 2 | panel states, quiz, diagram reveal, reduced motion, URL params, onboarding persistence and query cleanup                                                                                                                                                                                                                     |
 | `learn-routing` + `App.test.tsx`                                                                    |                     2 + 47 | deep link opens Learn, never calls `ask_codebase`; onboarding force/off/start tour                                                                                                                                                                                                                                           |
 | `a-tour-is-planned-and-drawn-without-a-model.test.ts`                                               |                          7 | cold CLI subprocess with model keys removed: JSON byte-identical, every fact file exists and line in range, HTML self-contained with one inline viewer script, MCP `learn_tour`/`explain_node`/`code_lesson` over a real indexed checkout, path escape refused                                                               |
 | `a-viewer-answers-every-control-in-a-real-browser.test.ts`                                          |                          4 | shipped gate over the shipped CLI report in Chromium: 25 checks pass, record matches byte for byte, script ≤ 22 KB, report self-contained                                                                                                                                                                                    |
@@ -248,7 +268,10 @@ relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–227 (
 - **No LLM prose surface yet.** The verifier and fact pack exist and are tested, but no CLI/MCP/Web surface calls a
   model to phrase a step; S10's optional prose run (S19, ceiling ≤ ¥20) is open. The deterministic template is the
   shipped path.
-- **Concept cards for 12 authored languages + 3 generic**, not yet the 33-language generated set of S09.
+- **Concept cards cover every supported language**, but the 12 authored sets are richer than the 22 generated ones
+  (three to four cards each from a profile row); the generated patterns are line-oriented and do not parse, so a
+  card points at the first matching line rather than an AST node. The glossary ranks by relation count only — it is
+  deterministic and cited, not semantically clustered, and it lists symbols, not prose definitions.
 - **Surface reach.** The viewer lives in the single-file CLI `learn` report and in the architecture explorer page;
   the panorama lives in the architecture explorer page (configured to 395,934 B on the fidelity fixture, under the
   400,000 B budget). The Web Learn tab still renders the static SVG frame, and the CLI `learn` report does not yet

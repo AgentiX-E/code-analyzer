@@ -197,6 +197,12 @@ describe('a cited tour and its diagram from the shipped CLI, with no model key',
     expect(html).toContain('data-viewer-action="replay"');
     expect(html).toContain('data-viewer-passport');
     expect(html).toContain('data-viewer-map');
+    // **The project glossary defines the repository's own terms with their lines**, and takes its place after the
+    // picture in the same self-contained page.
+    const glossaryAt = html.indexOf('Project glossary');
+    expect(glossaryAt).toBeGreaterThan(0);
+    expect(html.slice(glossaryAt)).toContain('<dt><code>createOrder</code>');
+    expect(html.slice(glossaryAt)).toMatch(/<code>src\/orders\.ts:\d+<\/code>/u);
     expect(html.replace(/http:\/\/www\.w3\.org\/2000\/svg/gu, '')).not.toMatch(/https?:\/\//u);
     // No rendered field is missing; the script body legitimately tests for `undefined`.
     expect(html.replace(/<script>[\s\S]*?<\/script>/giu, '')).not.toContain('undefined');
@@ -240,6 +246,12 @@ describe('the same tour through the MCP tools an agent calls', () => {
     const payload = JSON.parse(result.content[0]?.text ?? '{}') as {
       tour: Tour;
       text: string;
+      glossary: Array<{
+        term: string;
+        kind: string;
+        definition: string;
+        whereInRepo: TourFact[];
+      }>;
       diagram: {
         svg: string;
         elementStep: Record<string, number>;
@@ -264,6 +276,22 @@ describe('the same tour through the MCP tools an agent calls', () => {
     expect(maxStep).toBeLessThanOrEqual(payload.diagram.steps.length);
     expect(payload.diagram.motion).toContain('@keyframes m-in');
     expect(payload.diagram.reducedMotion).toContain('prefers-reduced-motion: reduce');
+    // **The glossary answers with the repository's own terms**, each one a real declared symbol cited at a line of
+    // the checkout, never a term the graph cannot point at.
+    expect(payload.glossary.length).toBeGreaterThan(0);
+    const terms = payload.glossary.map((entry) => entry.term);
+    expect(terms).toContain('createOrder');
+    expect(terms).toContain('formatPrice');
+    for (const entry of payload.glossary) {
+      expect(entry.kind.length).toBeGreaterThan(0);
+      expect(entry.definition).toContain(`\`${entry.term}\``);
+      expect(entry.whereInRepo.length).toBeGreaterThan(0);
+      for (const fact of entry.whereInRepo) {
+        expect(Object.keys(FILES)).toContain(fact.filePath);
+        expect(fact.line).toBeGreaterThanOrEqual(1);
+        expect(fact.line).toBeLessThanOrEqual(fileLineCount(fact.filePath));
+      }
+    }
   });
 
   it('explains a node with its file, line and degree, and returns the same answer twice', async () => {

@@ -39331,3 +39331,77 @@ Chromium and the shipped CLI on a committed fixture with no model key.
 regardless of language or repository count; the AACR / Martian / EMSE boards are untouched (AACR 0.4081 vs
 competitor 0.2144, floor 0.3739; Martian 0.4058 vs 0.2591; Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥
 the same-LLM competitor).
+
+### 462 R-396 (2027-01-01): the language atlas covers every supported language and the project glossary cites its terms
+
+**1. What was built.** R-396 finishes **S09** of `planning/2027-01-01-teach-and-draw-plan.md` at **¥0** of model calls.
+**The language atlas — `packages/intelligence/src/learn/language-profiles.ts` and `concepts.ts`.** Twelve languages
+keep their hand-authored templates (TypeScript, JavaScript, Java, Python, Kotlin, Swift, Go, Rust, C#, Ruby, PHP,
+C++); the other 22 supported languages are compiled from one profile row each by `generateConceptTemplates`. A profile
+is the declaration keyword (optionally preceded by one of the shared modifiers, e.g. `pub fn`, `local function`),
+an optional include token (line-anchored, or `anywhere: true` for call forms such as `require(`, `@import(`,
+`library(`), one to three landmark patterns, and an optional comment token; a `tokenPattern` helper wraps tokens
+with identifier boundaries and `escapeToken` escapes their regex metacharacters. `GENERATED_LANGUAGE_PROFILES` is
+typed `Record<GeneratedLanguage, LanguageProfile>` (`GeneratedLanguage = Exclude<SupportedLanguage, AuthoredLanguage>`)
+and `ALL_CONCEPTS` is typed `Readonly<Record<SupportedLanguage, readonly ConceptTemplate[]>>`, so a language added
+to the shared union fails `tsc` until its cards exist; an unrecognised language name still receives the three
+generic concepts. **The project glossary — `learn/glossary.ts`.** `projectGlossary(graph, { limit? })` keeps teachable
+labels (`TEACHING_LABELS`) that carry a recorded `filePath` and `startLine`, counts recorded in/out relations per
+node, ranks by relation count descending then name then id, deduplicates by term name, caps at
+`GLOSSARY_LIMIT = 12` (non-finite limits fall back to the default, zero or negative returns empty), and writes a
+definition from facts only: kind, `file:line`, in/out counts, and up to three connected names, or
+`with no recorded relations` for an isolated term. **Surfaces.** `learn_tour` now returns `{ tour, glossary, text }`
+plus the optional diagram; the CLI `learn --format html` report renders `section.glossary` (`role: region`, name
+`Project glossary`) after the viewer via the exported `renderGlossarySection`, while `--format json` keeps the
+`LearnTour` object and `--format text` is unchanged; the Web Learn tab lists the reply's optional `glossary` under
+the steps as `section.learn-glossary` and hides the section when the reply carries none.
+
+**2. Why this round is the right increment.** S09 was the last open row of the teaching lane: the atlas covered 12
+languages and every other supported language — including the priority languages ArkTS, Groovy, XML, YAML and JSON —
+fell back to three generic slots. The profile table closes that gap without hand-writing 66 regexes, and the
+compile-time `Record<SupportedLanguage, …>` turns the shared union into a forcing function. The glossary supplies the
+term layer a newcomer asks for next ("what does this codebase call its things?") from the same graph and with the
+same occurrence rule as the concept cards; Understand-Anything's onboarding guide narrates key concepts, while this
+one is deterministic, capped and cited at every term. Both changes are ¥0 and keep the product surfaces — CLI, MCP,
+Web — on one model.
+
+**3. Cases and evidence.** New `learn-glossary.test.ts` **5**; `learn-concepts.test.ts` **5 → 7**; MCP
+`learn-tools.test.ts` **18 → 19**; CLI `learn.test.ts` **8 → 9**; Web `learn-panel.test.tsx` **17 → 18**; the E2E
+`a-tour-is-planned-and-drawn-without-a-model` (**7** cases, extended) checks the glossary section in the offline HTML
+report with a real `src/orders.ts:<line>` citation and checks every `learn_tour` glossary entry's `whereInRepo`
+against the real checkout; `tests/unit/architecture/module-reachability.test.ts` intelligence **261 → 263**
+(`learn/language-profiles.ts`, `learn/glossary.ts`). Root `pnpm test:coverage` (`EXIT=0`): **1,418 files passed, 6
+skipped**; **26,456 tests passed, 48 skipped**; lines / branches / functions / statements **99.8 % (56,025/56,152) /
+98.3 % (40,282/40,987) / 99.8 % (9,288/9,305) / 99.5 % (63,134/63,452)**; per-file gate **576 checked · 20 skipped · 1
+recorded floor, all pass**; `learn/language-profiles.ts` **100 / 100 / 100 / 100**, `learn/glossary.ts`
+**100 / 100 / 100 / 100**, `learn/concepts.ts` **100 / 100 / 100 / 100**.
+`pnpm turbo typecheck` 18/18; `typecheck:tests:ratchet` 0 errors; targeted ESLint clean; Prettier clean;
+`numbers-gate` **2,842 figure lines / 27 documents**; `doc-code-sync-gate` 63 / 19 / 36 / 43; `gate:wiring` clean;
+register gate test 33/33;
+`docs/CAPABILITY-REGISTER.md` **230 rows** (226 `DONE`, 4 `PART`; 205 `O`, 25 `P`, 0 `C`; 230 e2e, 230 unit),
+regenerated page `230 capabilities, 421,804 bytes`. The browser viewer gate was re-run against the regenerated report
+(25/25 checks, record refreshed: report 41,020 B / sha256 `239d40a9…`, viewer script 20,550 B) and its E2E (4 cases)
+compares live to the committed record.
+
+**4. CI.** Triggered on this round's push: **CI_LIST**.
+
+**5. Deviations and open items.** The plan counted 33 languages (12 authored, 21 generated); `SUPPORTED_LANGUAGES`
+now holds 34 because ArkTS joined the union, so the atlas covers 12 authored + 22 generated = 34. Generated patterns
+are line-oriented, not AST-based, so a generated card points at the first matching line. The glossary is ranked by
+recorded relation count rather than semantic clustering and lists symbols with fact-based definitions; it surfaces
+in the CLI HTML report, MCP `learn_tour` and Web Learn tab, not in `learn --format text|json` (the JSON contract
+stays the `LearnTour` object). Because the CLI HTML report now carries the glossary section, the viewer browser
+gate's committed record `benchmarks/diagram-viewer-gate.json` was regenerated: report bytes 39,234 → **41,020**,
+sha256 `239d40a9689ded5a60f06446e6278e27606b742fd33a6435441aa9bac54c0e40`, viewer script unchanged at **20,550**
+bytes, **25/25** checks passing with 0 console errors and 0 external requests. The `learn-concepts` suite previously
+asserted a generic fallback for Lua; Lua now has four generated cards and the assertion moved to an unrecognised
+language name (`klingon`). **Not built yet:** the
+Web Learn tab still renders the static tour SVG (the panorama is embedded in the explorer page only); S13–S19
+(golden corpus, judge harness, layout/motion gates, head-to-head, docs/receipts, optional LLM prose ≤ ¥20).
+
+**6. Cost.** ¥0 — no LLM call, no model call, no prompt, default, floor or ranking moved.
+
+**7. Cross-repository and multi-language coverage unchanged.** Cards are per file language and the glossary is per
+project graph, so both work for any single repository or workspace topology without a new dependency; the AACR /
+Martian / EMSE boards are untouched (AACR 0.4081 vs competitor 0.2144, floor 0.3739; Martian 0.4058 vs 0.2591;
+Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥ the same-LLM competitor).

@@ -591,15 +591,16 @@ direction; `list` and `stats` read the catalogue. Rejected and open threads are 
 
 ### Teaching (3 tools)
 
-| Tool           | Description                                                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `learn_tour`   | Plan a cited learning tour of an indexed project for a reader persona: ordered steps over graph nodes, each with file:line facts and a deterministic quiz             |
-| `explain_node` | Explain one graph node deterministically from a fact pack: what it is, where it sits (file:line), how many edges reach it and which nodes it connects to              |
-| `code_lesson`  | Teach one indexed file as non-overlapping line-anchored sections pinned to the content hash, with concept cards matched in the file; a changed file is reported stale |
+| Tool           | Description                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `learn_tour`   | Plan a cited learning tour of an indexed project for a reader persona: ordered steps over graph nodes, each with file:line facts and a deterministic quiz, plus the project glossary |
+| `explain_node` | Explain one graph node deterministically from a fact pack: what it is, where it sits (file:line), how many edges reach it and which nodes it connects to                             |
+| `code_lesson`  | Teach one indexed file as non-overlapping line-anchored sections pinned to the content hash, with concept cards matched in the file; a changed file is reported stale                |
 
 **The teaching surface (R-393)** answers "what am I looking at, and why does it matter" from the same graph with no
-model call. `learn_tour` accepts a step budget and, with `diagram: true`, returns the deterministic SVG end frame, the
-first step each element shows in and the motion stylesheet, so the browser draws the tour step by step without a
+model call. `learn_tour` accepts a step budget, always carries the project glossary (teachable symbols ranked from
+recorded relations, each cited at its file:line) and, with `diagram: true`, returns the deterministic SVG end frame,
+the first step each element shows in and the motion stylesheet, so the browser draws the tour step by step without a
 second request. Every citation is relative to the indexed checkout and names a real file and line.
 
 ### Formal Verification (1 tool)

@@ -129,6 +129,28 @@ describe('learn_tour', () => {
     expect(tour.steps.length).toBeLessThanOrEqual(3);
   });
 
+  it('ships the project glossary with every term cited and hides terms without an occurrence', async () => {
+    const { store } = fixture();
+    put(store, node({ name: 'ghost', file: null, line: null, label: 'Folder' }));
+    const result = await learnTourTool.handler({ projectId: PROJECT }, store);
+    expect(result.isError).toBeUndefined();
+    const body = parse(result);
+    const glossary = body['glossary'] as Array<{
+      term: string;
+      kind: string;
+      definition: string;
+      whereInRepo: Array<{ filePath: string; line: number; symbol?: string }>;
+    }>;
+    expect(glossary.map((entry) => entry.term)).toEqual(['createOrder', 'formatPrice', 'index']);
+    expect(glossary[0]).toEqual({
+      term: 'createOrder',
+      kind: 'Function',
+      definition:
+        '`createOrder` is a function in src/orders.ts:5 with 2 recorded relations (1 in, 1 out), connected to `formatPrice`, `index`.',
+      whereInRepo: [{ filePath: 'src/orders.ts', line: 5, symbol: 'createOrder' }],
+    });
+  });
+
   it('attaches the deterministic diagram, its steps, element steps and motion when asked', async () => {
     const { store } = fixture();
     const result = await learnTourTool.handler({ projectId: PROJECT, diagram: true }, store);

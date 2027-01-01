@@ -678,7 +678,10 @@ describe('every module a package compiles is reachable from an entry its manifes
       // camera tween, autoplay and stage deep link) and `diagram/architecture.ts` (the explorer scope view compiled
       // into the shared `DiagramSpec`): two modules because the walkthrough and the explorer bridge each have their
       // own contract and neither may drag the other's browser concerns into a unit test.
-      intelligence: 261,
+      // **263 since R-396**, which added `learn/language-profiles.ts` (the compact token profiles for the twenty-two
+      // languages without hand-authored cards, compiled by one generator) and `learn/glossary.ts` (the project
+      // glossary ranked from graph relations): each has its own contract and is tested without a store or a browser.
+      intelligence: 263,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

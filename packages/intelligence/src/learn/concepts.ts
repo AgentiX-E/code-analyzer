@@ -2,11 +2,15 @@
 //
 // **A concept card is a definition plus a pointer, and without the pointer it is not shown.** Twelve languages have
 // hand-authored concepts here (the priority set: TypeScript, JavaScript, Java, Python, Kotlin, Swift, Go, Rust, C#,
-// Ruby, PHP, C++); the other supported languages fall back to a small generic set so every language can still teach
-// imports, exported surface and documentation comments. A card whose pattern matches no line of the repository is
-// dropped rather than shown without evidence.
+// Ruby, PHP, C++); every other supported language is compiled from a profile in `language-profiles.ts`, so each of
+// the languages the pipeline parses teaches its own syntax rather than three generic slots. An unrecognised language
+// name still falls back to the generic set. A card whose pattern matches no line of the repository is dropped rather
+// than shown without evidence.
 
-import type { ConceptCard, FactRef } from '@code-analyzer/shared';
+import { GENERATED_LANGUAGE_PROFILES, generateConceptTemplates } from './language-profiles.js';
+
+import type { GeneratedLanguage } from './language-profiles.js';
+import type { ConceptCard, FactRef, SupportedLanguage } from '@code-analyzer/shared';
 
 /** One concept definition and the pattern that finds a real occurrence of it. */
 export interface ConceptTemplate {
@@ -40,7 +44,26 @@ const GENERIC_CONCEPTS: readonly ConceptTemplate[] = [
   },
 ];
 
-const AUTHORED_CONCEPTS: Partial<Record<string, readonly ConceptTemplate[]>> = {
+/** The twelve languages whose cards are written by hand, in authoring order. */
+export const AUTHORED_LANGUAGE_IDS = [
+  'typescript',
+  'javascript',
+  'java',
+  'python',
+  'kotlin',
+  'swift',
+  'go',
+  'rust',
+  'csharp',
+  'ruby',
+  'php',
+  'cpp',
+] as const;
+
+/** One of the twelve languages with a hand-authored card set. */
+export type AuthoredLanguage = (typeof AUTHORED_LANGUAGE_IDS)[number];
+
+const AUTHORED_CONCEPTS: Record<AuthoredLanguage, readonly ConceptTemplate[]> = {
   typescript: [
     {
       concept: 'interface',
@@ -247,12 +270,39 @@ const AUTHORED_CONCEPTS: Partial<Record<string, readonly ConceptTemplate[]>> = {
   ],
 };
 
-/** The languages that carry hand-authored concept cards. */
-export const AUTHORED_CONCEPT_LANGUAGES: readonly string[] = Object.keys(AUTHORED_CONCEPTS);
+/** The languages compiled from a profile, in `SUPPORTED_LANGUAGES` order. */
+export const GENERATED_CONCEPT_LANGUAGES: readonly GeneratedLanguage[] = Object.keys(
+  GENERATED_LANGUAGE_PROFILES,
+) as GeneratedLanguage[];
 
-/** The templates for a language: authored when present, the generic set otherwise. */
+function compileProfiles(): Record<GeneratedLanguage, readonly ConceptTemplate[]> {
+  const entries = GENERATED_CONCEPT_LANGUAGES.map(
+    (language) =>
+      [language, generateConceptTemplates(GENERATED_LANGUAGE_PROFILES[language])] as const,
+  );
+  return Object.fromEntries(entries) as Record<GeneratedLanguage, readonly ConceptTemplate[]>;
+}
+
+const GENERATED_CONCEPTS = compileProfiles();
+
+/**
+ * Every supported language's templates. **Typed as `Record<SupportedLanguage, …>` on purpose**: adding a language to
+ * the shared union fails `tsc` here until its cards — authored or generated — exist.
+ */
+const ALL_CONCEPTS: Readonly<Record<SupportedLanguage, readonly ConceptTemplate[]>> = {
+  ...AUTHORED_CONCEPTS,
+  ...GENERATED_CONCEPTS,
+};
+
+/** The languages that carry hand-authored concept cards. */
+export const AUTHORED_CONCEPT_LANGUAGES: readonly AuthoredLanguage[] = [...AUTHORED_LANGUAGE_IDS];
+
+/** The templates for a language: its own set when supported, the three generic concepts otherwise. */
 export function conceptTemplatesFor(language: string): readonly ConceptTemplate[] {
-  return AUTHORED_CONCEPTS[language] ?? GENERIC_CONCEPTS;
+  return (
+    (ALL_CONCEPTS as Readonly<Record<string, readonly ConceptTemplate[]>>)[language] ??
+    GENERIC_CONCEPTS
+  );
 }
 
 /** The 1-based line of a character index. */

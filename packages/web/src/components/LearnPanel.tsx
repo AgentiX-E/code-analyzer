@@ -59,9 +59,17 @@ export interface LearnDiagram {
   readonly reducedMotion: string;
 }
 
+export interface GlossaryEntry {
+  readonly term: string;
+  readonly kind: string;
+  readonly definition: string;
+  readonly whereInRepo: readonly FactRef[];
+}
+
 export interface LearnTourReply {
   readonly tour?: LearnTour;
   readonly diagram?: LearnDiagram;
+  readonly glossary?: readonly GlossaryEntry[];
   readonly error?: string;
 }
 
@@ -120,6 +128,7 @@ const LearnPanel: React.FC<LearnPanelProps> = ({
   const [persona, setPersona] = useState<Persona>(initialPersona);
   const [tour, setTour] = useState<LearnTour | null>(null);
   const [diagram, setDiagram] = useState<LearnDiagram | null>(null);
+  const [glossary, setGlossary] = useState<readonly GlossaryEntry[]>([]);
   const [stepIndex, setStepIndex] = useState(1);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(false);
@@ -165,6 +174,7 @@ const LearnPanel: React.FC<LearnPanelProps> = ({
         if (reply === null || reply.tour === undefined) {
           setTour(null);
           setDiagram(null);
+          setGlossary([]);
           setError(
             reply !== null && typeof reply.error === 'string'
               ? reply.error
@@ -174,6 +184,7 @@ const LearnPanel: React.FC<LearnPanelProps> = ({
         }
         setTour(reply.tour);
         setDiagram(reply.diagram ?? null);
+        setGlossary(reply.glossary ?? []);
         setAnswers({});
         const wanted = pendingStep.current ?? 1;
         pendingStep.current = null;
@@ -435,6 +446,30 @@ const LearnPanel: React.FC<LearnPanelProps> = ({
                 </figcaption>
               </figure>
             </>
+          )}
+
+          {glossary.length > 0 && (
+            <section className="learn-glossary" aria-label="Project glossary">
+              <h3>Project glossary</h3>
+              <dl>
+                {glossary.map((entry) => (
+                  <div key={entry.term} className="learn-glossary-entry">
+                    <dt>
+                      <code>{entry.term}</code>
+                      <span className="learn-glossary-kind">{entry.kind}</span>
+                    </dt>
+                    <dd>
+                      {entry.definition}{' '}
+                      {entry.whereInRepo.map((fact) => (
+                        <code key={`${fact.filePath}:${String(fact.line)}`}>
+                          {fact.filePath}:{fact.line}
+                        </code>
+                      ))}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           )}
         </div>
       )}

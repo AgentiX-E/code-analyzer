@@ -1,5 +1,5 @@
 // @code-analyzer/web — the Learn tab: cited tour, quiz, citation chips, diagram steps and the address bar
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../api/client', () => ({
@@ -71,6 +71,15 @@ const REPLY: LearnTourReply = {
     elementStep: { n1: 1, n2: 1, n3: 2 },
     reducedMotion: '@media (prefers-reduced-motion: reduce){*{animation:none!important}}',
   },
+  glossary: [
+    {
+      term: 'formatPrice',
+      kind: 'Function',
+      definition:
+        '`formatPrice` is a function in src/orders.ts:22 with 1 recorded relation (1 in, 0 out), connected to `createOrder`.',
+      whereInRepo: [{ filePath: 'src/orders.ts', line: 22, symbol: 'formatPrice' }],
+    },
+  ],
 };
 
 const onParamsChange = vi.fn();
@@ -270,6 +279,16 @@ describe('the Learn tab', () => {
     renderPanel();
     await screen.findByText(/Function: index/u);
     expect(screen.queryByText(/The tour drawn step by step/u)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Project glossary' })).not.toBeInTheDocument();
+  });
+
+  it('lists the project glossary with its citations under the steps', async () => {
+    renderPanel();
+    const glossary = await screen.findByRole('region', { name: 'Project glossary' });
+    expect(within(glossary).getByText('formatPrice')).toBeInTheDocument();
+    expect(within(glossary).getByText('Function')).toBeInTheDocument();
+    expect(within(glossary).getByText(/1 recorded relation \(/u)).toBeInTheDocument();
+    expect(within(glossary).getByText('src/orders.ts:22')).toBeInTheDocument();
   });
 
   it('plays the steps automatically and stops at the last one', async () => {

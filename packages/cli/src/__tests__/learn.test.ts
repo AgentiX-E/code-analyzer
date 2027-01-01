@@ -10,6 +10,7 @@ import {
   formatLearnText,
   learnGraphFromStore,
   learnRepository,
+  renderGlossarySection,
   renderLearnHtml,
   writeLearnReport,
 } from '../commands/learn.js';
@@ -176,6 +177,9 @@ describe('learn from a store', () => {
       /https?:\/\//u,
     );
     expect(html.output).toContain('persona lead');
+    expect(html.output).toContain('<section class="glossary" aria-label="Project glossary">');
+    expect(html.output).toContain('<dt><code>index.ts</code><span class="kind">File</span></dt>');
+    expect(html.output).toContain('<code>src/index.ts:1</code>');
   });
 
   it('indexes a checkout when no store is handed in', { timeout: 60_000 }, async () => {
@@ -257,8 +261,25 @@ describe('learn HTML and text rendering', () => {
     const html = renderLearnHtml(customTour({ steps: [] }), { nodes: [], edges: [] });
     expect(html).not.toContain('<figure');
     expect(html).not.toContain('data-viewer');
+    expect(html).not.toContain('Project glossary');
     expect(html).toContain('0 steps · persona junior');
     expect(html).toContain('Learn t');
+  });
+
+  it('renders the project glossary section with citations and nothing when empty', () => {
+    expect(renderGlossarySection([])).toBe('');
+    const html = renderGlossarySection([
+      {
+        term: 'createOrder',
+        kind: 'Function',
+        definition: '`createOrder` is a function in src/orders.ts:5 with no recorded relations.',
+        whereInRepo: [{ filePath: 'src/orders.ts', line: 5, symbol: 'createOrder' }],
+      },
+    ]);
+    expect(html).toContain('<section class="glossary" aria-label="Project glossary">');
+    expect(html).toContain('<dt><code>createOrder</code><span class="kind">Function</span></dt>');
+    expect(html).toContain('<code>src/orders.ts:5</code>');
+    expect(html).toContain('no recorded relations');
   });
 
   it('formats text with the goal line and a quiz line only where a quiz exists', () => {

@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>229</b><span>capabilities</span></li>
-    <li><b>225</b><span>done</span></li>
+    <li><b>230</b><span>capabilities</span></li>
+    <li><b>226</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>229</b><span>with an end-to-end case</span></li>
-    <li><b>204</b><span>ours only</span></li>
+    <li><b>230</b><span>with an end-to-end case</span></li>
+    <li><b>205</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">229</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">230</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">225</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">226</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -2107,9 +2107,9 @@
     </table>
   </section>
   <section>
-    <h2>newcomer, I want the codebase explained and drawn for me, with every claim cited<span class="count">14</span></h2>
+    <h2>newcomer, I want the codebase explained and drawn for me, with every claim cited<span class="count">15</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 12</span>
+      <span class="mine">ours-only 13</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -2138,12 +2138,12 @@
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">218</td>
-        <td class="cap">A reader gets language concept cards only where the concept really occurs — 12 hand-authored templates (TypeScript, JavaScript, Java, Python, Kotlin, Swift, Go, Rust, C#, Ruby, PHP, C++) plus 3 generic fallbacks, each card naming the definition and the file:line of a matched occurrence, and never shown for a concept the repository does not use<span class="surface">Intelligence (learn/concepts), MCP (code_lesson)</span></td>
+        <td class="cap">A reader gets language concept cards only where the concept really occurs — 12 hand-authored templates (TypeScript, JavaScript, Java, Python, Kotlin, Swift, Go, Rust, C#, Ruby, PHP, C++) and 22 profiles compiled by one generator for every other supported language (ArkTS and the data, markup and configuration formats included), each card naming the definition and the file:line of a matched occurrence, with imports, exported surface and documentation comment as the generic fallback for an unknown language name, and never shown for a concept the repository does not use<span class="surface">Intelligence (learn/concepts, learn/language-profiles), MCP (code_lesson)</span></td>
         <td><span class="tag O">ours only</span></td>
-        <td class="proof"><code>learn-concepts (5)</code></td>
+        <td class="proof"><code>learn-concepts (7)</code></td>
         <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7)</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§453) — R-393. conceptTemplatesFor falls back to imports, exported surface and documentation comment; cardsFromFile reports 1-based lines from pattern matches and cardsForRepository orders by path.</td>
+        <td class="why">DONE (§453; extended §462) — R-393, completed R-396. GENERATED_LANGUAGE_PROFILES is typed Record&lt;GeneratedLanguage, LanguageProfile&gt; and ALL_CONCEPTS is Record&lt;SupportedLanguage, …&gt;, so a new language in the shared union fails tsc until its cards exist; generateConceptTemplates compiles a declaration keyword, an include token, landmarks and a comment token, and a card is emitted only for a real match. ¥0, no model call.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">219</td>
@@ -2243,6 +2243,15 @@
         <td class="proof"><code>a-five-stage-walkthrough-and-viewer-work-in-a-real-browser — same Chromium gate checks 14 viewer actions, next step, SVG export parses with zero &lt;script&gt;, PNG raster, page ≤ 400,000 B (391,708 B measured) and zero console/network; a-workspace-map-drills-from-repositories-to-symbols (10 cases) pins payload decoding, byte determinism and self-contained page</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§461) — R-395. ARCHITECTURE_EXPLORER_HTML_BUDGET is 400,000 bytes; fidelity fixture 395,934 B / 360afde6e7d7098abd360f7767bff0f2c4fdd5d092ac960ca819457b7c653386, walkthrough fixture 391,708 B / 74c1fdb7eeb2f9b24932fc512f158b04215bf0bf8ecb890d2cbc9da86d243042; viewer script 20,550 B ≤ 22,000; architectureDiagram returns null for an unknown or childless scope and applyBudget collapses views over 16 nodes with warnings; page budget asserted in unit suite and browser gate. ¥0, no model call.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">230</td>
+        <td class="cap">A reader gets a project glossary of the codebase's own terms — teachable symbols with a recorded file and line, ranked by recorded relation count then name then id, deduplicated by name and capped at 12, each entry stating kind, file:line, in/out counts and at most three connected names; a node without an occurrence or with a non-teachable label is hidden<span class="surface">Intelligence (learn/glossary), CLI (learn --format html), MCP (learn_tour), Web (Learn tab)</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>learn-glossary (5), packages/cli/src/__tests__/learn.test.ts (9), packages/mcp/src/__tests__/learn-tools.test.ts (19), packages/web/src/__tests__/learn-panel.test.tsx (18)</code></td>
+        <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model — glossary section after the viewer in the offline HTML report, and a learn_tour reply glossary whose every whereInRepo resolves to a real file and line</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§462) — R-396. projectGlossary is deterministic, GLOSSARY_LIMIT is 12 and the definition lists at most 3 neighbours; rendered as section.glossary in the CLI HTML report, carried by the MCP learn_tour reply and listed under the steps in the Web Learn tab. ¥0, no model call.</td>
       </tr>
       </tbody>
     </table>

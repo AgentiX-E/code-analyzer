@@ -129,6 +129,9 @@ its facts, a quiz question, a citation chip and a step-by-step diagram.
 - **Diagram**: the `learn_tour` reply's `svg`, `elementStep` and `reducedMotion` are rendered inline; elements reveal
   as the step advances, and `Play` steps through the tour at 1.6 s intervals (under `prefers-reduced-motion: reduce`
   it jumps straight to the final frame). The panel embeds no `<script>` and makes no external request.
+- **Project glossary**: the same reply carries `glossary` (teachable symbols ranked by recorded relation count, each
+  with kind, definition and `file:line`); the panel lists it under the steps as a `Project glossary` region, and
+  omits the section when the reply carries none.
 - **Empty and error states**: an empty store reads `Index a repository and its tour will appear here.`, a failed plan
   names the error, and an unknown repository stays selectable rather than guessing another one. Like every linked
   view, a deep link to Learn **never** calls a model.

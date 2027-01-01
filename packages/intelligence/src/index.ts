@@ -1589,12 +1589,16 @@ export type { LessonFile, LessonSymbol, ResolvedLesson } from './learn/lesson.js
 
 export {
   AUTHORED_CONCEPT_LANGUAGES,
+  GENERATED_CONCEPT_LANGUAGES,
   cardsForRepository,
   cardsFromFile,
   conceptTemplatesFor,
   lineAtIndex,
 } from './learn/concepts.js';
 export type { ConceptFile, ConceptTemplate } from './learn/concepts.js';
+
+export { GLOSSARY_LIMIT, projectGlossary } from './learn/glossary.js';
+export type { GlossaryEntry } from './learn/glossary.js';
 
 export {
   CAPABILITY_VERBS,

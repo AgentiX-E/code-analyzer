@@ -21,6 +21,7 @@ import {
   motionPlan,
   motionStylesheet,
   planTour,
+  projectGlossary,
   reducedMotionStylesheet,
   renderTemplate,
   relativizePath,
@@ -163,7 +164,7 @@ function errorResult(message: string): ToolResult {
 export const learnTourTool: McpToolDefinition = {
   name: 'learn_tour',
   description:
-    'Plan a cited learning tour of an indexed project for a reader persona: ordered steps over graph nodes, each with file:line facts and a deterministic quiz. No model call.',
+    'Plan a cited learning tour of an indexed project for a reader persona: ordered steps over graph nodes, each with file:line facts and a deterministic quiz, plus the project glossary. No model call.',
   inputSchema: learnTourSchema,
   handler: async (args: Record<string, unknown>, storeOrContext?: unknown) => {
     const store = ToolContextImpl.getStore(storeOrContext);
@@ -193,6 +194,7 @@ export const learnTourTool: McpToolDefinition = {
     });
     const payload: Record<string, unknown> = {
       tour,
+      glossary: projectGlossary(graph),
       text: [
         `Learn tour — ${tour.projectId} (${tour.persona}), ${tour.steps.length} steps, graph ${tour.graphVersion.slice(0, 12)}`,
         ...tour.steps.map((step) => `${formatStep(step)}\n    ${step.goal}`),

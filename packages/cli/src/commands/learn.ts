@@ -17,12 +17,14 @@ import {
   motionPlan,
   motionStylesheet,
   planTour,
+  projectGlossary,
   reducedMotionStylesheet,
   relativizePath,
   renderDiagramViewer,
   tourDiagram,
   VIEWER_KEY_HELP,
   type DiagramSpec,
+  type GlossaryEntry,
   type LearnGraph,
   type LearnGraphEdge,
   type LearnGraphNode,
@@ -109,7 +111,27 @@ const REPORT_CSS = [
   'figcaption{color:var(--muted);font-size:13px;margin-top:10px}',
   '.diagram-section{margin-top:28px}',
   '.keyhelp{color:var(--muted);font-size:13px;margin:0 0 8px}',
+  '.glossary{margin-top:32px;border-top:1px solid var(--line);padding-top:18px}',
+  '.glossary h2{font-size:18px;margin:0 0 10px}',
+  '.glossary dt{font-weight:600}',
+  '.glossary .kind{color:var(--muted);font-weight:400;font-size:13px;margin-left:6px}',
+  '.glossary dd{margin:2px 0 12px}',
+  '.glossary code{font-size:13px;color:var(--link)}',
 ].join('\n');
+
+/** Render the project glossary section, or nothing when the graph has no teachable term with an occurrence. */
+export function renderGlossarySection(entries: readonly GlossaryEntry[]): string {
+  if (entries.length === 0) return '';
+  const items = entries
+    .map((entry) => {
+      const where = entry.whereInRepo
+        .map((fact) => `<code>${escapeXml(`${fact.filePath}:${fact.line}`)}</code>`)
+        .join(' ');
+      return `<div class="glossary-entry"><dt><code>${escapeXml(entry.term)}</code><span class="kind">${escapeXml(entry.kind)}</span></dt><dd>${escapeXml(entry.definition)} ${where}</dd></div>`;
+    })
+    .join('\n');
+  return `<section class="glossary" aria-label="Project glossary"><h2>Project glossary</h2><dl>${items}</dl></section>`;
+}
 
 /** Render a tour as a self-contained HTML report: inline styles, inline viewer script, no external request. */
 export function renderLearnHtml(tour: LearnTour, graph: LearnGraph): string {
@@ -132,6 +154,7 @@ export function renderLearnHtml(tour: LearnTour, graph: LearnGraph): string {
   }
   const motionCss = motionStylesheet(motionPlan('reveal', Math.max(1, tour.steps.length)));
   const tokens = THEMES.paper;
+  const glossary = renderGlossarySection(projectGlossary(graph));
   const steps = tour.steps
     .map((step) => {
       const facts = step.facts
@@ -166,6 +189,7 @@ ${reducedMotionStylesheet()}</style>
 <p class="meta">${tour.steps.length} steps · persona ${escapeXml(tour.persona)} · graph ${escapeXml(tour.graphVersion.slice(0, 12))}</p>
 ${steps}
 ${figure}
+${glossary}
 </main>
 ${viewerJs}
 </body>
