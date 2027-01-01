@@ -4,7 +4,7 @@
 // grouped by), the pipeline an answer travels, and the live numbers the server reports. The copy is the product's
 // own description of what it does; **no measurement, corpus or benchmark number lives here**, so the product can
 // ship without carrying the evaluation side's vocabulary.
-import type { HealthResponse, ProjectInfo } from './api/client';
+import type { HealthResponse, LanguageCount, ProjectInfo } from './api/client';
 import type { Tab } from './tabs';
 
 export interface CapabilityLane {
@@ -262,6 +262,10 @@ export interface ProjectRow {
   readonly nodes: number;
   readonly edges: number;
   readonly files: number;
+  /** Real per-language node counts the server recorded, in the order it reported them. */
+  readonly languages: readonly LanguageCount[];
+  /** A one-line rendering of those counts, or '' when the server reported no languages. */
+  readonly languageLabel: string;
   /** Node share in whole percent against the largest project, 0–100; every bar is 0 when nothing is counted. */
   readonly share: number;
 }
@@ -275,6 +279,7 @@ export function projectRows(projects: readonly ProjectInfo[]): readonly ProjectR
   const largest = projects.reduce((max, project) => Math.max(max, project.nodeCount ?? 0), 0);
   return projects.map((project) => {
     const nodes = project.nodeCount ?? 0;
+    const languages = project.languages ?? [];
     return {
       id: project.id,
       name: project.name,
@@ -282,7 +287,21 @@ export function projectRows(projects: readonly ProjectInfo[]): readonly ProjectR
       nodes,
       edges: project.edgeCount ?? 0,
       files: project.fileCount ?? 0,
+      languages,
+      languageLabel: languages.map((entry) => `${entry.language} ${entry.nodeCount}`).join(' · '),
       share: largest > 0 ? Math.round((nodes / largest) * 100) : 0,
     };
   });
+}
+
+/** Narrow indexed repositories to those whose recorded languages contain `lang`, case-insensitively. */
+export function filterProjectRows(
+  rows: readonly ProjectRow[],
+  lang: string | null | undefined,
+): readonly ProjectRow[] {
+  const needle = (lang ?? '').trim().toLowerCase();
+  if (needle === '') return rows;
+  return rows.filter((row) =>
+    row.languages.some((entry) => entry.language.toLowerCase() === needle),
+  );
 }

@@ -38944,3 +38944,60 @@ failure counts that no committed artifact yet carries) and W9 (host pilot, ≥ 4
 4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5.
 
 **6. Cost.** ¥0 — no LLM call, no model call; the gate's fixture registry answers `/api/v1/tools/call` in memory.
+
+### 457 R-389 (2027-01-01): a language is a column and a link — real language counts from `list_projects` and `lang` on the Overview route
+
+**1. What was built.** For five rounds the series recorded "the repository rows show no language column because
+`list_projects` reports none". Re-examining that claim against `GraphNode` showed it was a real omission, not a
+reasonable one: every indexed node already carries `language: string | null`, so `listProjects`
+(`packages/mcp/src/tools/indexing-lifecycle.ts`) can count it without a new parser, a file-extension guess or an
+LLM call. Each project now reports `languages: Array<{language, nodeCount}>`, sorted by node count descending and
+language name ascending, skipping null and blank languages. `ProjectInfo` and `normalizeProjects`
+(`packages/web/src/api/client.ts`) validate and carry the field, dropping malformed entries; `projectRows` adds
+`languages` and `languageLabel`, and `filterProjectRows` narrows rows case-insensitively by one language.
+`TAB_PARAMS['overview']` becomes `['filter', 'lang']` (`packages/web/src/routing.ts`); `App.setOverviewFilter` and
+`App.setOverviewLang` each keep the other key and write in place with `replaceState`;
+`OverviewPanel` (`components/OverviewPanel.tsx`, `styles.css`) renders each language as a chip showing its real node
+count, marks the active chip with `aria-pressed`, shows `Language: <lang>` with `Clear language`, and names an
+unknown linked language with `Clear the language filter`. **A linked language describes the view and never calls a
+tool or a model** — no effect fetches anything on a link.
+
+**2. Why the omission was revisited.** The earlier rounds treated the missing column as a fact about the server's
+contract rather than a gap in it. That was wrong: the graph store already holds the truth on every node, and the
+priority language list (java / javascript / typescript / python / groovy / xml / yaml / json / kotlin / swift /
+arkTS) is a first-screen question, not an internal detail. Counting recorded node languages keeps the number
+honest — a project with no recorded languages shows no chips instead of inventing a column from file names — and
+turning each chip into a link applies the same shareable-view rule as the rest of the series.
+
+**3. Cases.** 5 new tests (web suite **24 files / 464 tests**, 100 % statements, functions and lines, 99.7 % branches
+on the web package's aggregate report): `indexing-lifecycle` 44 from 42 (real per-language counts sorted by count,
+null/blank skipped, empty list when no node carries a language), `client` 47 from 46 (`normalizeProjects` reads
+language counts and drops malformed entries), `overview-panel` 29 from 27 (`projectRows` / `filterProjectRows`,
+chip clicks, linked language narrowing, unknown-language notice and both clear buttons), `App` 43 from 42 (a linked
+`lang` keeps `filter`, writes with `replaceState`, and clearing each key preserves the other), `routing` 11 (folded
+`overview` parse / blank / foreign-key / decode / build / format / round-trip with `filter` and `lang`). The landing
+browser gate (`scripts/overview-browser-gate.ts`) is now **82/82** checks with three new ones —
+`overview-project-languages` (`typescript · 8 nodes|kotlin · 4 nodes`), `overview-lang-link` (clicking the Kotlin
+chip writes `#/overview?lang=kotlin`, narrows the list, and clearing restores `#/overview`) and
+`deep-link-overview-lang` (`/?deep=16#/overview?lang=kotlin` opens the same narrowed first screen) — and two new
+screenshots `overview-languages.png` and `overview-lang-linked.png` (27 screenshots), zero console errors, zero
+external requests. The E2E `the-landing-screen-holds-up-in-a-real-browser` asserts all three and the twenty-seven
+screenshots. The register gains **row 214** (story 4, `O`, `DONE (§457)`) and row 208 / 203 / 209 / 210 / 212 / 213
+carry the R-389 gate counts; §7 is recounted from the table (214 rows / 210 DONE / 4 PART / 191 O / 23 P / 0 C /
+214 E2E / 214 unit); `docs/capability-register.html` is regenerated (214 capabilities). Full `pnpm test:coverage`: **1,399 files passed,
+6 skipped; 26,303 tests passed, 48 skipped**; lines 99.8 % (54,836/54,963), branches 98.2 % (39,545/40,255),
+functions 99.8 % (9,005/9,022), statements 99.5 % (61,767/62,086); per-file every countable file ≥ 95 %, 1 recorded
+floor; module register unchanged (web 39).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** The column counts nodes per language, not files, because a file may contain
+several languages and the graph stores language on nodes; the chip label says `nodes` so the unit is never ambiguous.
+The canvas's zoom and pan, run history and the server reply stay local. W8 (¥25 diagnostic draw, conditional on W3
+failure counts that no committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family,
+4–6 weeks) stay open; the four `PART` rows stay `PART` with §444.5.
+
+**6. Cost.** ¥0 — no LLM call, no model call; the fixture registry answers `/api/v1/tools/call` in memory and the
+language counts come from nodes already in the graph store.

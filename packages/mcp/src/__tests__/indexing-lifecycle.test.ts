@@ -355,6 +355,57 @@ describe('listProjects', () => {
     expect(own?.fileCount).toBe(2);
   });
 
+  it('reports real per-language node counts sorted by count, skipping nodes with no language', async () => {
+    const store = new InMemoryGraphStore();
+    store.insertNode(
+      makeNode({
+        name: 'a',
+        qualifiedName: 'pkg.a',
+        filePath: '/src/a.ts',
+        language: 'typescript',
+      }),
+    );
+    store.insertNode(
+      makeNode({ name: 'b', qualifiedName: 'pkg.b', filePath: '/src/b.ts', language: 'kotlin' }),
+    );
+    store.insertNode(
+      makeNode({
+        name: 'c',
+        qualifiedName: 'pkg.c',
+        filePath: '/src/c.kt',
+        language: 'typescript',
+      }),
+    );
+    store.insertNode(
+      makeNode({ name: 'd', qualifiedName: 'pkg.d', filePath: '/src/d.py', language: null }),
+    );
+    const result = await listProjects({}, store);
+    const data = JSON.parse(toolText(result));
+    const own = (
+      data.items as Array<{
+        projectId: string;
+        languages: Array<{ language: string; nodeCount: number }>;
+      }>
+    ).find((item) => item.projectId === 'p1');
+    expect(own?.languages).toEqual([
+      { language: 'typescript', nodeCount: 2 },
+      { language: 'kotlin', nodeCount: 1 },
+    ]);
+  });
+
+  it('reports an empty language list when no indexed node carries a language', async () => {
+    const store = new InMemoryGraphStore();
+    store.insertNode(
+      makeNode({ name: 'a', qualifiedName: 'pkg.a', filePath: '/src/a', language: null }),
+    );
+    const result = await listProjects({}, store);
+    const data = JSON.parse(toolText(result));
+    const own = (data.items as Array<{ projectId: string; languages: unknown }>).find(
+      (item) => item.projectId === 'p1',
+    );
+    expect(own?.languages).toEqual([]);
+  });
+
   it('paginates with offset and limit', async () => {
     const store = seedStore(3);
     const result = await listProjects({ limit: 1, offset: 0 }, store);

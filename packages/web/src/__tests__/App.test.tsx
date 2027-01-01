@@ -1022,6 +1022,62 @@ describe('App Integration', () => {
     }
   });
 
+  it('reads a linked Overview language, keeps the capability filter, and writes changes in place', async () => {
+    vi.mocked(useProjectList).mockReturnValue({
+      data: [
+        {
+          id: 'alpha',
+          name: 'Alpha',
+          path: '',
+          status: 'ready',
+          languages: [{ language: 'typescript', nodeCount: 8 }],
+        },
+        {
+          id: 'beta',
+          name: 'Beta',
+          path: '',
+          status: 'ready',
+          languages: [{ language: 'kotlin', nodeCount: 4 }],
+        },
+      ],
+      loading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    window.history.replaceState(null, '', '/#/overview?filter=kotlin&lang=java');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const push = vi.spyOn(window.history, 'pushState');
+    try {
+      const { default: App } = await import('../App');
+      render(<App />);
+      expect(screen.getByLabelText('Filter capabilities')).toHaveValue('kotlin');
+      expect(document.querySelectorAll('.overview-project')).toHaveLength(0);
+      expect(
+        screen.getByText(/No indexed repository contains language “java”/i),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear the language filter' }));
+      expect(window.location.hash).toBe('#/overview?filter=kotlin');
+      expect(document.querySelectorAll('.overview-project')).toHaveLength(2);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Filter repositories by kotlin' }));
+      expect(window.location.hash).toBe('#/overview?filter=kotlin&lang=kotlin');
+      expect(document.querySelectorAll('.overview-project')).toHaveLength(1);
+      expect(replace).toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+
+      fireEvent.change(screen.getByLabelText('Filter capabilities'), { target: { value: '' } });
+      expect(window.location.hash).toBe('#/overview?lang=kotlin');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Clear language' }));
+      expect(window.location.hash).toBe('#/overview');
+      expect(push).not.toHaveBeenCalled();
+    } finally {
+      replace.mockRestore();
+      push.mockRestore();
+    }
+  });
+
   it('reads a Tools filter from a link and keeps both the picked tool and the filter', async () => {
     const tools = [
       { name: 'search_code', description: 'Search code', category: 'search' },

@@ -14,6 +14,7 @@ import {
   PIPELINE_STAGES,
   QUICK_ACTIONS,
   filterCapabilityLanes,
+  filterProjectRows,
   formatCount,
   formatUptime,
   projectRows,
@@ -31,6 +32,10 @@ export interface OverviewPanelProps {
   initialFilter?: string | null;
   /** Called when the reader changes the capability filter, so the shell can write it into the address bar. */
   onFilterChange?: (filter: string) => void;
+  /** The language a link names, narrowing the indexed repositories, or null for a bare tab. */
+  initialLang?: string | null;
+  /** Called when the reader picks or clears a language, so the shell can write it into the address bar. */
+  onLangChange?: (lang: string) => void;
 }
 
 const STATUS_LABEL: Record<ServerState, string> = {
@@ -54,12 +59,15 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({
   onOpenProject,
   initialFilter = null,
   onFilterChange,
+  initialLang = null,
+  onLangChange,
 }) => {
   const health = useApiHealth(15_000);
   const stats = useGraphStats();
   const projects = useProjectList();
   const tools = useToolList();
   const [filter, setFilter] = useState(initialFilter ?? '');
+  const [lang, setLang] = useState(initialLang ?? '');
 
   // **A link can name the filter too**: the box initialises from it and follows a new one, so a shared URL
   // opens the same narrowed map; typing reports the text and the shell writes it back in place.
@@ -67,9 +75,21 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({
     setFilter(initialFilter ?? '');
   }, [initialFilter]);
 
+  // **A link can name the language too**: a shared `#/overview?lang=kotlin` narrows the indexed repositories
+  // to the ones whose recorded nodes actually carry that language. Clicking a language chip or clearing it only
+  // reports the new value; no effect fetches a tool or runs a model.
+  useEffect(() => {
+    setLang(initialLang ?? '');
+  }, [initialLang]);
+
   const changeFilter = (next: string): void => {
     setFilter(next);
     onFilterChange?.(next);
+  };
+
+  const changeLang = (next: string): void => {
+    setLang(next);
+    onLangChange?.(next);
   };
 
   const state = serverState(health.data, health.loading, health.error);
@@ -87,8 +107,9 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({
     0,
   );
   const matchedCapabilities = lanes.reduce((count, entry) => count + entry.capabilities.length, 0);
-  const projectList = projectRows(projects.data);
+  const projectList = filterProjectRows(projectRows(projects.data), lang);
   const trimmedFilter = filter.trim();
+  const trimmedLang = lang.trim();
 
   const statsHint = stats.loading
     ? 'reading the index…'
@@ -189,6 +210,18 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({
         <header className="overview-section__header">
           <h3 id="overview-projects-title">Indexed repositories</h3>
           <p>Every project the graph is holding right now, and how much of it there is.</p>
+          {trimmedLang !== '' && (
+            <p className="overview-projects__language">
+              <span>Language: {trimmedLang}</span>{' '}
+              <button
+                type="button"
+                className="overview-projects__open"
+                onClick={() => changeLang('')}
+              >
+                Clear language
+              </button>
+            </p>
+          )}
         </header>
         {projects.error !== null ? (
           <p className="overview-projects__note">The project list is unavailable right now.</p>
@@ -196,19 +229,34 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({
           <p className="overview-projects__note">Reading the indexed projects…</p>
         ) : projectList.length === 0 ? (
           <p className="overview-projects__note">
-            <span>No repository is indexed yet.</span>{' '}
-            <button
-              type="button"
-              className="overview-projects__open"
-              onClick={() => onNavigate('dashboard')}
-            >
-              Open Dashboard &rarr;
-            </button>
+            {trimmedLang !== '' ? (
+              <>
+                <span>No indexed repository contains language “{trimmedLang}”.</span>{' '}
+                <button
+                  type="button"
+                  className="overview-projects__open"
+                  onClick={() => changeLang('')}
+                >
+                  Clear the language filter
+                </button>
+              </>
+            ) : (
+              <>
+                <span>No repository is indexed yet.</span>{' '}
+                <button
+                  type="button"
+                  className="overview-projects__open"
+                  onClick={() => onNavigate('dashboard')}
+                >
+                  Open Dashboard &rarr;
+                </button>
+              </>
+            )}
           </p>
         ) : (
           <ul className="overview-projects" aria-label="Indexed repositories">
             {projectList.map((project) => (
-              <li key={project.id}>
+              <li key={project.id} className="overview-projects__item">
                 <button
                   type="button"
                   className="overview-project"
@@ -235,6 +283,22 @@ const OverviewPanel: React.FC<OverviewPanelProps> = ({
                   </span>
                   <span className="overview-project__door">Open in Graph &rarr;</span>
                 </button>
+                {project.languages.length > 0 && (
+                  <div className="overview-project__languages" aria-label="Recorded languages">
+                    {project.languages.map((entry) => (
+                      <button
+                        key={entry.language}
+                        type="button"
+                        className="overview-project__lang"
+                        aria-label={`Filter repositories by ${entry.language}`}
+                        aria-pressed={entry.language.toLowerCase() === trimmedLang.toLowerCase()}
+                        onClick={() => changeLang(entry.language)}
+                      >
+                        {entry.language} &middot; {formatCount(entry.nodeCount)} nodes
+                      </button>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -10,6 +10,7 @@ import OverviewPanel from '../components/OverviewPanel';
 import { CAPABILITY_LANES, PIPELINE_STAGES, QUICK_ACTIONS } from '../overview';
 import {
   filterCapabilityLanes,
+  filterProjectRows,
   formatCount,
   formatUptime,
   projectRows,
@@ -93,6 +94,10 @@ const PROJECTS: ProjectInfo[] = [
     nodeCount: 300,
     edgeCount: 450,
     fileCount: 30,
+    languages: [
+      { language: 'typescript', nodeCount: 250 },
+      { language: 'kotlin', nodeCount: 50 },
+    ],
   },
   {
     id: 'beta',
@@ -102,6 +107,10 @@ const PROJECTS: ProjectInfo[] = [
     nodeCount: 100,
     edgeCount: 150,
     fileCount: 10,
+    languages: [
+      { language: 'python', nodeCount: 80 },
+      { language: 'java', nodeCount: 20 },
+    ],
   },
 ];
 
@@ -382,6 +391,51 @@ describe('the Overview first screen', () => {
     expect(opened).toEqual(['alpha', 'beta']);
   });
 
+  it('shows each repository’s real language counts and reports a chip click as a link', () => {
+    const onLangChange = vi.fn();
+    render(
+      <OverviewPanel onNavigate={vi.fn()} onOpenProject={vi.fn()} onLangChange={onLangChange} />,
+    );
+    expect(screen.getByText('typescript · 250 nodes')).toBeInTheDocument();
+    expect(screen.getByText('kotlin · 50 nodes')).toBeInTheDocument();
+    expect(screen.getByText('python · 80 nodes')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Filter repositories by kotlin' }));
+    expect(onLangChange).toHaveBeenCalledWith('kotlin');
+  });
+
+  it('narrows indexed repositories from a linked language, names an unknown one, and clears it', () => {
+    const onLangChange = vi.fn();
+    const { rerender } = render(
+      <OverviewPanel
+        onNavigate={vi.fn()}
+        onOpenProject={vi.fn()}
+        initialLang="python"
+        onLangChange={onLangChange}
+      />,
+    );
+    expect(document.querySelectorAll('.overview-project')).toHaveLength(1);
+    expect(screen.getByText('Beta')).toBeInTheDocument();
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+    expect(screen.getByText(/Language: python/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear language' }));
+    expect(onLangChange).toHaveBeenCalledWith('');
+
+    rerender(
+      <OverviewPanel
+        onNavigate={vi.fn()}
+        onOpenProject={vi.fn()}
+        initialLang="swift"
+        onLangChange={onLangChange}
+      />,
+    );
+    expect(document.querySelectorAll('.overview-project')).toHaveLength(0);
+    expect(
+      screen.getByText(/No indexed repository contains language “swift”/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the language filter' }));
+    expect(onLangChange).toHaveBeenLastCalledWith('');
+  });
+
   it('says the project list is still reading, unavailable, or empty rather than drawing a zero', () => {
     useProjectListMock.mockReturnValue({
       data: [],
@@ -475,10 +529,26 @@ describe('the Overview helpers', () => {
       nodes: 0,
       edges: 0,
       files: 0,
+      languages: [],
+      languageLabel: '',
       share: 0,
     });
     // Nothing counted yet: no project claims a share of zero nodes.
     expect(projectRows([{ id: 'z', name: 'Z', path: '', status: 'ready' }])[0]?.share).toBe(0);
+  });
+
+  it('carries real language counts and narrows project rows by one language', () => {
+    const rows = projectRows(PROJECTS);
+    expect(rows[0]?.languages).toEqual([
+      { language: 'typescript', nodeCount: 250 },
+      { language: 'kotlin', nodeCount: 50 },
+    ]);
+    expect(rows[0]?.languageLabel).toBe('typescript 250 · kotlin 50');
+    expect(filterProjectRows(rows, '')).toHaveLength(2);
+    expect(filterProjectRows(rows, '   ')).toHaveLength(2);
+    expect(filterProjectRows(rows, 'KOTLIN').map((row) => row.id)).toEqual(['alpha']);
+    expect(filterProjectRows(rows, 'python').map((row) => row.id)).toEqual(['beta']);
+    expect(filterProjectRows(rows, 'swift')).toEqual([]);
   });
 
   it('keeps the tab table ordered from the first screen and labels every tab', () => {

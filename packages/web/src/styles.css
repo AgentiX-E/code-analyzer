@@ -3772,6 +3772,49 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.overview-projects__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.overview-project__languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.overview-project__lang {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    color var(--transition),
+    border-color var(--transition);
+}
+
+.overview-project__lang:hover,
+.overview-project__lang[aria-pressed='true'] {
+  color: var(--accent-hover);
+  border-color: var(--accent);
+}
+
+.overview-projects__language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 .overview-projects__note {
   margin: 0;
   font-size: 0.84rem;

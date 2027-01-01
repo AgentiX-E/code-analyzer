@@ -86,7 +86,11 @@ describe('parseRoute', () => {
       tab: 'overview',
       params: { filter: 'kotlin' },
     });
-    expect(parseRoute('#/overview?q=order&lang=java')).toEqual(at('overview'));
+    expect(parseRoute('#/overview?filter=kotlin&lang=java&q=order&tool=review_pr')).toEqual({
+      tab: 'overview',
+      params: { filter: 'kotlin', lang: 'java' },
+    });
+    expect(parseRoute('#/overview?q=order&severity=high')).toEqual(at('overview'));
     expect(parseRoute('#/graph?q=order&lang=java&severity=high')).toEqual(at('graph'));
     expect(parseRoute('#/graph?project=landing&q=order&tool=review_pr')).toEqual({
       tab: 'graph',
@@ -157,6 +161,7 @@ describe('parseRoute', () => {
     });
     expect(parseRoute('#/overview?filter=')).toEqual(at('overview'));
     expect(parseRoute('#/overview?filter=%20%20')).toEqual(at('overview'));
+    expect(parseRoute('#/overview?lang=%20')).toEqual(at('overview'));
     expect(parseRoute('#/overview?tool=review_pr')).toEqual(at('overview'));
     expect(parseRoute('#/tools?q=review')).toEqual(at('tools'));
     expect(parseRoute('#/graph?project=')).toEqual(at('graph'));
@@ -224,6 +229,10 @@ describe('parseRoute', () => {
       tab: 'overview',
       params: { filter: 'Right about my language' },
     });
+    expect(parseRoute('#/overview?lang=arkTS&filter=Right+about+my+language')).toEqual({
+      tab: 'overview',
+      params: { filter: 'Right about my language', lang: 'arkTS' },
+    });
     expect(parseRoute('#/graph?project=org%2Frepo')).toEqual({
       tab: 'graph',
       params: { project: 'org/repo' },
@@ -290,6 +299,11 @@ describe('buildParams', () => {
     expect(buildParams('tools', { tool: '   ', filter: 'graph' })).toEqual({ filter: 'graph' });
     expect(buildParams('overview', { filter: 'kotlin', q: 'x' })).toEqual({ filter: 'kotlin' });
     expect(buildParams('overview', { filter: '   ' })).toEqual({});
+    expect(buildParams('overview', { lang: 'java', filter: 'kotlin', q: 'x' })).toEqual({
+      filter: 'kotlin',
+      lang: 'java',
+    });
+    expect(buildParams('overview', { lang: '   ' })).toEqual({});
     expect(buildParams('tools', { tool: '   ' })).toEqual({});
     expect(buildParams('graph', { q: 'order', lang: 'java' })).toEqual({});
     expect(buildParams('graph', { project: 'landing', q: 'order' })).toEqual({
@@ -378,6 +392,9 @@ describe('formatRoute', () => {
     expect(formatRoute({ tab: 'overview', params: { filter: 'kotlin', q: 'dropped' } })).toBe(
       '#/overview?filter=kotlin',
     );
+    expect(
+      formatRoute({ tab: 'overview', params: { lang: 'java', filter: 'kotlin', q: 'dropped' } }),
+    ).toBe('#/overview?filter=kotlin&lang=java');
     expect(formatRoute({ tab: 'overview', params: { filter: '   ' } })).toBe('#/overview');
     expect(formatRoute({ tab: 'graph', params: { project: 'landing', q: 'dropped' } })).toBe(
       '#/graph?project=landing',

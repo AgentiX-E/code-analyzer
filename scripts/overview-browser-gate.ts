@@ -139,6 +139,10 @@ const LANDING_PROJECT = {
   nodeCount: 12,
   edgeCount: 19,
   fileCount: 3,
+  languages: [
+    { language: 'typescript', nodeCount: 8 },
+    { language: 'kotlin', nodeCount: 4 },
+  ],
   status: 'ready',
 };
 
@@ -737,6 +741,58 @@ export async function runOverviewBrowserGate(
       overviewProjectsLive = false;
     }
     checks['overview-indexed-projects'] = overviewProjectsLive;
+
+    // **A language is a real column and a link.** The fixture's `list_projects` reports the languages its nodes
+    // actually carry; the chips show their node counts, one chip narrows the repositories and writes `lang` in
+    // place, and clearing it returns to the unfiltered first screen. No tool or model is called.
+    let overviewProjectLanguages = false;
+    let overviewLangLink = false;
+    try {
+      const chips = await evaluate<string[]>(
+        chrome.cdp,
+        sessionId,
+        "[...(document.querySelectorAll('.overview-project__lang') ?? [])].map((element) => (element.textContent ?? '').replace(/\\s+/g, ' ').trim())",
+      );
+      overviewProjectLanguages = chips.join('|') === 'typescript · 8 nodes|kotlin · 4 nodes';
+      if (options.screenshotDir !== undefined) {
+        await evaluate<boolean>(
+          chrome.cdp,
+          sessionId,
+          "(() => { document.querySelector('.overview-project__languages')?.scrollIntoView({ block: 'center' }); return true; })()",
+        );
+        const file = join(options.screenshotDir, 'overview-languages.png');
+        await captureScreenshot(chrome.cdp, sessionId, file);
+        screenshots.push(file);
+      }
+      await pointerClick(chrome.cdp, sessionId, '.overview-project__languages button:nth-child(2)');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/overview?lang=kotlin' && document.querySelectorAll('.overview-project').length === 1 && (document.querySelector('.overview-projects__language')?.textContent ?? '').includes('Language: kotlin')",
+        'language chip narrowed the repositories and wrote lang into the address bar',
+      );
+      overviewLangLink = await evaluate<boolean>(
+        chrome.cdp,
+        sessionId,
+        "document.querySelector('.overview-project__name')?.textContent === 'landing' && document.querySelector('.overview-project__lang[aria-pressed=\"true\"]')?.textContent?.includes('kotlin') === true",
+      );
+      if (options.screenshotDir !== undefined) {
+        const file = join(options.screenshotDir, 'overview-lang-linked.png');
+        await captureScreenshot(chrome.cdp, sessionId, file);
+        screenshots.push(file);
+      }
+      await pointerClick(chrome.cdp, sessionId, '.overview-projects__language button');
+      await waitUntil(
+        chrome.cdp,
+        sessionId,
+        "location.hash === '#/overview' && document.querySelectorAll('.overview-project').length === 1",
+        'clearing the language returned to the unfiltered Overview',
+      );
+    } catch {
+      overviewLangLink = false;
+    }
+    checks['overview-project-languages'] = overviewProjectLanguages;
+    checks['overview-lang-link'] = overviewLangLink;
 
     const typeFilter = async (value: string): Promise<boolean> =>
       evaluate<boolean>(
@@ -1784,6 +1840,7 @@ export async function runOverviewBrowserGate(
     let deepLinkToolFilter = false;
     let deepLinkGraphNode = false;
     let deepLinkToolArgs = false;
+    let deepLinkOverviewLang = false;
     await chrome.cdp.send(
       'Page.navigate',
       { url: `${fixture.origin}/?deep=1#/dead-code` },
@@ -2134,6 +2191,24 @@ export async function runOverviewBrowserGate(
       sessionId,
       "location.hash === '#/tools?tool=search_graph&filter=search&args=%7B%22query%22%3A%22order%22%7D' && document.title === 'Tools · Code Analyzer'",
     );
+    // **The language is a link too**: a fresh document at `#/overview?lang=kotlin` opens the first screen with
+    // only the repositories whose recorded nodes carry that language, and runs nothing.
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=16#/overview?lang=kotlin` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Overview' && document.querySelectorAll('.overview-project').length === 1 && (document.querySelector('.overview-projects__language')?.textContent ?? '').includes('Language: kotlin')",
+      'deep link opened the Overview narrowed by the linked language',
+    );
+    deepLinkOverviewLang = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/overview?lang=kotlin' && document.title === 'Overview · Code Analyzer'",
+    );
     await chrome.cdp.send('Page.navigate', { url: `${fixture.origin}/` }, sessionId);
     await waitUntil(
       chrome.cdp,
@@ -2161,6 +2236,7 @@ export async function runOverviewBrowserGate(
     checks['graph-node-ask-door'] = graphNodeAskDoor;
     checks['deep-link-graph-node'] = deepLinkGraphNode;
     checks['deep-link-tool-args'] = deepLinkToolArgs;
+    checks['deep-link-overview-lang'] = deepLinkOverviewLang;
 
     // Phone width: the header wraps, the hero stacks in one column, the tiles stack, nothing overflows.
     await chrome.cdp.send(

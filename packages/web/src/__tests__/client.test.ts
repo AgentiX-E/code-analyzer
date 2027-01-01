@@ -620,6 +620,33 @@ describe('normalizeProjects', () => {
     ]);
   });
 
+  it('reads real language counts and drops malformed entries', () => {
+    const projects = clientApi.normalizeProjects({
+      items: [
+        {
+          projectId: 'polyglot',
+          status: 'ready',
+          languages: [
+            { language: 'typescript', nodeCount: 8 },
+            { language: 'kotlin', nodeCount: 4 },
+            { language: '  ', nodeCount: 2 },
+            { language: 'java', nodeCount: -1 },
+            { language: 'python', nodeCount: '3' },
+            null,
+          ],
+        },
+      ],
+    });
+    expect(projects[0]?.languages).toEqual([
+      { language: 'typescript', nodeCount: 8 },
+      { language: 'kotlin', nodeCount: 4 },
+    ]);
+    expect(
+      clientApi.normalizeProjects({ items: [{ projectId: 'plain', languages: 'typescript' }] })[0]
+        ?.languages,
+    ).toBeUndefined();
+  });
+
   it('skips entries with no identity and payloads of another shape', () => {
     expect(clientApi.normalizeProjects({ items: [{ nodeCount: 1 }, null, 'x'] })).toEqual([]);
     expect(clientApi.normalizeProjects({ nodes: 1 })).toEqual([]);

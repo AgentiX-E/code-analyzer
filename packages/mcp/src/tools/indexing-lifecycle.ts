@@ -71,6 +71,30 @@ function countDistinctFiles(nodes: readonly { filePath: string | null }[]): numb
   return files.size;
 }
 
+/**
+ * Count the nodes each real language owns in one project, ordered by count descending and language name
+ * ascending. A node without a language contributes nothing: the list reports what the graph recorded, never a
+ * guess from a file extension.
+ */
+function countLanguages(
+  nodes: readonly { language: string | null }[],
+): Array<{ language: string; nodeCount: number }> {
+  const counts = new Map<string, number>();
+  for (const node of nodes) {
+    if (typeof node.language !== 'string') continue;
+    const language = node.language.trim();
+    if (language === '') continue;
+    counts.set(language, (counts.get(language) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([language, nodeCount]) => ({ language, nodeCount }))
+    .sort(
+      (a, b) =>
+        b.nodeCount - a.nodeCount ||
+        (a.language < b.language ? -1 : a.language > b.language ? 1 : 0),
+    );
+}
+
 // ---------------------------------------------------------------------------
 // analyze_repository
 // ---------------------------------------------------------------------------
@@ -462,6 +486,7 @@ export async function listProjects(
           nodeCount: own.length,
           edgeCount: allEdges.filter((e) => e.projectId === id).length,
           fileCount: countDistinctFiles(own),
+          languages: countLanguages(own),
           status: 'ready',
         };
       });

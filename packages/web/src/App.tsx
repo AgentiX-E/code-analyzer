@@ -149,13 +149,27 @@ const App: React.FC = () => {
     [applyParams],
   );
 
-  // **The Overview filter is view state too**: a typed capability filter rewrites the address bar in place, so a
-  // reader can share the narrowed map without turning it into a different tab.
+  // **The Overview's two filters are view state too**: the capability filter and the language that narrows the
+  // indexed repositories each rewrite the address bar in place while keeping the other key, so a reader can share
+  // the exact narrowed first screen without turning it into a different tab or running a tool.
   const setOverviewFilter = useCallback(
     (filter: string): void => {
-      applyParams('overview', { filter });
+      applyParams('overview', {
+        filter,
+        lang: route.params['lang'] ?? null,
+      });
     },
-    [applyParams],
+    [applyParams, route],
+  );
+
+  const setOverviewLang = useCallback(
+    (lang: string): void => {
+      applyParams('overview', {
+        filter: route.params['filter'] ?? null,
+        lang,
+      });
+    },
+    [applyParams, route],
   );
 
   // **A tool call recipe is view state too**: the selected tool, the catalog filter and the JSON arguments the
@@ -313,7 +327,9 @@ const App: React.FC = () => {
             onNavigate={navigate}
             onOpenProject={openProject}
             initialFilter={route.params['filter'] ?? null}
+            initialLang={route.params['lang'] ?? null}
             onFilterChange={setOverviewFilter}
+            onLangChange={setOverviewLang}
           />
         )}
         {activeTab === 'graph' && (

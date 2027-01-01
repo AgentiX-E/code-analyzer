@@ -33,6 +33,8 @@ The address bar names the open view — the tab and the parameters that narrow i
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
 | `/` or `#/overview`                                                            | the Overview (an empty or unknown hash is the Overview)                              |
 | `#/overview?filter=kotlin`                                                     | the Overview with the capability filter written and the map narrowed to the match    |
+| `#/overview?lang=kotlin`                                                       | the Overview with repositories narrowed to those whose nodes record Kotlin           |
+| `#/overview?filter=kotlin&lang=java`                                           | the Overview with both the capability map and the repository list narrowed           |
 | `#/dead-code`                                                                  | the Dead Code tab (`#dead-code` parses the same)                                     |
 | `#/dead-code?lang=java`                                                        | the Dead Code record already narrowed to Java                                        |
 | `#/ask?q=How+is+the+session+token+parsed%3F`                                   | the Ask tab with that question in the composer                                       |
@@ -52,7 +54,7 @@ The address bar names the open view — the tab and the parameters that narrow i
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
 owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
-`graph: project, node`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter, args`, `overview: filter`, `cross-repo: q`,
+`graph: project, node`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter, args`, `overview: filter, lang`, `cross-repo: q`,
 `repo-groups: group`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
 tab's own keys and drops a blank value;
@@ -69,7 +71,7 @@ may also carry a question (Ask) or a query (Search): typing text that matches no
 `AskPanel` (`onParamsChange`: the question and its two switches, `scope=workspace` and `evidence=1`),
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`),
-`ToolWorkbench` (`onToolSelect`, `onFilterChange`, `onArgsChange`), `OverviewPanel` (`onFilterChange`), `GraphExplorer`
+`ToolWorkbench` (`onToolSelect`, `onFilterChange`, `onArgsChange`), `OverviewPanel` (`onFilterChange`, `onLangChange`), `GraphExplorer`
 (`onProjectChange`, `onNodeSelect`, `onAskNode`, `onSearchNode`), `CrossRepoDashboard` (`onQueryChange`) and
 `RepoGroupManager` (`onGroupSelect`) take their initial
 state as a prop and report a change to the shell; the shell rebuilds the tab's own parameters with
@@ -108,10 +110,13 @@ reason, never `0`), six quick actions, an `Indexed repositories` section, the si
 stages.
 
 - **Indexed repositories** lists every project `list_projects` reports: its name (the server's `name`, or the
-  `projectId` when it sends none), its status pill, a bar that is its share of the largest index, and its node /
-  call-edge / file counts. **Each row is a button (`Open in Graph →`)** that opens the Graph scoped to that project.
-  While the list is still reading, unavailable, or empty the section says so; an empty graph offers
-  `Open Dashboard →` instead of drawing zeros.
+  `projectId` when it sends none), its status pill, a bar that is its share of the largest index, its node /
+  call-edge / file counts, and the real per-language node counts the server counted from `GraphNode.language`
+  (sorted by count, with no language guessed for nodes that carry none). **Each row is a button (`Open in Graph →`)**
+  that opens the Graph scoped to that project; each language chip is a link to `#/overview?lang=<language>` that
+  narrows the repository list in place without calling a tool, and a linked language no repository carries names
+  the unknown value and offers `Clear the language filter`. While the list is still reading, unavailable, or empty
+  the section says so; an empty graph offers `Open Dashboard →` instead of drawing zeros.
 - **The six lanes are a filterable map.** The `Filter capabilities` box narrows the lanes to the promises that contain
   the typed text (case-insensitively), carries only the matching lines and prints `n of 6 lanes · m of 24 promises`. A
   query that matches nothing names the text and offers `Clear the filter`. The filter is a link to the same map:

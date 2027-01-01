@@ -392,6 +392,12 @@ export async function searchGraph(
   return data ?? { nodes: [], edges: [] };
 }
 
+/** One language's real node count inside a project, as `list_projects` reports it. */
+export interface LanguageCount {
+  language: string;
+  nodeCount: number;
+}
+
 /** One indexed project, carrying the counts `list_projects` reports beside its identity. */
 export interface ProjectInfo {
   id: string;
@@ -402,6 +408,7 @@ export interface ProjectInfo {
   nodeCount?: number;
   edgeCount?: number;
   fileCount?: number;
+  languages?: readonly LanguageCount[];
 }
 
 /**
@@ -430,6 +437,18 @@ export function normalizeProjects(payload: unknown): ProjectInfo[] {
     if (typeof entry['nodeCount'] === 'number') project.nodeCount = entry['nodeCount'];
     if (typeof entry['edgeCount'] === 'number') project.edgeCount = entry['edgeCount'];
     if (typeof entry['fileCount'] === 'number') project.fileCount = entry['fileCount'];
+    if (Array.isArray(entry['languages'])) {
+      const languages: LanguageCount[] = [];
+      for (const item of entry['languages']) {
+        if (!isRecord(item)) continue;
+        const language = stringOr(item['language'], '').trim();
+        const nodeCount = item['nodeCount'];
+        if (language !== '' && typeof nodeCount === 'number' && nodeCount >= 0) {
+          languages.push({ language, nodeCount });
+        }
+      }
+      project.languages = languages;
+    }
     projects.push(project);
   }
   return projects;
