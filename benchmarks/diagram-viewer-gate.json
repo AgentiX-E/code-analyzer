@@ -35,10 +35,7 @@
   },
   "consoleErrors": 0,
   "externalRequests": 0,
-  "screenshots": [
-    "viewer-ink.png",
-    "viewer-paper.png"
-  ],
+  "screenshots": ["viewer-ink.png", "viewer-paper.png"],
   "reportBytes": 38782,
   "reportSha256": "9864b28739da72e73c405c59c5d0fd810152e4fc4f650bc2c2cc334872c1794c",
   "viewerScriptBytes": 20098
