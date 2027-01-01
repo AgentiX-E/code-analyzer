@@ -537,42 +537,41 @@ export async function runViewerBrowserGate(
     checks['path-walk-walks-stops'] = walking !== null && pathIds.includes(walking.focus ?? '');
 
     // 8 — lens: one kind only, with a counter that matches the DOM.
-    const lensKind = await evaluate<string | null>(
-      chrome.cdp,
-      sid,
-      `(() => { const option = [...document.querySelectorAll('[data-viewer-lens] option')].find((entry) => entry.value !== 'all' && entry.value !== ''); return option ? option.value : null; })()`,
-    );
-    if (lensKind === null) throw new Error('fixture has no lens option');
-    await evaluate<boolean>(
-      chrome.cdp,
-      sid,
-      `(() => { const select = document.querySelector('[data-viewer-lens]'); select.value = ${JSON.stringify(lensKind)}; select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`,
-    );
+    // The kind is deliberately chosen inside the page and returned for the assertions: interpolating a DOM value
+    // back into a script string would make the probe construct code from page text.
     const lensed = await evaluate<{
+      kind: string;
       total: number;
       kindCount: number;
       visibleCount: number;
       visibleKinds: string[];
       countText: string;
-    }>(
+    } | null>(
       chrome.cdp,
       sid,
       `(() => {
+        const select = document.querySelector('[data-viewer-lens]');
+        const option = [...select.options].find((entry) => entry.value !== 'all' && entry.value !== '');
+        if (!option) return null;
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
         const nodes = [...document.querySelectorAll('.viewer-stage .node')];
         const visible = nodes.filter((node) => node.style.opacity === '1');
         return {
+          kind: select.value,
           total: nodes.length,
-          kindCount: nodes.filter((node) => node.getAttribute('data-kind') === ${JSON.stringify(lensKind)}).length,
+          kindCount: nodes.filter((node) => node.getAttribute('data-kind') === select.value).length,
           visibleCount: visible.length,
           visibleKinds: [...new Set(visible.map((node) => node.getAttribute('data-kind')))],
           countText: document.querySelector('[data-viewer-lens-count]').textContent,
         };
       })()`,
     );
+    if (lensed === null) throw new Error('fixture has no lens option');
     checks['lens-filters-and-counts'] =
       lensed.kindCount > 0 &&
       lensed.visibleCount > 0 &&
-      lensed.visibleKinds.every((kind) => kind === lensKind) &&
+      lensed.visibleKinds.every((kind) => kind === lensed.kind) &&
       lensed.countText === `${String(lensed.visibleCount)} of ${String(lensed.total)} nodes`;
     await evaluate<boolean>(
       chrome.cdp,
@@ -706,7 +705,7 @@ export async function runViewerBrowserGate(
     }
 
     // 16 — deep link: restore state on load and after reload.
-    const deep = `${fileUrl}#step=2&focus=${evidenced.id}&lens=${lensKind}&theme=ink`;
+    const deep = `${fileUrl}#step=2&focus=${evidenced.id}&lens=${lensed.kind}&theme=ink`;
     await navigate(chrome.cdp, sid, deep);
     const restored = await read(chrome.cdp, sid);
     await chrome.cdp.send('Page.reload', {}, sid);
@@ -723,7 +722,7 @@ export async function runViewerBrowserGate(
       restored.step === '2' &&
       reloaded.step === '2' &&
       reloaded.focus === evidenced.id &&
-      reloaded.lens === lensKind &&
+      reloaded.lens === lensed.kind &&
       reloaded.theme === 'ink' &&
       reloaded.passport !== null &&
       reloaded.passport.includes(evidenced.label) &&

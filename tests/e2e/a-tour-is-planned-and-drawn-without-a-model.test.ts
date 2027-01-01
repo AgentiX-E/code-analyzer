@@ -199,7 +199,7 @@ describe('a cited tour and its diagram from the shipped CLI, with no model key',
     expect(html).toContain('data-viewer-map');
     expect(html.replace(/http:\/\/www\.w3\.org\/2000\/svg/gu, '')).not.toMatch(/https?:\/\//u);
     // No rendered field is missing; the script body legitimately tests for `undefined`.
-    expect(html.replace(/<script>[\s\S]*?<\/script>/gu, '')).not.toContain('undefined');
+    expect(html.replace(/<script>[\s\S]*?<\/script>/giu, '')).not.toContain('undefined');
   }, 120_000);
 
   it('refuses an unknown persona with one sentence and a non-zero exit code', () => {
