@@ -86,13 +86,12 @@ function countLanguages(
     if (language === '') continue;
     counts.set(language, (counts.get(language) ?? 0) + 1);
   }
-  return [...counts.entries()]
-    .map(([language, nodeCount]) => ({ language, nodeCount }))
-    .sort(
-      (a, b) =>
-        b.nodeCount - a.nodeCount ||
-        (a.language < b.language ? -1 : a.language > b.language ? 1 : 0),
-    );
+  return (
+    [...counts.entries()]
+      .map(([language, nodeCount]) => ({ language, nodeCount }))
+      // Map keys are unique, so two entries never share a language name — a tie breaks by `<` or else `>`.
+      .sort((a, b) => b.nodeCount - a.nodeCount || (a.language < b.language ? -1 : 1))
+  );
 }
 
 // ---------------------------------------------------------------------------

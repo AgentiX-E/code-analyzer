@@ -379,6 +379,17 @@ describe('listProjects', () => {
     store.insertNode(
       makeNode({ name: 'd', qualifiedName: 'pkg.d', filePath: '/src/d.py', language: null }),
     );
+    store.insertNode(
+      makeNode({ name: 'e', qualifiedName: 'pkg.e', filePath: '/src/e.ts', language: '   ' }),
+    );
+    store.insertNode(
+      makeNode({
+        name: 'f',
+        qualifiedName: 'pkg.f',
+        filePath: '/src/f.ts',
+        language: undefined as unknown as null,
+      }),
+    );
     const result = await listProjects({}, store);
     const data = JSON.parse(toolText(result));
     const own = (
@@ -390,6 +401,32 @@ describe('listProjects', () => {
     expect(own?.languages).toEqual([
       { language: 'typescript', nodeCount: 2 },
       { language: 'kotlin', nodeCount: 1 },
+    ]);
+  });
+
+  it('breaks equal language counts by name ascending', async () => {
+    const store = new InMemoryGraphStore();
+    store.insertNode(
+      makeNode({ name: 'a', qualifiedName: 'pkg.a', filePath: '/src/a.py', language: 'python' }),
+    );
+    store.insertNode(
+      makeNode({ name: 'b', qualifiedName: 'pkg.b', filePath: '/src/b.java', language: 'java' }),
+    );
+    store.insertNode(
+      makeNode({ name: 'c', qualifiedName: 'pkg.c', filePath: '/src/c.kt', language: 'kotlin' }),
+    );
+    const result = await listProjects({}, store);
+    const data = JSON.parse(toolText(result));
+    const own = (
+      data.items as Array<{
+        projectId: string;
+        languages: Array<{ language: string; nodeCount: number }>;
+      }>
+    ).find((item) => item.projectId === 'p1');
+    expect(own?.languages).toEqual([
+      { language: 'java', nodeCount: 1 },
+      { language: 'kotlin', nodeCount: 1 },
+      { language: 'python', nodeCount: 1 },
     ]);
   });
 
