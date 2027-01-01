@@ -28,6 +28,7 @@ import {
   viewArchitecture,
   type ArchitectureExplorer,
   type ArchitectureNode,
+  type ArchitectureRelation,
   type CrossRepoTopologyLike,
 } from '@code-analyzer/intelligence';
 
@@ -316,7 +317,7 @@ describe('the panorama scene', () => {
       .filter((node) => node.fqn !== leaf.fqn);
     expect(siblings.length).toBeGreaterThan(0);
     const sibling = siblings[0] as ArchitectureNode;
-    const template = model.relations[0];
+    const template = model.relations[0] as ArchitectureRelation;
     const siblingRelation = {
       ...template,
       id: 'relation:sibling',
@@ -373,7 +374,7 @@ describe('the panorama scene', () => {
     const leaf = model.nodes.find(
       (node) => node.fqn === buildPanorama(model).focusPath[4],
     ) as ArchitectureNode;
-    const template = model.relations[0];
+    const template = model.relations[0] as ArchitectureRelation;
     const selfRelation = { ...template, id: 'relation:self', source: leaf.fqn, target: leaf.fqn };
     const selfModel: ArchitectureExplorer = {
       ...model,
