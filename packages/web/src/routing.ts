@@ -1,7 +1,8 @@
 // @code-analyzer/web — the address bar as a view: the tab, and every filter that narrows what the tab shows
 //
 // **A view is a place, so the address bar carries it.** The shell reads its first tab — and the parameters that
-// narrow a view: the question and the two switches of Ask, the query and type filter of Search, the language
+// narrow a view: the question, its two switches and the repository it is pinned to on Ask, the query and type
+// filter of Search, the language
 // filter of the Dead Code record, the task selected on the HITL Review surface, the catalog filter and the tool
 // selected in the Tool Workbench, the capability filter of the Overview, the repository the Graph is scoped to and
 // the node inspected in it, the name/attribute/value row of Telemetry, the severity chips of PR Review, the
@@ -37,7 +38,7 @@ export const TAB_PARAMS: Readonly<Record<Tab, readonly string[]>> = {
   architecture: [],
   'cross-repo': ['q'],
   'pr-review': ['severity'],
-  ask: ['q', 'scope', 'evidence'],
+  ask: ['q', 'scope', 'evidence', 'project'],
   'dead-code': ['lang'],
   tools: ['tool', 'filter', 'args'],
   'repo-groups': ['group'],
@@ -86,8 +87,9 @@ export function buildParams(
 
 /**
  * Read a hash into a route. Anything that is not one of the thirteen tabs — an empty hash, an unknown name, a path
- * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q`, `scope` and
- * `evidence` on Ask are the question and its two switches, `q` and `type` on Search are the query and the type
+ * with extra segments — is the Overview. A tab reads only the keys `TAB_PARAMS` gives it: `q`, `scope`,
+ * `evidence` and `project` on Ask are the question, its two switches and the repository the question is pinned
+ * to, `q` and `type` on Search are the query and the type
  * filter, `lang` on Dead Code is the language,
  * `project` and `node` on Graph are the repository it is scoped to and the node inspected in it, `task` on HITL
  * Review is the selected review task,

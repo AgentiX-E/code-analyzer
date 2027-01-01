@@ -149,6 +149,8 @@ const LANDING_PROJECT = {
 async function startFixtureServer(): Promise<{
   origin: string;
   close: () => Promise<void>;
+  /** How many `ask_codebase` calls the fixture has answered, so a link that asks nothing can be proven. */
+  askCalls: () => number;
 }> {
   const registry = new ToolRegistry();
   registry.register(
@@ -231,12 +233,17 @@ async function startFixtureServer(): Promise<{
   // **The Ask console speaks to `ask_codebase`, and the gate answers it like the real server**: a prose answer
   // with one citation (`parseSession`), one evidence block and one ranked file, so the answer region, the two
   // switches written to the address bar, and a citation opening Search can all be measured against the DOM.
+  let askCalls = 0;
   registry.register(
     'ask_codebase',
     'Fixture graph-backed answer for the Ask console',
     {},
     async (args) => {
       const question = typeof args['question'] === 'string' ? args['question'] : '';
+      // **The fixture answers a pinned repository the way the server does**: a `projectId` from the caller is the
+      // scope and says so, otherwise the fixture keeps the question-named scope it has always reported.
+      askCalls += 1;
+      const pinned = typeof args['projectId'] === 'string' ? args['projectId'] : null;
       return fixtureResult({
         question,
         answer: 'The session token is parsed in `parseSession` before every protected route.',
@@ -245,7 +252,10 @@ async function startFixtureServer(): Promise<{
           { id: 1, filePath: 'src/auth/session.ts', startLine: 42, name: 'parseSession' },
         ],
         files: ['src/auth/session.ts'],
-        scope: { projectId: 'landing', because: 'the question names the session token' },
+        scope:
+          pinned === null
+            ? { projectId: 'landing', because: 'the question names the session token' }
+            : { projectId: pinned, because: 'requested by the caller' },
         grounding: { unknownIds: [], uncited: [], allCitationsResolve: true },
         context: [
           {
@@ -492,6 +502,7 @@ async function startFixtureServer(): Promise<{
       await proxy.close();
       await api.stop();
     },
+    askCalls: () => askCalls,
   };
 }
 
@@ -1035,6 +1046,7 @@ export async function runOverviewBrowserGate(
     let telemetryNameInUrl = false;
     let askDocumented = false;
     let askQuestionInUrl = false;
+    let askProjectPickInUrl = false;
     let askAnswerLive = false;
     let askParamsInUrl = false;
     let askCitationOpensSearch = false;
@@ -1297,6 +1309,48 @@ export async function runOverviewBrowserGate(
             const file = join(options.screenshotDir, 'ask.png');
             await captureScreenshot(chrome.cdp, sessionId, file);
             screenshots.push(file);
+          }
+          // **A question can name its repository**: the picker lists the indexed repositories, and picking one
+          // writes `project` in place while turning the workspace switch off - the link never carries both.
+          await waitUntil(
+            chrome.cdp,
+            sessionId,
+            'document.querySelector(\'.ask-panel__project select option[value="landing"]\') !== null',
+            'the Ask repository picker lists the indexed repository',
+          );
+          const pickedRepository = await evaluate<boolean>(
+            chrome.cdp,
+            sessionId,
+            `(() => {
+              const select = document.querySelector('.ask-panel__project select');
+              const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+              if (!select || !setter) return false;
+              setter.call(select, 'landing');
+              select.dispatchEvent(new Event('change', { bubbles: true }));
+              return true;
+            })()`,
+          );
+          if (pickedRepository) {
+            await waitUntil(
+              chrome.cdp,
+              sessionId,
+              "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F&evidence=1&project=landing' && document.querySelectorAll('.ask-panel__toggle input')[1]?.disabled === true && document.querySelectorAll('.ask-panel__toggle input')[1]?.checked === false",
+              'the picked Ask repository is in the address bar and the workspace switch is off',
+            );
+            askProjectPickInUrl = true;
+            // The pinned Ask sends `projectId`, so the answer names the requested scope before the screenshot.
+            await pointerClick(chrome.cdp, sessionId, '.ask-panel .btn-primary');
+            await waitUntil(
+              chrome.cdp,
+              sessionId,
+              "document.querySelector('.ask-panel__scope-link')?.textContent === 'scope: landing' && (document.querySelector('.ask-panel__answer')?.textContent ?? '').includes('because requested by the caller')",
+              'the pinned Ask answer names the requested repository',
+            );
+            if (options.screenshotDir !== undefined) {
+              const file = join(options.screenshotDir, 'ask-repository.png');
+              await captureScreenshot(chrome.cdp, sessionId, file);
+              screenshots.push(file);
+            }
           }
           await pointerClick(chrome.cdp, sessionId, '.ask-panel__cite-name');
           await waitUntil(
@@ -1599,6 +1653,7 @@ export async function runOverviewBrowserGate(
     checks['ask-answer-live'] = askAnswerLive;
     checks['ask-params-in-url'] = askParamsInUrl;
     checks['ask-citation-opens-search'] = askCitationOpensSearch;
+    checks['ask-project-in-url'] = askProjectPickInUrl;
 
     // **The command palette**: Ctrl+K opens the shell's catalogue over the Overview (thirteen tabs, six quick
     // actions, three sample questions), a typed word narrows it, Enter opens the matching tab, and a sample
@@ -1832,6 +1887,8 @@ export async function runOverviewBrowserGate(
     let deepLinkTelemetryName = false;
     let deepLinkPrReviewSeverity = false;
     let deepLinkAskOptions = false;
+    let deepLinkAskProject = false;
+    let askScopeOpensGraph = false;
     let deepLinkTool = false;
     let deepLinkGraphProject = false;
     let deepLinkCrossRepoQuery = false;
@@ -1999,6 +2056,53 @@ export async function runOverviewBrowserGate(
       chrome.cdp,
       sessionId,
       "location.hash === '#/ask?q=How+is+the+session+token+parsed%3F&scope=workspace&evidence=1' && document.title === 'Ask · Code Analyzer'",
+    );
+    // **A pinned repository is a link and the answer's scope is a door**: a fresh document at
+    // `#/ask?q=…&project=landing` pins the picker, turns the workspace switch off and asks nothing; pressing Ask
+    // sends `projectId`, the answer names the requested scope, and clicking that badge opens the Graph scoped to
+    // the repository.
+    const askCallsBeforePin = fixture.askCalls();
+    await chrome.cdp.send(
+      'Page.navigate',
+      { url: `${fixture.origin}/?deep=17#/ask?q=Where+is+the+token%3F&project=landing` },
+      sessionId,
+    );
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Ask' && document.querySelector('.ask-panel__project select')?.value === 'landing' && document.querySelectorAll('.ask-panel__toggle input')[1]?.disabled === true && document.querySelector('textarea[aria-label=\"Question\"]')?.value === 'Where is the token?'",
+      'deep link pinned the Ask repository and turned the workspace switch off',
+    );
+    const asksFromTheLink = fixture.askCalls() - askCallsBeforePin;
+    deepLinkAskProject = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/ask?q=Where+is+the+token%3F&project=landing' && document.title === 'Ask · Code Analyzer'",
+    );
+    deepLinkAskProject = deepLinkAskProject && asksFromTheLink === 0;
+    if (options.screenshotDir !== undefined) {
+      const file = join(options.screenshotDir, 'ask-project-linked.png');
+      await captureScreenshot(chrome.cdp, sessionId, file);
+      screenshots.push(file);
+    }
+    await pointerClick(chrome.cdp, sessionId, '.ask-panel .btn-primary');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.ask-panel__scope-link')?.textContent === 'scope: landing' && (document.querySelector('.ask-panel__answer')?.textContent ?? '').includes('parsed in')",
+      'the pinned answer names the requested repository',
+    );
+    await pointerClick(chrome.cdp, sessionId, '.ask-panel__scope-link');
+    await waitUntil(
+      chrome.cdp,
+      sessionId,
+      "document.querySelector('.tab-nav button.active')?.textContent === 'Graph' && location.hash === '#/graph?project=landing' && document.querySelector('.graph-scope__project')?.textContent === 'landing'",
+      'the answer scope opened the Graph scoped to the repository',
+    );
+    askScopeOpensGraph = await evaluate<boolean>(
+      chrome.cdp,
+      sessionId,
+      "location.hash === '#/graph?project=landing' && document.title === 'Graph · Code Analyzer'",
     );
     // **The Tools view is a link too**: a fresh document at `#/tools?tool=review_pr` opens the workbench with that
     // tool's runner selected and its catalog row current.
@@ -2226,6 +2330,8 @@ export async function runOverviewBrowserGate(
     checks['deep-link-telemetry-name'] = deepLinkTelemetryName;
     checks['deep-link-pr-review-severity'] = deepLinkPrReviewSeverity;
     checks['deep-link-ask-options'] = deepLinkAskOptions;
+    checks['deep-link-ask-project'] = deepLinkAskProject;
+    checks['ask-scope-opens-graph'] = askScopeOpensGraph;
     checks['deep-link-tool'] = deepLinkTool;
     checks['deep-link-graph-scope'] = deepLinkGraphProject;
     checks['deep-link-cross-repo-query'] = deepLinkCrossRepoQuery;

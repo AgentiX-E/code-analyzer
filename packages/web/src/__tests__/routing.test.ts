@@ -44,6 +44,12 @@ describe('parseRoute', () => {
       tab: 'ask',
       params: { q: 'hello', scope: 'workspace', evidence: '1' },
     });
+    expect(
+      parseRoute('#/ask?project=landing&q=hello&scope=workspace&evidence=1&type=function'),
+    ).toEqual({
+      tab: 'ask',
+      params: { q: 'hello', scope: 'workspace', evidence: '1', project: 'landing' },
+    });
     expect(parseRoute('#/search?q=order&type=function&lang=java&name=x')).toEqual({
       tab: 'search',
       params: { q: 'order', type: 'function' },
@@ -129,6 +135,8 @@ describe('parseRoute', () => {
       tab: 'ask',
       params: { evidence: '1' },
     });
+    expect(parseRoute('#/ask?project=')).toEqual(at('ask'));
+    expect(parseRoute('#/ask?project=%20%20')).toEqual(at('ask'));
     expect(parseRoute('#/search?q=&type=%20')).toEqual(at('search'));
     expect(parseRoute('#/search?q=%20&type=class')).toEqual({
       tab: 'search',
@@ -191,6 +199,10 @@ describe('parseRoute', () => {
       params: { q: 'How is it', scope: 'workspace', evidence: '1' },
     });
     expect(parseRoute('#/ask?x=1&q=a%2Bb')).toEqual({ tab: 'ask', params: { q: 'a+b' } });
+    expect(parseRoute('#/ask?q=a&project=org%2Frepo')).toEqual({
+      tab: 'ask',
+      params: { q: 'a', project: 'org/repo' },
+    });
     expect(parseRoute('#/search?q=create+order&type=function')).toEqual({
       tab: 'search',
       params: { q: 'create order', type: 'function' },
@@ -270,6 +282,16 @@ describe('buildParams', () => {
     expect(buildParams('ask', { evidence: null, q: 'order', scope: undefined })).toEqual({
       q: 'order',
     });
+    expect(
+      buildParams('ask', {
+        project: 'landing',
+        evidence: '1',
+        q: 'order',
+        scope: 'workspace',
+        lang: 'java',
+      }),
+    ).toEqual({ q: 'order', scope: 'workspace', evidence: '1', project: 'landing' });
+    expect(buildParams('ask', { project: '  ', q: 'order' })).toEqual({ q: 'order' });
     expect(buildParams('hitl-review', { task: 'hitl-queued', q: 'x' })).toEqual({
       task: 'hitl-queued',
     });
@@ -347,6 +369,16 @@ describe('formatRoute', () => {
       formatRoute({ tab: 'ask', params: { evidence: '1', scope: 'workspace', q: 'order' } }),
     ).toBe('#/ask?q=order&scope=workspace&evidence=1');
     expect(formatRoute({ tab: 'ask', params: { scope: '   ' } })).toBe('#/ask');
+    expect(
+      formatRoute({
+        tab: 'ask',
+        params: { project: 'landing', evidence: '1', scope: 'workspace', q: 'order' },
+      }),
+    ).toBe('#/ask?q=order&scope=workspace&evidence=1&project=landing');
+    expect(formatRoute({ tab: 'ask', params: { project: 'landing' } })).toBe(
+      '#/ask?project=landing',
+    );
+    expect(formatRoute({ tab: 'ask', params: { project: '   ' } })).toBe('#/ask');
     expect(formatRoute({ tab: 'ask', params: { lang: 'java', type: 'function' } })).toBe('#/ask');
     expect(formatRoute(at('search'))).toBe('#/search');
     expect(formatRoute({ tab: 'search', params: { q: '   ', type: '' } })).toBe('#/search');
@@ -438,6 +470,11 @@ describe('formatRoute', () => {
       { tab: 'ask', params: { q: 'a+b=c&d?e' } },
       { tab: 'ask', params: { q: 'a+b=c&d?e', scope: 'workspace', evidence: '1' } },
       { tab: 'ask', params: { scope: 'workspace' } },
+      { tab: 'ask', params: { project: 'org/repo' } },
+      {
+        tab: 'ask',
+        params: { q: 'a+b=c&d?e', scope: 'workspace', evidence: '1', project: 'a+b=c&d?e' },
+      },
       { tab: 'search', params: { q: 'a+b=c&d?e', type: 'function' } },
       { tab: 'search', params: { q: 'only a query' } },
       { tab: 'search', params: { type: 'interface' } },

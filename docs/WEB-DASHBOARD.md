@@ -39,6 +39,7 @@ The address bar names the open view — the tab and the parameters that narrow i
 | `#/dead-code?lang=java`                                                        | the Dead Code record already narrowed to Java                                        |
 | `#/ask?q=How+is+the+session+token+parsed%3F`                                   | the Ask tab with that question in the composer                                       |
 | `#/ask?q=where+is+the+token%3F&scope=workspace&evidence=1`                     | Ask with the question written and both switches already on (a citation opens Search) |
+| `#/ask?q=where+is+the+token%3F&project=landing`                                | Ask with the question written and the repository pinned to `landing` (asks nothing)  |
 | `#/search?q=createOrder&type=function`                                         | Search with the box and the type filter already set                                  |
 | `#/search?q=order`                                                             | Search with the query typed and every type                                           |
 | `#/telemetry?name=mcp.tool&attr=tool&value=inspect_file`                       | Telemetry with the filter row already filled                                         |
@@ -53,7 +54,7 @@ The address bar names the open view — the tab and the parameters that narrow i
 | `#/repo-groups?group=landing-group`                                            | Repo Groups with that repository group selected                                      |
 
 `routing.ts` holds the pure half. A route is `{tab, params}`: one tab from the thirteen and the parameters that tab
-owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence`, `search: q, type`,
+owns. **`TAB_PARAMS` is the one table both directions read** — `ask: q, scope, evidence, project`, `search: q, type`,
 `graph: project, node`, `dead-code: lang`, `hitl-review: task`, `tools: tool, filter, args`, `overview: filter, lang`, `cross-repo: q`,
 `repo-groups: group`, `telemetry: name, attr, value`, `pr-review: severity`, every other tab none — so
 a tab cannot read a key the hash never writes or write a key it never reads. `parseRoute` reads a hash, keeps only the
@@ -68,7 +69,8 @@ may also carry a question (Ask) or a query (Search): typing text that matches no
 `Search the codebase for “…”`, so the keyboard door never ends in a dead end.
 
 **Filter changes and task picks refine the open view in place.** `SearchView` (`onParamsChange`),
-`AskPanel` (`onParamsChange`: the question and its two switches, `scope=workspace` and `evidence=1`),
+`AskPanel` (`onParamsChange`: the question, its two switches `scope=workspace` and `evidence=1`, and the pinned
+repository `project=<id>`),
 `DeadCodePanel` (`onLanguageChange`), `TelemetryPanel` (`onFiltersChange`, the whole name/key/value row as one value),
 `PRReviewPanel` (`onSeverityChange`, an unknown value normalising to `all`), `HitlReviewPanel` (`onTaskSelect`),
 `ToolWorkbench` (`onToolSelect`, `onFilterChange`, `onArgsChange`), `OverviewPanel` (`onFilterChange`, `onLangChange`), `GraphExplorer`
@@ -96,7 +98,14 @@ door**: clicking it navigates to the Graph with `project`
 carried in the hash (`#/graph?project=landing`), and the scoped panel's `Whole graph` button reports `null` so the
 shell drops the parameter in place (`#/graph`). A citation in an Ask answer is a door: its button reports the
 cited symbol name to the shell, which navigates to Search with that name already in the box
-(`#/search?q=parseSession`). **A node in the Graph is a door too**: selecting one writes `node` beside `project`
+(`#/search?q=parseSession`). **A question can name its repository**: the Ask console's `Repository` select lists
+the indexed repositories `list_projects` reports, picking one writes `project=<id>` in place and turns the
+`Search every repository` switch off with it (a pinned repository is narrower than the workspace, so the panel never
+writes the two keys as a contradiction), and the ask sends that `projectId` to the server while the answer's
+`scope: <id>` badge becomes a door that opens the Graph scoped to that repository
+(`#/graph?project=<id>`). A linked repository that is not in the list stays selected and is named as unindexed with
+`Clear repository`; the options are a `list_projects` catalog read on mount, the same read the PR Review panel
+makes, and **a linked view never calls `ask_codebase`** — the reader presses Ask. **A node in the Graph is a door too**: selecting one writes `node` beside `project`
 (`#/graph?project=landing&node=landing-order-service`), keeps the node drawn and lights up its neighbours in an
 inspector; `Ask about …` navigates to `#/ask?q=Explain+<label>` and `Find … in Search` to `#/search?q=<label>`, and
 neither submits a model or tool call until the reader presses Ask or Search. `Clear selection` drops `node` in place

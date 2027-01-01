@@ -743,6 +743,72 @@ describe('App Integration', () => {
     }
   });
 
+  it('reads the pinned Ask repository from a link and writes a picked repository in place', async () => {
+    const fetchMock = vi.fn(async (url: unknown) => {
+      if (String(url) === '/api/v1/tools/call') {
+        return {
+          ok: true,
+          json: async () => ({
+            tool: 'list_projects',
+            success: true,
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  items: [
+                    {
+                      projectId: 'landing',
+                      nodeCount: 1,
+                      edgeCount: 0,
+                      fileCount: 1,
+                      status: 'ready',
+                    },
+                    {
+                      projectId: 'shop',
+                      nodeCount: 2,
+                      edgeCount: 1,
+                      fileCount: 2,
+                      status: 'ready',
+                    },
+                  ],
+                }),
+              },
+            ],
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    window.history.replaceState(null, '', '/#/ask?q=Where+is+the+token%3F&project=landing');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const push = vi.spyOn(window.history, 'pushState');
+    try {
+      const { default: App } = await import('../App');
+      render(<App />);
+      expect(screen.getByLabelText('Question')).toHaveValue('Where is the token?');
+      expect(screen.getByLabelText('Repository')).toHaveValue('landing');
+      expect(screen.getByLabelText('Search every repository')).toBeDisabled();
+      await waitFor(() => {
+        expect(screen.getByRole('option', { name: 'shop' })).toBeInTheDocument();
+      });
+
+      fireEvent.change(screen.getByLabelText('Repository'), { target: { value: 'shop' } });
+      expect(window.location.hash).toBe('#/ask?q=Where+is+the+token%3F&project=shop');
+      expect(replace).toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Repository')).toHaveValue('shop');
+
+      fireEvent.change(screen.getByLabelText('Repository'), { target: { value: '' } });
+      expect(window.location.hash).toBe('#/ask?q=Where+is+the+token%3F');
+      expect(screen.getByLabelText('Search every repository')).toBeEnabled();
+    } finally {
+      replace.mockRestore();
+      push.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('opens a cited symbol in Search from the Ask answer', async () => {
     const answer = {
       question: 'how is the token parsed?',
@@ -1244,15 +1310,18 @@ describe('App Integration', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ask about App' }));
       expect(window.location.hash).toBe('#/ask?q=Explain+App');
       expect(screen.getByLabelText('Question')).toHaveValue('Explain App');
-      expect(fetchMock).not.toHaveBeenCalled();
+      // The Ask panel reads the repository catalog to draw its picker; what the link must not do is ask the question.
+      const asked = fetchMock.mock.calls.map((call) => String((call[1] as RequestInit).body));
+      expect(asked.some((body) => body.includes('ask_codebase'))).toBe(false);
       first.unmount();
 
+      const callsAfterAsk = fetchMock.mock.calls.length;
       window.history.replaceState(null, '', '/#/graph?node=1');
       const second = render(<App />);
       fireEvent.click(screen.getByRole('button', { name: 'Find App in Search' }));
       expect(window.location.hash).toBe('#/search?q=App');
       expect(document.querySelector<HTMLInputElement>('.search-input')?.value).toBe('App');
-      expect(fetchMock).not.toHaveBeenCalled();
+      expect(fetchMock.mock.calls.length).toBe(callsAfterAsk);
       second.unmount();
     } finally {
       vi.unstubAllGlobals();

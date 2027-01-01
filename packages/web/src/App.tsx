@@ -4,6 +4,7 @@ import { type CommandItem } from './commands';
 import ArchitecturePanel from './components/ArchitecturePanel';
 import AskPanel, {
   toAskEvidenceOnly,
+  toAskProject,
   toAskWorkspace,
   type AskViewParams,
 } from './components/AskPanel';
@@ -209,14 +210,16 @@ const App: React.FC = () => {
     [applyParams, route],
   );
 
-  // **The question and its two switches are view state too**: a typed question, `Search every repository` and
-  // `Evidence only` each rewrite the address bar in place, so a reader can share the question they asked.
+  // **The question, its two switches and the pinned repository are view state too**: a typed question, `Search
+  // every repository`, `Evidence only` and the repository select each rewrite the address bar in place, so a
+  // reader can share the question they asked and the repository it was pinned to.
   const setAskParams = useCallback(
     (params: AskViewParams): void => {
       applyParams('ask', {
         q: params.question,
         scope: params.workspace ? 'workspace' : null,
         evidence: params.evidenceOnly ? '1' : null,
+        project: params.project,
       });
     },
     [applyParams],
@@ -369,9 +372,11 @@ const App: React.FC = () => {
             initialQuestion={pendingQuestion}
             initialWorkspace={toAskWorkspace(route.params['scope'])}
             initialEvidenceOnly={toAskEvidenceOnly(route.params['evidence'])}
+            initialProject={toAskProject(route.params['project'])}
             onInitialQuestionUsed={clearPendingQuestion}
             onParamsChange={setAskParams}
             onOpenCitation={openCitation}
+            onOpenProject={openProject}
           />
         )}
         {activeTab === 'dead-code' && (

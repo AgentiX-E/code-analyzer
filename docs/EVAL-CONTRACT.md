@@ -39010,3 +39010,71 @@ unique, so two entries can never share a language name). No floor was recorded. 
 equal-count languages; the file now measures 98.98 % branches on its own suite, and the full `pnpm test:coverage`
 plus `coverage-per-file.js` pass on all 559 countable files with the same single recorded platform floor. The fix is
 pushed as a follow-up commit on the same round, with the final CI matrix recorded in the state file.
+
+### 458 R-390 (2027-01-01): a question can name its repository — `project` on the Ask route, a picker fed by `list_projects`, and the answer's scope as a door
+
+**1. What was built.** The `ask_codebase` tool already accepted a `projectId` that the resolver treats as the highest
+authority ("requested by the caller" wins over `scope: 'workspace'` and over a repository the question names), and
+the answer already reported the scope it used — but the browser console could not send one. `TAB_PARAMS['ask']` is
+now `['q', 'scope', 'evidence', 'project']` (`packages/web/src/routing.ts`). `AskPanel`
+(`packages/web/src/components/AskPanel.tsx`, `styles.css`) takes `initialProject` and `onOpenProject`, loads the
+picker's options from `list_projects` on mount (a catalog read, the same read the PR Review panel makes), reports
+`project` through `onParamsChange`, sends it as `projectId`, disables and clears `Search every repository` while a
+repository is pinned (**a pinned repository is narrower than the workspace, so the panel never writes the two keys as
+a contradiction**), keeps a linked repository the list does not hold selected with a named note and `Clear
+repository`, and names an unreadable repository list without failing the question. `App.setAskParams`
+(`packages/web/src/App.tsx`) writes `project` in place with `replaceState`, and the answer's `scope: <id>` badge is a
+button that opens the Graph scoped to that repository (`#/graph?project=<id>`). **A linked repository never asks the
+question** — the only call a linked Ask view makes is `list_projects` for the picker's options.
+
+**2. Why this is a product gap, not a nicety.** The workspace requirement is cross-repository and multi-language Q&A;
+an expert reader often knows which repository owns the answer before asking. Until now they could ask across the
+whole workspace or let the question's wording narrow it, but not pin one repository explicitly, and the answer's
+`scope` line told them which repository answered without letting them look at it. The server-side contract already
+existed and was tested; the surface simply dropped it. Making the pin a link keeps the series' rule (a link describes
+the view and never runs the question) and lets a reviewer hand over "this question, in this repository".
+
+**3. Cases.** 6 new tests (web suite **24 files / 470 tests**, 100 % statements, functions and lines, 99.7 % branches
+on the web package's aggregate report): `ask-panel` 20 from 15 (the `Repository` select lists the indexed
+repositories, pinning reports `project` and turns the workspace switch off and disabled, pinning with the switch
+already off reports the same, unpinning leaves the switch enabled; a linked pin follows a second link, an unindexed pin
+stays selected with `Clear repository`, and a refused repository list names itself; the ask sends `projectId` and
+the answer's scope badge calls `onOpenProject`; `toAskProject` reads only a non-blank string), `App` 44 from 43 (a
+linked `project` pins the select and disables the workspace switch, picking another repository writes
+`#/ask?q=…&project=shop` with `replaceState` and no push, clearing it drops the key, and the hand-off from the Graph
+makes no `ask_codebase` call). The landing browser gate (`scripts/overview-browser-gate.ts`) is now **85/85** checks
+with three new ones — `ask-project-in-url` (picking `landing` in the walk writes
+`#/ask?q=…&evidence=1&project=landing`, the workspace switch turns off and disabled, and the re-asked answer reads
+`scope: landing` / `because requested by the caller`), `deep-link-ask-project` (a fresh document at
+`?deep=17#/ask?q=…&project=landing` pins the picker, disables the workspace switch, writes no extra key and makes
+**zero** `ask_codebase` calls, counted by the fixture) and `ask-scope-opens-graph` (pressing Ask and clicking the
+scope badge opens the Graph at `#/graph?project=landing` scoped to that repository) — and two new screenshots
+`ask-repository.png` and `ask-project-linked.png` (29 screenshots), zero console errors, zero external requests. The
+E2E `the-landing-screen-holds-up-in-a-real-browser` asserts all three and the twenty-nine screenshots; the HITL gate
+stays 29/29. The register gains **row 215** (story 3, `O`, `DONE (§458)`) and rows 203 / 207 / 208 / 209 / 210 / 212
+/ 213 / 214 carry the R-390 gate counts; §7 is recounted from the table (215 rows / 211 DONE / 4 PART / 192 O / 23 P /
+0 C / 215 E2E / 215 unit); `docs/capability-register.html` is regenerated (215 capabilities). Full `pnpm
+test:coverage`: **1,399 files passed, 6 skipped; 26,304 tests passed, 48 skipped**; lines 99.8 % (54,836/54,963),
+branches 98.3 % (39,550/40,253), functions 99.8 % (9,005/9,022), statements 99.5 % (61,768/62,086); per-file every
+countable file ≥ 95 %, 1 recorded floor; module register unchanged (web 39).
+
+**4. CI.** Triggered on this round's push: CI, Coverage Gate, CodeQL, OpenSSF Scorecard, Docker Build & Publish,
+Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation, Documentation CI, Release Drafter (VS Code
+Extension CI is path-filtered out).
+
+**5. Deviations and open items.** A hand-written link may carry both `scope=workspace` and `project=<id>`; the panel
+draws both as written (the checkbox checked and disabled) and the server's documented precedence decides — the caller's
+`projectId` is the scope and the answer says `requested by the caller`. The picker reads `list_projects` on mount, so a
+linked Ask view performs that one catalog read and still never calls `ask_codebase`; the App test that asserted a
+graph-to-Ask hand-off makes no fetch now asserts no `ask_codebase` call and no fetch from Search. The canvas's zoom
+and pan, run history and the server reply stay local. W8 (¥25 diagnostic draw, conditional on W3 failure counts that no
+committed artifact yet carries) and W9 (host pilot, ≥ 40 distinct tasks per scope family, 4–6 weeks) stay open; the
+four `PART` rows stay `PART` with §444.5.
+
+**6. Cost.** ¥0 — no LLM call, no model call, no prompt, default, floor or ranking moved; the fixture registry
+answers `/api/v1/tools/call` in memory.
+
+**7. Cross-repository and multi-language coverage unchanged.** The pinned repository is the same `projectId` the
+graph store already keys every node by, so a question pinned in the browser runs the same retrieval, rerank and
+citation path as the CLI and MCP surfaces; no new retrieval logic is introduced and the AACR / Martian / EMSE boards
+are untouched (AACR 0.4081 vs competitor 0.2144; Martian 0.4058 vs 0.2591; EMSE 0.9827 vs 0.8671).

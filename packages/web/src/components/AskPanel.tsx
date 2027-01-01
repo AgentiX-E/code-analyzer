@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { callTool } from '../api/client';
+import { callTool, listProjects } from '../api/client';
 import { toolErrorText, toolReplyText } from '../api/tool-reply';
 import { SAMPLE_QUESTIONS } from '../sample-questions';
 
@@ -79,11 +79,12 @@ export function parseAskAnswer(text: string): AskAnswer {
 /** Turn a failed tool reply into the sentence the tool wrote. */
 export const askErrorText = toolErrorText;
 
-/** The question and its two switches as the address bar carries them. */
+/** The question, its two switches and the repository it is pinned to, as the address bar carries them. */
 export interface AskViewParams {
   question: string;
   workspace: boolean;
   evidenceOnly: boolean;
+  project: string | null;
 }
 
 /** Read the `scope` a link carries: only the exact value `workspace` turns the switch on. */
@@ -94,6 +95,11 @@ export function toAskWorkspace(value: string | null | undefined): boolean {
 /** Read the `evidence` a link carries: only the exact value `1` turns the switch on. */
 export function toAskEvidenceOnly(value: string | null | undefined): boolean {
   return value === '1';
+}
+
+/** Read the `project` a link carries: the repository the question is pinned to, or null for the whole workspace. */
+export function toAskProject(value: string | null | undefined): string | null {
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
 const percentOf = (score: number, max: number): number =>
@@ -125,30 +131,53 @@ export interface AskPanelProps {
   initialWorkspace?: boolean;
   /** The `evidence=1` switch a link carries: retrieve evidence without asking for prose. */
   initialEvidenceOnly?: boolean;
+  /** The `project=<id>` a link carries: the repository the question is pinned to, or null. */
+  initialProject?: string | null;
   /** Called once the initial question has been written, so the shell can clear it. */
   onInitialQuestionUsed?: () => void;
-  /** Reports the question or either switch as it changes, so the shell can write the view as a link. */
+  /** Reports the question, a switch or the pinned repository as it changes, so the shell can write the view. */
   onParamsChange?: (params: AskViewParams) => void;
   /** Opens a cited symbol on the Search surface. */
   onOpenCitation?: (name: string) => void;
+  /** Opens the repository an answer was scoped to on the Graph surface. */
+  onOpenProject?: (projectId: string) => void;
 }
 
 const AskPanel: React.FC<AskPanelProps> = ({
   initialQuestion,
   initialWorkspace = false,
   initialEvidenceOnly = false,
+  initialProject = null,
   onInitialQuestionUsed,
   onParamsChange,
   onOpenCitation,
+  onOpenProject,
 }) => {
   const [question, setQuestion] = useState('');
   const [evidenceOnly, setEvidenceOnly] = useState(initialEvidenceOnly);
   const [workspace, setWorkspace] = useState(initialWorkspace);
+  const [project, setProject] = useState<string | null>(initialProject);
+  const [repositories, setRepositories] = useState<string[]>([]);
+  const [repositoriesReadable, setRepositoriesReadable] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [answer, setAnswer] = useState<AskAnswer | null>(null);
   const [history, setHistory] = useState<AskEntry[]>([]);
   const nextId = useRef(1);
+
+  // **The repository list is the picker's options, not a question**: `list_projects` is a catalog read on mount, the
+  // same read the PR Review panel does, and a server that cannot list its repositories leaves the picker with the
+  // whole-workspace option rather than failing the question.
+  useEffect(() => {
+    void listProjects()
+      .then((listed) => {
+        // **An empty list is the initial state**, so the panel only re-renders when the server named a repository.
+        if (listed.length > 0) setRepositories(listed.map((item) => item.id));
+      })
+      .catch(() => {
+        setRepositoriesReadable(false);
+      });
+  }, []);
 
   useEffect(() => {
     if (initialQuestion === null || initialQuestion === undefined) return;
@@ -157,17 +186,29 @@ const AskPanel: React.FC<AskPanelProps> = ({
   }, [initialQuestion, onInitialQuestionUsed]);
 
   // **A link is the view, the same way it is on Search.** A second link lands here as new props and the two
-  // switches follow it, so the panel always draws what the address bar says.
+  // switches and the pinned repository follow it, so the panel always draws what the address bar says.
   useEffect(() => {
     setWorkspace(initialWorkspace);
   }, [initialWorkspace]);
   useEffect(() => {
     setEvidenceOnly(initialEvidenceOnly);
   }, [initialEvidenceOnly]);
+  useEffect(() => {
+    setProject(initialProject);
+  }, [initialProject]);
 
-  /** Write the question or one switch to the address bar through the shell. */
+  /** Write the question, a switch or the pinned repository to the address bar through the shell. */
   const report = (next: Partial<AskViewParams>): void => {
-    onParamsChange?.({ question, workspace, evidenceOnly, ...next });
+    onParamsChange?.({ question, workspace, evidenceOnly, project, ...next });
+  };
+
+  // **A pinned repository is narrower than the workspace**, so pinning one turns the workspace switch off with it:
+  // the panel never writes the two keys as a contradiction. Unpinning leaves the switch as the reader left it.
+  const chooseRepository = (next: string | null): void => {
+    const nextWorkspace = next === null ? workspace : false;
+    setProject(next);
+    if (nextWorkspace !== workspace) setWorkspace(nextWorkspace);
+    report({ project: next, workspace: nextWorkspace });
   };
 
   const pickQuestion = (next: string): void => {
@@ -184,6 +225,7 @@ const AskPanel: React.FC<AskPanelProps> = ({
   const ask = async () => {
     const asked = question.trim();
     const args: Record<string, unknown> = { question: asked };
+    if (project !== null) args['projectId'] = project;
     if (evidenceOnly) args['generate'] = false;
     if (workspace) args['scope'] = 'workspace';
     setRunning(true);
@@ -215,6 +257,11 @@ const AskPanel: React.FC<AskPanelProps> = ({
 
   const maxScore =
     answer === null ? 0 : Math.max(...answer.rankedPool.map((entry) => entry.score), 0);
+  const scopeProjectId = answer === null ? null : (answer.scope?.projectId ?? null);
+  // **A pinned repository the list does not hold is still shown**, named as unindexed rather than silently
+  // replaced by the first repository: the select keeps the value the link named and the note says why it is alone.
+  const pinnedUnknown = project !== null && !repositories.includes(project);
+  const repositoryOptions = pinnedUnknown ? [project, ...repositories] : repositories;
 
   return (
     <div className="ask-panel">
@@ -255,6 +302,46 @@ const AskPanel: React.FC<AskPanelProps> = ({
             report({ question: next });
           }}
         />
+        <div className="ask-panel__scope" role="group" aria-label="Question scope">
+          <label className="ask-panel__project">
+            <span>Repository</span>
+            <select
+              aria-label="Repository"
+              value={project ?? ''}
+              onChange={(event) => {
+                const value = event.target.value;
+                chooseRepository(value === '' ? null : value);
+              }}
+            >
+              <option value="">All indexed repositories</option>
+              {repositoryOptions.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </label>
+          {pinnedUnknown && (
+            <span className="ask-panel__project-note">
+              No indexed repository named <code>{project}</code>; the question is still pinned to
+              it.
+              <button
+                type="button"
+                className="ask-panel__project-clear"
+                onClick={() => {
+                  chooseRepository(null);
+                }}
+              >
+                Clear repository
+              </button>
+            </span>
+          )}
+          {!repositoriesReadable && (
+            <span className="ask-panel__project-note">
+              The repository list could not be read; the question still reaches the server.
+            </span>
+          )}
+        </div>
         <div className="ask-panel__controls">
           <label className="ask-panel__toggle">
             <input
@@ -272,6 +359,12 @@ const AskPanel: React.FC<AskPanelProps> = ({
             <input
               type="checkbox"
               checked={workspace}
+              disabled={project !== null}
+              title={
+                project === null
+                  ? undefined
+                  : 'A pinned repository is narrower than the whole workspace'
+              }
               onChange={(event) => {
                 const next = event.target.checked;
                 setWorkspace(next);
@@ -302,11 +395,18 @@ const AskPanel: React.FC<AskPanelProps> = ({
       {answer !== null && (
         <section className="ask-panel__answer" aria-label="Answer">
           <div className="ask-panel__badges">
-            <span className="ask-panel__badge">
-              {answer.scope === null
-                ? 'scope: whole workspace'
-                : `scope: ${answer.scope.projectId}`}
-            </span>
+            {scopeProjectId === null ? (
+              <span className="ask-panel__badge">scope: whole workspace</span>
+            ) : (
+              <button
+                type="button"
+                className="ask-panel__badge ask-panel__scope-link"
+                title={`Open ${scopeProjectId} in the Graph`}
+                onClick={() => onOpenProject?.(scopeProjectId)}
+              >
+                scope: {scopeProjectId}
+              </button>
+            )}
             {answer.scope !== null && (
               <span className="ask-panel__because">because {answer.scope.because}</span>
             )}

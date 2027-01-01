@@ -136,7 +136,10 @@ describe('the landing screen in a real browser', () => {
         'ask-answer-live',
         'ask-params-in-url',
         'ask-citation-opens-search',
+        'ask-project-in-url',
         'deep-link-ask-options',
+        'deep-link-ask-project',
+        'ask-scope-opens-graph',
         'tool-catalog-live',
         'tool-selection-in-url',
         'tool-filter-in-url',
@@ -185,6 +188,8 @@ describe('the landing screen in a real browser', () => {
       expect(record.externalRequests).toBe(0);
 
       expect(readdirSync(screenshotDir).sort()).toEqual([
+        'ask-project-linked.png',
+        'ask-repository.png',
         'ask.png',
         'command-palette.png',
         'cross-repo-linked.png',

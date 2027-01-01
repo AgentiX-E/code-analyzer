@@ -13,14 +13,18 @@ import AskPanel, {
   parseAskAnswer,
   SAMPLE_QUESTIONS,
   toAskEvidenceOnly,
+  toAskProject,
   toAskWorkspace,
 } from '../components/AskPanel';
 
-import type { ToolCallResponse } from '../api/client';
+import type { ProjectInfo, ToolCallResponse } from '../api/client';
 
-const { callToolMock } = vi.hoisted(() => ({ callToolMock: vi.fn() }));
+const { callToolMock, listProjectsMock } = vi.hoisted(() => ({
+  callToolMock: vi.fn(),
+  listProjectsMock: vi.fn(),
+}));
 
-vi.mock('../api/client', () => ({ callTool: callToolMock }));
+vi.mock('../api/client', () => ({ callTool: callToolMock, listProjects: listProjectsMock }));
 
 const fullAnswer = {
   question: 'How is the session token parsed?',
@@ -103,9 +107,17 @@ const failedReply = (text: string): ToolCallResponse => ({
 
 const answerOf = (name: string): HTMLElement => screen.getByRole('region', { name });
 
+const project = (id: string): ProjectInfo => ({
+  id,
+  name: id,
+  path: `/repos/${id}`,
+  status: 'ready',
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   callToolMock.mockResolvedValue(okReply(fullAnswer));
+  listProjectsMock.mockResolvedValue([]);
 });
 
 describe('AskPanel helpers', () => {
@@ -165,6 +177,14 @@ describe('AskPanel helpers', () => {
     expect(toAskEvidenceOnly('')).toBe(false);
     expect(toAskEvidenceOnly(null)).toBe(false);
     expect(toAskEvidenceOnly(undefined)).toBe(false);
+  });
+
+  it('reads the pinned repository from a link and treats a blank value as none', () => {
+    expect(toAskProject('landing')).toBe('landing');
+    expect(toAskProject('  ')).toBeNull();
+    expect(toAskProject('')).toBeNull();
+    expect(toAskProject(null)).toBeNull();
+    expect(toAskProject(undefined)).toBeNull();
   });
 });
 
@@ -388,6 +408,7 @@ describe('AskPanel', () => {
       question: 'where is the token?',
       workspace: true,
       evidenceOnly: true,
+      project: null,
     });
 
     fireEvent.click(screen.getByLabelText('Search every repository'));
@@ -395,6 +416,7 @@ describe('AskPanel', () => {
       question: 'where is the token?',
       workspace: false,
       evidenceOnly: true,
+      project: null,
     });
 
     fireEvent.click(screen.getByLabelText('Evidence only'));
@@ -402,6 +424,7 @@ describe('AskPanel', () => {
       question: 'where is the token?',
       workspace: false,
       evidenceOnly: false,
+      project: null,
     });
 
     fireEvent.click(screen.getByRole('button', { name: SAMPLE_QUESTIONS[0]! }));
@@ -409,6 +432,7 @@ describe('AskPanel', () => {
       question: SAMPLE_QUESTIONS[0],
       workspace: false,
       evidenceOnly: false,
+      project: null,
     });
 
     rerender(<AskPanel initialWorkspace={false} initialEvidenceOnly={false} />);
@@ -441,5 +465,114 @@ describe('AskPanel', () => {
     expect(onOpenCitation).toHaveBeenCalledWith('parseSession');
     fireEvent.click(screen.getByRole('button', { name: 'Search for requireSession' }));
     expect(onOpenCitation).toHaveBeenLastCalledWith('requireSession');
+  });
+
+  it('lists the repositories the server indexes and pinning one reports it and turns the workspace switch off', async () => {
+    listProjectsMock.mockResolvedValue([project('landing'), project('shop')]);
+    const onParamsChange = vi.fn();
+    render(<AskPanel initialWorkspace onParamsChange={onParamsChange} />);
+    expect(screen.getByLabelText('Search every repository')).toBeChecked();
+    await waitFor(() => {
+      expect(screen.getAllByRole('option')).toHaveLength(3);
+    });
+    const select = screen.getByLabelText('Repository');
+    expect(select).toHaveValue('');
+
+    fireEvent.change(select, { target: { value: 'landing' } });
+    expect(select).toHaveValue('landing');
+    expect(screen.getByLabelText('Search every repository')).toBeDisabled();
+    expect(screen.getByLabelText('Search every repository')).not.toBeChecked();
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: '',
+      workspace: false,
+      evidenceOnly: false,
+      project: 'landing',
+    });
+
+    // Pinning with the workspace switch already off reports the same narrowed view.
+    fireEvent.change(select, { target: { value: 'shop' } });
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: '',
+      workspace: false,
+      evidenceOnly: false,
+      project: 'shop',
+    });
+
+    fireEvent.change(select, { target: { value: '' } });
+    expect(select).toHaveValue('');
+    expect(screen.getByLabelText('Search every repository')).toBeEnabled();
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: '',
+      workspace: false,
+      evidenceOnly: false,
+      project: null,
+    });
+  });
+
+  it('takes the pinned repository from a link, follows a second link, and names one the list does not hold', async () => {
+    listProjectsMock.mockResolvedValue([project('landing')]);
+    const onParamsChange = vi.fn();
+    const { rerender } = render(
+      <AskPanel initialProject="ghost" onParamsChange={onParamsChange} />,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: 'landing' })).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText('Repository')).toHaveValue('ghost');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'All indexed repositories',
+      'ghost',
+      'landing',
+    ]);
+    expect(document.querySelector('.ask-panel__project-note')?.textContent).toContain(
+      'No indexed repository named',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear repository' }));
+    expect(screen.getByLabelText('Repository')).toHaveValue('');
+    expect(document.querySelector('.ask-panel__project-note')).toBeNull();
+    expect(onParamsChange).toHaveBeenLastCalledWith({
+      question: '',
+      workspace: false,
+      evidenceOnly: false,
+      project: null,
+    });
+
+    rerender(<AskPanel initialProject="landing" onParamsChange={onParamsChange} />);
+    expect(screen.getByLabelText('Repository')).toHaveValue('landing');
+    expect(document.querySelector('.ask-panel__project-note')).toBeNull();
+    rerender(<AskPanel initialProject={null} onParamsChange={onParamsChange} />);
+    expect(screen.getByLabelText('Repository')).toHaveValue('');
+  });
+
+  it('asks the pinned repository and turns the answer scope into a door to the Graph', async () => {
+    const onOpenProject = vi.fn();
+    render(<AskPanel initialProject="landing" onOpenProject={onOpenProject} />);
+    fireEvent.change(screen.getByLabelText('Question'), {
+      target: { value: 'where is the token?' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
+    await waitFor(() => {
+      expect(answerOf('Answer')).toBeInTheDocument();
+    });
+    expect(callToolMock).toHaveBeenLastCalledWith('ask_codebase', {
+      question: 'where is the token?',
+      projectId: 'landing',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'scope: api' }));
+    expect(onOpenProject).toHaveBeenCalledTimes(1);
+    expect(onOpenProject).toHaveBeenCalledWith('api');
+  });
+
+  it('names a repository list the server refused without blocking the question', async () => {
+    listProjectsMock.mockRejectedValue(new Error('offline'));
+    render(<AskPanel />);
+    await waitFor(() => {
+      expect(document.querySelector('.ask-panel__project-note')?.textContent).toContain(
+        'could not be read',
+      );
+    });
+    expect(screen.getByLabelText('Repository')).toHaveValue('');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });
