@@ -396,6 +396,15 @@ jobs:
       - name: Enforce that the landing screen holds up in a real browser
         run: npm run overview:browser-gate
 
+      # **The learn report's diagram viewer is driven in a real browser on every push** (R-394, §460). The gate
+      # writes a real CLI `learn --format html` report on a throwaway three-file checkout, opens it over `file://`
+      # in Chromium and measures all 25 checks: 14 controls, keyboard parity, step latency, hover trace, passport,
+      # BFS route, lens, minimap, zoom, fullscreen, theme, SVG export with citations, 2× PNG, deep-link reload,
+      # reduced motion, console errors and external requests. When no Chromium/Chrome executable exists the gate
+      # reports SKIPPED explicitly and never claims PASS. ¥0.
+      - name: Enforce that the diagram viewer answers every control in a real browser
+        run: npm run viewer:browser-gate
+
       # **The standalone HITL CLI client reproduces the golden regeneration fixture on every push**
       # (R-308). The gate drives the real CLI entry against a real server with RBAC principals and
       # recomputes benchmarks/hitl-cli.json byte for byte. ¥0: no model, no network, no secret.
