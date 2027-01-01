@@ -39233,3 +39233,101 @@ Chromium and a throwaway checkout, and the E2E spawns a cold CLI with no model k
 `file:line` evidence as every other surface, so it draws any project's graph regardless of language or repository
 count; the AACR / Martian / EMSE boards are untouched (AACR 0.4081 vs competitor 0.2144, floor 0.3739; Martian 0.4058
 vs 0.2591; Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥ the same-LLM competitor).
+
+### 461 R-395 (2027-01-01): the panorama walks five stages and the explorer hosts it — one scene, a moving camera, a 400 KB budget and an 18-check Chromium gate
+
+**1. What was built.** R-395 lands S05 and S06 of `planning/2027-01-01-teach-and-draw-plan.md`, still at **¥0** of model
+calls. **S05 — `packages/intelligence/src/diagram/panorama.ts`.** One SVG scene holds one coordinate space and five
+stages (`PANORAMA_STAGE_COUNT = 5`: System, Repositories, Modules, Files, Symbols); nodes keep their ids and
+coordinates across stages, so the change between stages is a CSS camera move (`transform` over
+`PANORAMA_CAMERA_MS = 640` ms, `cubic-bezier(.2,.7,.2,1)`) rather than a redraw. A focus spine descends from the
+root along `pickChild` (prefers a node with children, then name/fqn), or follows the ancestor chain of
+`options.focus`; each stage's caption and facts are compiled by the same `viewArchitecture` compiler as every other
+surface. Each row keeps `PANORAMA_ROW_LIMIT = 8` nodes and folds its tail into one `+N more` cluster; six rows ×
+eight nodes = `PANORAMA_NODE_BUDGET = 48`, so the scene cannot exceed the budget by construction (the earlier
+`capScene` pass was deleted because no branch of it was reachable), and rendered markup stays under
+`PANORAMA_ELEMENT_BUDGET = 300` SVG elements. Autoplay dwells `PANORAMA_DWELL_MS = 2500` ms per stage; the inline
+script is **5,199 bytes** against `PANORAMA_SCRIPT_BUDGET = 9000`, with no `fetch`, no `eval`, no import and the SVG
+namespace as its only URL. `#stage=` is written through `history.replaceState`, preserving other hash parameters
+(and skipped when `data.hash === false`); `ArrowLeft` / `ArrowRight` / Space drive the scene (Space ignored on
+`BUTTON` and `A`); `prefers-reduced-motion: reduce` replaces the tween with `none` and Play lands on the last stage.
+**S06 — `architectureDiagram` and explorer integration.** `packages/intelligence/src/diagram/architecture.ts`
+compiles a `viewArchitecture` scope into the shared `DiagramSpec` the viewer and panorama consume (`level` is the
+layout column, so steps reveal column by column; edges carry count, label and evidence; `applyBudget` folds views
+over 16 nodes and keeps the warnings; an unknown scope or an empty view returns `null`).
+`renderArchitectureExplorerHtml` now embeds the five-stage panorama (ink theme) and a root-scope viewer after the
+header, both skipped when `options.walkthrough === false`. To keep the page inside
+`ARCHITECTURE_EXPLORER_HTML_BUDGET = 400_000`, evidence is pooled into one `ev` array and referenced by index, the
+packed layout drops box sizes and node evidence, and `decodeArchitecturePayload` restores both (with
+`ARCHITECTURE_LAYOUT_NODE_WIDTH = 220` / `ARCHITECTURE_LAYOUT_NODE_HEIGHT = 58` shared by layout, page and decoder).
+Measured pages: **391,708 bytes** (walkthrough fixture) and **395,934 bytes** (fidelity fixture). Viewer and
+panorama coexist: the viewer's `hashParams()` keeps foreign keys and writes `theme` only when it differs from the
+default, and each script ignores keydown events inside the other's host. **Gate — `scripts/walkthrough-browser-gate.ts`.**
+The real shipped CLI builds a page from `tests/fixtures/cross-repo-coordination-real.json`; Chromium drives the
+`file://` page over CDP through **18 checks** — budget, five stages rendered, script budgets, stage-specific detail,
+rail/buttons, disabled ends, keyboard, autoplay, camera tween, deep-link reload, hash preservation, reduced motion,
+embedded viewer actions, viewer next, SVG export without `<script>`, PNG export as raster, zero console errors, zero
+external requests — and records `benchmarks/walkthrough-browser-gate.json` (`status: pass`, Chrome 156.0.8078.79,
+htmlBytes 391,708, sha256 `74c1fdb7…`, panoramaScriptBytes 5,199, viewerScriptBytes 20,550). The gate is wired into
+CI as `npm run walkthrough:browser-gate`.
+
+**2. Why this is a product gap, not a nicety.** A static system map answers "what is here"; a reader new to a
+workspace also asks "how do these fit". A five-stage camera walk shows the same nodes at every altitude — the
+system, its repositories, the modules, the files, the symbols — instead of five unrelated pictures, and the page a
+user already opens (`architecture explore`) becomes the place where the walkthrough and the interactive viewer live
+without exceeding the single-file budget.
+
+**3. Cases.** New suites: `tests/unit/architecture/panorama.test.ts` **17** (real fixture stages, schema, monotone
+visibility, exact captions and facts, camera containment and growth, determinism, theme and hash options, focus
+override including file scope and fallback, a synthetic 12-repository workspace producing `+17 more`, the 24-node
+row of exactly 8, leaf truncation model, malformed graphs with `No scope at this stage`, numeric and default line
+handling, deterministic same-name selection, sibling dedupe and downstream wording, qualified versus plain names,
+self and broken relations, unreadable leaf view, fragment guards, 9,000-byte script with the expected controls and
+reduced-motion handling, CSS guard, long-name truncation) and
+`tests/unit/architecture/architecture-diagram.test.ts` **5** (root ids and counts match `viewArchitecture`, levels
+map to columns, evidence carried, deep scope with `motion: 'none'` and title override, unknown/leaf returns `null`,
+a 24-repository workspace folds with a warning and no self-loop, numeric line evidence survives). Updated:
+`architecture-explorer-drills-from-system-to-symbol` **30 → 31** (page under 400,000 bytes, panorama and viewer
+markup and action count, `walkthrough: false` smaller and absent), the workspace-map E2E (decoder restores layout,
+page carries both surfaces), and four assertions that used to reject any `https?://` now strip the SVG namespace
+first. New E2E `tests/e2e/a-five-stage-walkthrough-and-viewer-work-in-a-real-browser.test.ts` **4** (runs the gate
+cold, asserts skipped semantics, pass, zero console errors and external requests, the 18 check names, exact byte
+and hash equality with the committed record, budgets 300,000 < html ≤ 400,000, 0 < panorama script ≤ 9,000, viewer
+script ≤ 22,000, and the deep-link / reduced-motion / SVG-export checks). Browser gate **18/18** with **3 local
+screenshots**. Full `pnpm test:coverage` (second run, `EXIT=0`): **1,417 files passed, 6 skipped; 26,447 tests
+passed, 48 skipped**; lines 99.8 % (55,944/56,071), branches 98.3 % (40,221/40,927), functions 99.8 %
+(9,273/9,290), statements 99.5 % (63,044/63,362); per-file gate **574 checked · 20 skipped · 1 recorded floor ·
+all pass**; `panorama.ts` 100/98.37/100/100 and `architecture.ts` 100/100/100/100. Module counts: intelligence
+259 → **261**, CLI 24, MCP 48, shared 19, web 41 unchanged. Refreshed records: `architecture-browser-gate.json`
+(Chrome 156.0.8078.79, 4 viewports, 0 issues, drill depth 4), `architecture-explorer-fidelity.json` (htmlBytes
+395,934, sha256 `360afde6…`, edgeF1 1, evidenceRecall 1, roleAccuracy 1, scopes 169, evidence reopenable 22/22),
+`diagram-viewer-gate.json` (report 39,234 bytes, viewer script 20,550 bytes, 25/25).
+
+**4. CI.** Triggered on this round's push: CI (with the new `walkthrough:browser-gate` step), Coverage Gate, CodeQL,
+OpenSSF Scorecard, Docker Build & Publish, Security Audit, Benchmark Regression, Performance Benchmarks, Evaluation,
+Documentation CI, Release Drafter (VS Code Extension CI is path-filtered out).
+
+**5. Deviations and open items.** `capScene` was removed rather than tested: six rows of at most eight nodes make
+the overflow branch unreachable, and this repository deletes unreachable branches instead of claiming coverage for
+them. Relation evidence is deduplicated by `repo|path` in `viewArchitecture`, so the diagram test assigns each
+relation a distinct path to observe numeric line numbers. The viewer treats `lens=all` as its default and drops it
+from the hash, so the gate's hash-preservation check uses a foreign key (`#keep=yes&stage=2`) rather than a viewer
+key. Pages now legitimately contain the SVG namespace (`http://www.w3.org/2000/svg`), so the "no external URL"
+assertions in tests and in `scripts/architecture-explorer-fidelity.ts` strip that literal before matching; the
+fidelity record still reports externalUrls 0. Because the viewer script grew from 20,098 to 20,550 bytes (hash-key
+preservation, keydown scoping), `diagram-viewer-gate.json` was regenerated (report 38,782 → 39,234 bytes). The
+fidelity fixture page grew from 388,823 to 395,934 bytes and the walkthrough fixture page is 391,708 bytes, both
+under the 400,000 budget. **Not built yet (named rather than implied):** the panorama is embedded in the explorer
+page only — the Web Learn tab and the CLI `learn --format html` report still render the static frame; S09's
+remaining generated concept cards; the panorama reads the architecture model and does not yet compile a generic
+graph-store tree; S13–S19 (golden corpus, judge harness, layout/motion gate suite, head-to-head, docs/receipts,
+optional LLM prose ≤ ¥20).
+
+**6. Cost.** ¥0 — no LLM call, no model call, no prompt, default, floor or ranking moved; every test runs local
+Chromium and the shipped CLI on a committed fixture with no model key.
+
+**7. Cross-repository and multi-language coverage unchanged.** The panorama and the explorer diagram read the same
+`viewArchitecture` model and `file:line` evidence as every other surface, so they draw any project's graph
+regardless of language or repository count; the AACR / Martian / EMSE boards are untouched (AACR 0.4081 vs
+competitor 0.2144, floor 0.3739; Martian 0.4058 vs 0.2591; Core-158 0.4061; EMSE 0.9827 vs 0.8671; targets stay ≥
+the same-LLM competitor).

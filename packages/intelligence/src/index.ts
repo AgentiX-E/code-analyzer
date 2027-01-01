@@ -1222,11 +1222,15 @@ export type { AnnotationLevel, AnnotationMeta, CheckRunAnnotation } from './form
 // package -> file -> symbol) compiled from the cross-repository topology, per-scope drill-down views with
 // semantic upstream/downstream roles and file evidence, dependency-column layout, and a self-contained SPA.
 export {
+  ARCHITECTURE_EXPLORER_HTML_BUDGET,
+  ARCHITECTURE_LAYOUT_NODE_HEIGHT,
+  ARCHITECTURE_LAYOUT_NODE_WIDTH,
   ARCHITECTURE_LEVELS,
   ARCHITECTURE_LEVEL_LABELS,
   ARCHITECTURE_NODE_KINDS,
   ARCHITECTURE_RELATION_LABELS,
   buildArchitectureExplorer,
+  decodeArchitecturePayload,
   layoutArchitectureView,
   parseArchitectureTopologyValue,
   renderArchitectureExplorerHtml,
@@ -1237,6 +1241,7 @@ export type {
   ArchitectureBuildOptions,
   ArchitectureEvidence,
   ArchitectureExplorer,
+  ArchitectureExplorerPayload,
   ArchitectureIncident,
   ArchitectureIssue,
   ArchitectureIssueCode,
@@ -1252,6 +1257,7 @@ export type {
   DrillDownEdge,
   DrillDownNode,
   DrillDownView,
+  ExpandedArchitecturePayload,
   RenderArchitectureHtmlOptions,
 } from './architecture/architecture-explorer.js';
 
@@ -1694,3 +1700,32 @@ export type {
   ViewerNode,
   ViewerOptions,
 } from './diagram/viewer.js';
+
+export {
+  PANORAMA_CAMERA_EASE,
+  PANORAMA_CAMERA_MS,
+  PANORAMA_DWELL_MS,
+  PANORAMA_ELEMENT_BUDGET,
+  PANORAMA_NODE_BUDGET,
+  PANORAMA_ROW_LIMIT,
+  PANORAMA_SCRIPT_BUDGET,
+  PANORAMA_STAGE_COUNT,
+  PANORAMA_STAGE_LABELS,
+  buildPanorama,
+  panoramaScript,
+  panoramaStylesheet,
+  renderDiagramPanorama,
+} from './diagram/panorama.js';
+export type {
+  PanoramaCamera,
+  PanoramaData,
+  PanoramaEdge,
+  PanoramaNode,
+  PanoramaOptions,
+  PanoramaStage,
+} from './diagram/panorama.js';
+
+// R-395: the explorer's scope view compiled into the same `DiagramSpec` the viewer and panorama consume, so the
+// walkthrough is one model and three presentations instead of three copies of the truth.
+export { architectureDiagram } from './diagram/architecture.js';
+export type { ArchitectureDiagram, ArchitectureDiagramOptions } from './diagram/architecture.js';

@@ -114,7 +114,7 @@ describe('a polyglot workspace is mapped and every language is pinned and reopen
       expect(entry.contentSha256).toMatch(/^[0-9a-f]{64}$/);
     }
     const html = readFileSync(htmlFile, 'utf8');
-    expect(html).not.toMatch(/https?:\/\//);
+    expect(html.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
     expect(html).toContain('CheckoutPage.ets');
     expect(html).toContain('OrderService.java');
   });

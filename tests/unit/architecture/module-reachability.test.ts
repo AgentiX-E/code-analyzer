@@ -674,7 +674,11 @@ describe('every module a package compiles is reachable from an entry its manifes
       // — has to be testable without a store, a browser or a model.
       // **259 since R-394**, which added `diagram/viewer.ts`: the interactive viewer fragment, its embedded payload
       // and its one inline script, so the controls are asserted in unit tests and the browser gate reads one module.
-      intelligence: 259,
+      // **261 since R-395**, which added `diagram/panorama.ts` (the five-stage walkthrough — same nodes, same ids,
+      // camera tween, autoplay and stage deep link) and `diagram/architecture.ts` (the explorer scope view compiled
+      // into the shared `DiagramSpec`): two modules because the walkthrough and the explorer bridge each have their
+      // own contract and neither may drag the other's browser concerns into a unit test.
+      intelligence: 261,
       // **41 since R-214**, which added `tools/formal-verify.ts`: the 52nd MCP tool, the agent-facing surface for the
       // grounded formal verdict. It is a module rather than a handler inside index.ts because it wraps the single
       // `deliverFormalVerdict` gate and must be unit-tested on its own — the surface an agent calls is the one place a

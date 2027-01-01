@@ -908,7 +908,8 @@ export function measureArchitectureExplorer(
       breadcrumbIntegrity: round(breadcrumbIntegrity),
       layoutOverlaps: overlaps,
       deterministic: html === htmlAgain,
-      externalUrls: (html.match(/https?:\/\//g) ?? []).length,
+      externalUrls: (html.replaceAll('http://www.w3.org/2000/svg', '').match(/https?:\/\//g) ?? [])
+        .length,
       htmlBytes: Buffer.byteLength(html, 'utf8'),
       htmlSha256: sha256(html),
     },

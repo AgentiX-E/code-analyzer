@@ -222,7 +222,7 @@ describe('runArchitectureExplore', () => {
     expect(html).toBe(result.html);
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
     expect(html).toContain('data-drill');
-    expect(html).not.toMatch(/https?:\/\//);
+    expect(html.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
     expect(result.summary).toEqual({
       nodes: result.explorer.nodes.length,
       relations: result.explorer.relations.length,

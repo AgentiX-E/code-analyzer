@@ -114,7 +114,7 @@ describe('an agent asks the architecture explorer and gets the same answer', () 
     expect(html).toBe(renderArchitectureExplorerHtml(model, { title: 'Agent architecture map' }));
     expect(html).toMatch(/^<!DOCTYPE html>/);
     expect(html).toContain('const DATA = ');
-    expect(html).not.toMatch(/https?:\/\//);
+    expect(html.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
   });
 
   it('fails closed on an invalid topology and keeps the tool read-only under analysis only', async () => {

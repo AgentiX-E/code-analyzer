@@ -170,7 +170,7 @@ describe('a workspace compiles straight into the pinned architecture map', () =>
     const firstHtml = readFileSync(htmlFile, 'utf8');
     expect(readFileSync(secondHtml, 'utf8')).toBe(firstHtml);
     expect(firstHtml).toMatch(/^<!DOCTYPE html>/);
-    expect(firstHtml).not.toMatch(/https?:\/\//);
+    expect(firstHtml.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
     expect(firstHtml).not.toMatch(/<script[^>]+src=/i);
     expect(firstHtml).not.toMatch(/<link[^>]+href=/i);
     expect(firstHtml).toContain('const DATA = ');

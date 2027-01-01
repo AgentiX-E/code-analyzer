@@ -10,9 +10,15 @@ Landed in R-393: **S01–S03** (`DiagramSpec` v2, layout, motion, SVG), **S07–
 concept cards, facts-to-prose contract, CLI `learn`, three MCP tools, single-file HTML) and **S12** (Web Learn tab and
 onboarding). Landed in R-394: **S04 — the interactive diagram viewer**: fourteen controls, fourteen keys, pointer and
 keyboard parity, exports (SVG with citation metadata, 2× PNG), a state link in the hash and a browser gate of **25
-checks** in a real Chromium (`benchmarks/diagram-viewer-gate.json`). **Not yet built:** S05 (panorama), S06 (explorer
-integration, budgets), S09's remaining generated concept cards for the non-authored languages, and S13–S19 (golden
-corpus, judge harness, head-to-head, optional prose run).
+checks** in a real Chromium (`benchmarks/diagram-viewer-gate.json`). Landed in R-395: **S05 — the five-stage
+panorama** (one coordinate space, one set of node ids, a 640 ms camera tween, rail / buttons / keyboard, 2.5 s
+autoplay with pause, `#stage=` deep link, reduced motion, 48-node / 8-row / 300-element budgets, inline script
+5,199 B ≤ 9,000) and **S06 — explorer integration**: the architecture explorer hosts the panorama and the
+interactive viewer above its drill-down, pools evidence and drops fixed box sizes so the whole self-contained page
+stays under `ARCHITECTURE_EXPLORER_HTML_BUDGET` = 400,000 bytes (395,934 B on the fidelity fixture, 391,708 B on
+the walkthrough fixture), and a new browser gate measures **18 checks** in a real Chromium
+(`benchmarks/walkthrough-browser-gate.json`). **Not yet built:** S09's remaining generated concept cards for the
+non-authored languages, and S13–S19 (golden corpus, judge harness, head-to-head, optional prose run).
 
 ## 1. The teaching model — 教
 
@@ -48,7 +54,7 @@ optional line) and never reads the clock, the environment, the network or a mode
 
 ## 2. The drawing pipeline — 画
 
-**A diagram is a specification first.** `packages/intelligence/src/diagram/` holds four modules, each reading only the
+**A diagram is a specification first.** `packages/intelligence/src/diagram/` holds the four pipeline modules, each reading only the
 one before it:
 
 1. `spec.ts` — `DiagramSpec` schema version 2: six types (`architecture`, `dependency`, `layers`, `sequence`,
@@ -100,8 +106,8 @@ request**. An unknown persona exits 1 with `Unknown persona: <value>` on stderr.
 
 #### The interactive viewer (R-394, S04)
 
-The report's picture is a viewer, not a frame. One inline IIFE (`VIEWER_SCRIPT_BUDGET` = 22 KB; measured 20,098
-bytes) and one stylesheet draw a toolbar of **14 actions** over the SVG the renderer already wrote:
+The report's picture is a viewer, not a frame. One inline IIFE (`VIEWER_SCRIPT_BUDGET` = 22 KB; measured 20,550
+bytes after the R-395 hash-keeping and panorama key-scoping changes) and one stylesheet draw a toolbar of **14 actions** over the SVG the renderer already wrote:
 
 | control      | key              | what it does                                                                                              |
 | ------------ | ---------------- | --------------------------------------------------------------------------------------------------------- |
@@ -125,6 +131,49 @@ The state is the hash (`#step=2&focus=n4&lens=file&theme=ink`), restored on load
 `eval`, no `import`, and its only URL string is the SVG namespace. `scripts/viewer-browser-gate.ts` opens the real
 CLI report in Chromium and measures every control, deep-link reload, fullscreen, both exports, theme tokens,
 contrast of the exported state, reduced motion, console errors (0) and external requests (0).
+
+#### The five-stage panorama (R-395, S05)
+
+`packages/intelligence/src/diagram/panorama.ts` turns one architecture model into **one scene** revealed over five
+stages — L0 System, L1 Repositories, L2 Modules, L3 Files, L4 Symbols — without re-laying it out or handing over a
+new picture. The default focus spine descends from the root by the first child that has children (alphabetical,
+fqn tie-break); `focus: <fqn>` walks the ancestors of any node instead. Every caption and every fact chip is computed
+from the same `viewArchitecture` compiler the explorer uses, so the sentence beside a stage cannot drift from what
+the stage shows: `2 repositories · 77 relations · 1 cross-repository edge` at L0, the scoped hold counts in the
+middle, and at L4 `check_password_hash calls security.py/check_password_hash` (a same-name symbol is qualified by
+its file or repository; a self relation is filtered). A leaf says `has no deeper level — this is a leaf <level>`
+instead of inventing a box.
+
+The scene is bounded before it is drawn: a row longer than `PANORAMA_ROW_LIMIT` (8) collapses its tail into one
+`+N more` cluster, and `PANORAMA_STAGE_COUNT + 1` rows of at most 8 hold the scene at or under
+`PANORAMA_NODE_BUDGET` (48); the rendered SVG is checked against `PANORAMA_ELEMENT_BUDGET` (300). Markup is a
+`<figure class="diagram-panorama" data-panorama tabindex="0">` with a five-button rail, Prev / Next / Play,
+an `aria-live` caption and fact chips, the SVG scene under `[data-panorama-camera]`, and the data JSON. The inline
+IIFE (`PANORAMA_SCRIPT_BUDGET` = 9,000; measured **5,199 B**) has no network, `eval` or `import`: the camera is a
+CSS `transform` transition of **640 ms cubic-bezier(.2,.7,.2,1)** (`PANORAMA_CAMERA_MS` / `PANORAMA_CAMERA_EASE`),
+autoplay dwells **2.5 s** (`PANORAMA_DWELL_MS`) with Pause, ArrowLeft / ArrowRight / Space drive the focused
+figure, `#stage=3` survives a reload while foreign hash parameters are kept, and under
+`prefers-reduced-motion: reduce` the transition is `none` and Play jumps to the last stage. The script ignores Space
+on a focused button or link so keyboard activation does not double-fire; the viewer's keydown ignores events inside
+`[data-panorama]`.
+
+#### Explorer integration (R-395, S06)
+
+`packages/intelligence/src/diagram/architecture.ts` compiles any explorer scope view into the shared `DiagramSpec`
+(nodes are fqn ids with the dependency column as `level`, so step-wise reveal walks layers; edges keep count, label
+and `file:line` evidence; `applyBudget` collapses an over-16-node view and keeps its warnings). Returning `null` for
+an unknown or childless scope lets the renderer skip the figure instead of shipping an empty box.
+`renderArchitectureExplorerHtml` now places the panorama and the viewer (root scope, ink theme) above the drill-down
+unless `walkthrough: false`, and the page stays self-contained and under the 400,000-byte budget by pooling shared
+evidence locators once in `ev` and storing evidence as indices, and by omitting the fixed `220 × 58` layout box from
+every node (the page and `decodeArchitecturePayload` fill the constants back). `ARCHITECTURE_LAYOUT_NODE_WIDTH` /
+`HEIGHT` are exported so layout, page and decoder agree. `scripts/walkthrough-browser-gate.ts` builds the real page
+with `architecture explore` over the committed fixture and drives it over `file://` in Chromium: 18 checks covering
+page and script budgets, the five rail stages (caption, facts, visible node/edge counts and `display`), Prev/Next
+and disabled ends, keyboard arrows and Space, autoplay advance and pause, the camera tween (0.64 s, moved and
+rescaled), `#stage=3` reload, foreign hash parameter `keep=yes`, reduced-motion cut, the embedded viewer's 14
+actions, next step, SVG export parses with zero `<script>`, PNG raster, zero console errors and zero external
+requests. Its record is `benchmarks/walkthrough-browser-gate.json`.
 
 ### MCP — the teaching surface (3 tools)
 
@@ -186,6 +235,10 @@ Dismissal is stored in `localStorage` under `code-analyzer.onboarded`; `?onboard
 | `a-viewer-answers-every-control-in-a-real-browser.test.ts`                                          |                          4 | shipped gate over the shipped CLI report in Chromium: 25 checks pass, record matches byte for byte, script ≤ 22 KB, report self-contained                                                                                                                                                                                    |
 | `scripts/overview-browser-gate.ts`                                                                  | 90 checks / 31 screenshots | real Chromium: Learn tab order, tour rendered, quiz feedback, diagram step visibility, step in URL, citation opens the Graph, onboarding Skip                                                                                                                                                                                |
 | `scripts/viewer-browser-gate.ts`                                                                    |  25 checks / 2 screenshots | real Chromium over the real `learn --format html` report: controls, step latency ≤ 50 ms, keys, autoplay/pause, still frame, hover trace, passport evidence, BFS route, lens counter, minimap/zoom/fit, fullscreen, ink tokens, SVG+PNG export, state link, deep-link reload, reduced motion, console 0, external requests 0 |
+| `tests/unit/architecture/panorama.test.ts`                                                          |                         17 | five stages over the real fixture, focus spine and `focus` override, leaf/no-scope/malformed models, row collapse to `+N more` and 48-node bound, evidence lines, qualified names, deterministic build, self-contained fragment, 9 KB script budget, caption/theme/hash/truncation options                                   |
+| `tests/unit/architecture/architecture-diagram.test.ts`                                              |                          5 | explorer scope → shared `DiagramSpec`: node ids, column levels, edges and evidence, title/motion options, `null` for unknown or childless scope, budget collapse with warnings, deterministic                                                                                                                                |
+| `a-five-stage-walkthrough-and-viewer-work-in-a-real-browser.test.ts`                                |                          4 | runs the shipped 18-check gate in Chromium, matches the committed record, holds page ≤ 400 KB and scripts ≤ 9 KB / 22 KB, zero console/network                                                                                                                                                                               |
+| `scripts/walkthrough-browser-gate.ts`                                                               |  18 checks / 3 screenshots | real Chromium over the real `architecture explore` page: five stages, rail/buttons/keys, autoplay+pause, camera tween, `#stage=` reload, hash coexistence, reduced motion, embedded viewer step, SVG export without script, PNG raster, console 0, external requests 0                                                       |
 
 `node scripts/doc-code-sync-gate.js` passes with **63** MCP tools, **19** pipeline phases, **36** node types and **43**
 relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–227 (`DONE`), counted in §8.
@@ -196,9 +249,12 @@ relationship types; `docs/CAPABILITY-REGISTER.md` story 7 holds rows 216–227 (
   model to phrase a step; S10's optional prose run (S19, ceiling ≤ ¥20) is open. The deterministic template is the
   shipped path.
 - **Concept cards for 12 authored languages + 3 generic**, not yet the 33-language generated set of S09.
-- **The viewer lives in the single-file CLI report.** It is not yet embedded in the Web Learn tab's diagram or in
-  the 388 KB architecture explorer, and the five-stage panorama (S05) and the explorer integration with budgets (S06)
-  are not built; the same `renderDiagramViewer` fragment and script are ready to host there.
+- **Surface reach.** The viewer lives in the single-file CLI `learn` report and in the architecture explorer page;
+  the panorama lives in the architecture explorer page (configured to 395,934 B on the fidelity fixture, under the
+  400,000 B budget). The Web Learn tab still renders the static SVG frame, and the CLI `learn` report does not yet
+  carry the panorama; the same `renderDiagramViewer` / `renderDiagramPanorama` fragments are ready to host there.
+- **The panorama reads the architecture model**, compiled from the pinned cross-repository topology (`architecture
+explore`); it does not yet compile the general graph store's node/file/symbol tree into its own scene.
 - **No GIF / MP4 export**, on the record in the plan: SVG and 2× PNG only, because clips are binary bloat with no
   citations.
 - **No golden corpus or judge harness yet** (S13–S14), so no cross-repo head-to-head against SeeCode or

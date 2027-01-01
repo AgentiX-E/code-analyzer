@@ -382,6 +382,14 @@ jobs:
       - name: Enforce that the architecture explorer survives four viewports in a real browser
         run: npm run arch:browser-gate
 
+      # **The explorer's five-stage panorama and embedded viewer are driven in a real browser on every push**
+      # (R-395, §461). The gate builds the real page with `architecture explore` over the committed fixture, steps
+      # all five stages by rail, button and keyboard, checks autoplay/pause, camera tween, `#stage=` reload,
+      # hash-parameter coexistence and reduced motion, then exercises the embedded viewer's next step, SVG export
+      # (no script) and PNG raster. Missing browser = SKIPPED, never PASS. ¥0, no network.
+      - name: Enforce that the walkthrough panorama and embedded viewer work in a real browser
+        run: npm run walkthrough:browser-gate
+
       # **The HITL review surface is driven in a real browser on every push** (R-297). The gate builds the
       # web bundle, starts the real server with a review fixture, clicks a diff line, adds an annotation,
       # sends feedback and verifies the task closes, then checks the phone-width layout. When no

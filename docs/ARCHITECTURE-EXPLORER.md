@@ -116,7 +116,7 @@ runs it beside `arch:conformance`. The reading on 2026-12-16:
 | Scope coverage / breadcrumb integrity                         |                                                                             1 / 1 |
 | Layout overlaps                                               |                                                                                 0 |
 | Deterministic render / external URLs                          |                                                                           yes / 0 |
-| HTML size / SHA-256                                           | 388823 bytes / `91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab` |
+| HTML size / SHA-256                                           | 395934 bytes / `360afde6e7d7098abd360f7767bff0f2c4fdd5d092ac960ca819457b7c653386` |
 | Evidence entries / located / reopenable (3-service workspace) |                                                                      22 / 22 / 22 |
 | Tamper detected by `architecture verify`                      |                                                                               yes |
 | Drift added / removed relations (controlled next revision)    |                                                                           +1 / -1 |
@@ -124,8 +124,11 @@ runs it beside `arch:conformance`. The reading on 2026-12-16:
 
 The HTML bytes and SHA-256 were refreshed in R-283 when the browser gate found and removed a dead hidden
 `#scope-title` span that `renderInspector` destroyed before `render` assigned to it, raising an uncaught TypeError on
-every render. Earlier EVAL-CONTRACT entries keep the hash they recorded at their round; the current reading is the one
-above and is recomputed by `pnpm arch:explorer`.
+every render. They moved again in R-395 to **395,934 bytes / `360afde…`** when the five-stage panorama and the
+interactive viewer were embedded: shared evidence locators are pooled once in `ev` and referenced by index, fixed
+`220 × 58` layout boxes are omitted and filled back by the page and `decodeArchitecturePayload`, and the page stays
+under `ARCHITECTURE_EXPLORER_HTML_BUDGET` = 400,000 bytes. Earlier EVAL-CONTRACT entries keep the hash they recorded at
+their round; the current reading is the one above and is recomputed by `pnpm arch:explorer`.
 
 **What the metrics mean and what they do not.** Edge precision/recall compare the distinct
 (consumer repo, provider repo, kind) pairs in the model with the pairs in the input topology; evidence recall is the
@@ -343,7 +346,7 @@ Findings and contract:
 
 | Viewport |     Size | pageScrollWidth | panelOverflow | nodes | overlaps | drillDepth | consoleErrors | externalRequests |
 | -------- | -------: | --------------: | ------------: | ----: | -------: | ---------: | ------------: | ---------------: |
-| desktop  | 1440x900 |            1440 |             0 |     2 |        0 |          4 |             0 |                0 |
+| desktop  | 1440x900 |            1425 |             0 |     2 |        0 |          4 |             0 |                0 |
 | laptop   | 1024x768 |            1009 |             0 |     2 |        0 |          4 |             0 |                0 |
 | tablet   | 768x1024 |             753 |             0 |     2 |        0 |          4 |             0 |                0 |
 | mobile   |  390x844 |             390 |             0 |     2 |        0 |          4 |             0 |                0 |
@@ -352,7 +355,8 @@ The first live run failed with four uncaught exceptions per viewport: `render()`
 `TypeError: Cannot set properties of null (setting 'textContent')` because the hidden `#scope-title` span lived inside
 `#inspector`, whose `innerHTML` is replaced by `renderInspector` before `render` assigned to the span. The dead span
 and assignment were removed; the frozen HTML size/hash moved from 388931/`cd0903…` to
-388823/`91c259…`, and the gate now passes with zero console errors at every viewport. The gate record
+388823/`91c259…` (and to 395934/`360afde…` in R-395 after the walkthrough was embedded), and the gate now passes
+with zero console errors at every viewport. The gate record
 `benchmarks/architecture-browser-gate.json` stores the four observations, zero issues, the browser identity and the
 summary; `pnpm arch:browser-gate` recomputes the live record and compares the machine-independent projection
 (`browserGateComparable`), so a Chrome version difference between a laptop and the CI runner does not fail while any
@@ -360,6 +364,38 @@ geometry, drill, console or network change does. When no Chromium/Chrome executa
 `CHROMIUM_EXECUTABLE`, `CHROME_BIN`, `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, standard install paths and the Playwright
 browser cache), the gate records `skipped` with a reason and exits 0 — it never reports `pass` without a browser.
 CI runs `pnpm arch:browser-gate` beside `pnpm arch:explorer`. Acceptance is in `docs/EVAL-CONTRACT.md` §317.
+
+## The walkthrough: five-stage panorama and embedded viewer (R-395)
+
+The same page now opens with two interactive presentations of the same architecture model, built before the
+drill-down unless `walkthrough: false`:
+
+- **Panorama** (`packages/intelligence/src/diagram/panorama.ts`): one scene scanned over five stages (L0 System →
+  L4 Symbols) in one coordinate space under one set of node ids, five rail buttons, Prev / Next / Play, an
+  `aria-live` caption with fact chips, a 640 ms CSS camera tween over `transform`, 2.5 s autoplay with pause,
+  ArrowLeft / ArrowRight / Space on the focused figure, `#stage=3` restored on reload (foreign hash parameters
+  kept) and reduced motion cutting instead of tweening. Captions come from the same `viewArchitecture` compiler as
+  the explorer (`2 repositories · 77 relations · 1 cross-repository edge` at L0; `check_password_hash calls
+security.py/check_password_hash` at L4). Rows over 8 collapse into `+N more`, the scene stays ≤ 48 nodes and the
+  rendered SVG is checked against 300 SVG elements; the inline script is 5,199 B against a 9,000 B budget and has
+  no network, `eval` or `import`.
+- **Viewer** (`architectureDiagram` in `packages/intelligence/src/diagram/architecture.ts` +
+  `renderDiagramViewer`): the root scope view compiles into the shared `DiagramSpec` with its dependency columns as
+  levels, edges carrying count, label and `file:line` evidence; the 14 controls, SVG export without a script and 2×
+  PNG export work inside the explorer page in ink theme.
+- **Payload budget**: `const DATA` keeps the explorer views, pools evidence in `ev`, stores indices on edges and
+  incidents and drops repeated box sizes; `decodeArchitecturePayload` resolves indices and restores
+  `220 × 58` boxes for consumers, and `ARCHITECTURE_EXPLORER_HTML_BUDGET` (400,000 bytes) is asserted by the unit
+  suite and the browser gate (395,934 B on the fidelity fixture, 391,708 B on the walkthrough fixture).
+
+Verification: `scripts/walkthrough-browser-gate.ts` builds the page with `architecture explore` over the committed
+fixture, opens it in Chromium over `file://` and measures **18 checks** — page and script budgets, five stages with
+captions/facts/visible counts/`display`, Prev/Next and disabled ends, keyboard arrows and Space, autoplay advance
+and pause, camera tween (0.64 s, moved and rescaled), `#stage=3` reload, foreign `keep=yes` preserved, reduced-motion
+cut, embedded viewer 14 actions, next step, SVG export parses with zero `<script>`, PNG raster, console errors 0,
+external requests 0. The committed record is `benchmarks/walkthrough-browser-gate.json` (Chrome 156.0.8078.79, pass,
+`htmlBytes` 391,708, `panoramaScriptBytes` 5,199, `viewerScriptBytes` 20,550); CI runs
+`pnpm walkthrough:browser-gate`. Acceptance is in `docs/EVAL-CONTRACT.md` §461.
 
 ## Recovery metrics, curated semantic gold and polyglot corpus (R-284)
 

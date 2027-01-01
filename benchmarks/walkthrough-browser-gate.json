@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "gate": "ARCHITECTURE-WALKTHROUGH",
+  "status": "pass",
+  "browser": {
+    "name": "Chrome",
+    "version": "156.0.8078.79"
+  },
+  "checks": {
+    "explorer-html-within-budget": true,
+    "panorama-rendered-five-stages": true,
+    "scripts-within-budget": true,
+    "stages-show-their-own-detail": true,
+    "rail-and-buttons-step-stages": true,
+    "buttons-disable-at-the-ends": true,
+    "keyboard-arrows-and-space": true,
+    "autoplay-advances-and-pauses": true,
+    "camera-tweens-between-stages": true,
+    "deep-link-reload-restores-stage": true,
+    "hash-keeps-other-parameters": true,
+    "reduced-motion-cuts-instant": true,
+    "explorer-viewer-embedded": true,
+    "viewer-next-steps": true,
+    "viewer-export-svg-has-no-script": true,
+    "viewer-export-png-is-a-raster": true,
+    "no-console-errors": true,
+    "no-external-requests": true
+  },
+  "consoleErrors": 0,
+  "externalRequests": 0,
+  "screenshots": [],
+  "htmlBytes": 391708,
+  "htmlSha256": "74c1fdb7eeb2f9b24932fc512f158b04215bf0bf8ecb890d2cbc9da86d243042",
+  "panoramaScriptBytes": 5199,
+  "viewerScriptBytes": 20550
+}

@@ -97,7 +97,7 @@ describe('the architecture map is pinned to a commit and can be re-opened later'
     const html = readFileSync(htmlFile, 'utf8');
     expect(html).toContain('contentSha256');
     expect(html).toMatch(/[0-9a-f]{64}/);
-    expect(html).not.toMatch(/https?:\/\//);
+    expect(html.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
   });
 
   it('re-opens every entry with verify and refuses a one-byte change', () => {

@@ -10,14 +10,17 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ARCHITECTURE_EXPLORER_HTML_BUDGET,
   ARCHITECTURE_LEVELS,
   ARCHITECTURE_LEVEL_LABELS,
   buildArchitectureExplorer,
+  decodeArchitecturePayload,
   layoutArchitectureView,
   renderArchitectureExplorerHtml,
   validateArchitectureExplorer,
   viewArchitecture,
   type ArchitectureExplorer,
+  type ArchitectureExplorerPayload,
   type ArchitectureNode,
   type CrossRepoTopologyLike,
 } from '@code-analyzer/intelligence';
@@ -468,27 +471,33 @@ describe('the rendered SPA is one self-contained clickable document with every d
     const model = built();
     const html = renderArchitectureExplorerHtml(model);
     expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
-    expect(html).not.toMatch(/https?:\/\//);
+    // The only URL in the page is the SVG namespace identifier; strip it before asserting self-containment.
+    expect(html.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
+    expect(html).not.toMatch(/<script[^>]+src=/i);
+    expect(html).not.toMatch(/<link[^>]+href=/i);
     expect(html).toContain('const DATA =');
     const match = /const DATA = (.*?);\n/s.exec(html);
     if (match === null) throw new Error('expected embedded data');
-    const data = JSON.parse(match[1] as string) as {
-      explorer: { title: string; validationIssues: number };
-      views: Record<
-        string,
-        { view: { scope: string; nodes: unknown[] }; layout: { nodes: unknown[] } }
-      >;
-    };
+    const data = decodeArchitecturePayload(
+      JSON.parse(match[1] as string) as ArchitectureExplorerPayload,
+    );
     expect(data.explorer.title).toBe('Pallets workspace architecture');
     expect(data.explorer.validationIssues).toBe(0);
     for (const node of model.nodes) {
       expect(data.views[node.fqn]).toBeDefined();
     }
     expect(data.views[model.root]?.view.scope).toBe(model.root);
+    expect(data.views[model.root]?.view.edges[0]?.evidence.length).toBeGreaterThan(0);
     expect(html).toContain('Architecture explorer');
     expect(html).toContain('data-drill');
     expect(html).toContain('Upstream');
     expect(html).toContain('Downstream');
+    // The page carries the walkthrough: a five-stage panorama and the interactive viewer over the system view.
+    expect(html).toContain('data-panorama');
+    expect(html).toContain('data-panorama-stage="4"');
+    expect(html).toContain('data-viewer');
+    expect(html).toContain('data-viewer-action="next"');
+    expect(html).toContain('data-viewer-action="export-svg"');
   });
 
   it('escapes hostile titles and names so no script can break out of the data block', () => {
@@ -506,7 +515,31 @@ describe('the rendered SPA is one self-contained clickable document with every d
     const html = renderArchitectureExplorerHtml(model, { title: 'Custom title' });
     expect(html).toContain('<title>Custom title</title>');
     expect(html).toContain('Custom title');
-    expect(html).not.toContain('undefined');
+    // Script bodies are JavaScript (`typeof x === 'undefined'`), so check the markup only.
+    expect(html.replace(/<script[\s\S]*?<\/script>/g, '')).not.toContain('undefined');
+  });
+
+  it('ships the five-stage panorama and the interactive viewer inside the 400 KB page budget', () => {
+    const model = built();
+    const html = renderArchitectureExplorerHtml(model, { title: 'Walkthrough page' });
+    expect(Buffer.byteLength(html, 'utf8')).toBeLessThanOrEqual(ARCHITECTURE_EXPLORER_HTML_BUDGET);
+    expect(html).toContain('data-panorama');
+    expect(html).toContain('data-stages="5"');
+    expect(html).toContain('Panorama — the same workspace in five stages');
+    expect(html.match(/data-panorama-stage=/g) ?? []).toHaveLength(5);
+    expect(html).toContain('data-viewer');
+    expect(html.match(/data-viewer-action=/g) ?? []).toHaveLength(14);
+    expect(html).toContain('The workspace as an interactive diagram');
+    const withoutWalkthrough = renderArchitectureExplorerHtml(model, {
+      title: 'Walkthrough page',
+      walkthrough: false,
+    });
+    expect(Buffer.byteLength(withoutWalkthrough, 'utf8')).toBeLessThan(
+      Buffer.byteLength(html, 'utf8'),
+    );
+    expect(withoutWalkthrough).not.toContain('data-panorama');
+    expect(withoutWalkthrough).not.toContain('data-viewer');
+    expect(withoutWalkthrough).not.toContain('Panorama — the same workspace');
   });
 });
 

@@ -157,7 +157,8 @@ describe('explore_architecture', () => {
     expect(textOf(result)).toBe(html);
     expect(html).toMatch(/^<!DOCTYPE html>/);
     expect(html).toContain('const DATA = ');
-    expect(html).not.toMatch(/https?:\/\//);
+    // The page carries the SVG namespace and nothing else that names a remote origin.
+    expect(html.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
     expect(result.metadata).toMatchObject({ format: 'html' });
   });
 

@@ -6,14 +6,14 @@
   "skipReason": null,
   "browser": {
     "name": "Chrome",
-    "version": "144.0.7559.132"
+    "version": "156.0.8078.79"
   },
   "viewports": [
     {
       "name": "desktop",
       "width": 1440,
       "height": 900,
-      "pageScrollWidth": 1440,
+      "pageScrollWidth": 1425,
       "innerWidth": 1440,
       "panelOverflow": 0,
       "nodeCount": 2,

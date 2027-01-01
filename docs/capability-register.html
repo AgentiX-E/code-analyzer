@@ -62,20 +62,20 @@
   point — a row without one is not accepted, whatever its unit coverage, because the last three defects here were joins
   between components that each passed their own tests.</p>
   <ul class="tiles">
-    <li><b>227</b><span>capabilities</span></li>
-    <li><b>223</b><span>done</span></li>
+    <li><b>229</b><span>capabilities</span></li>
+    <li><b>225</b><span>done</span></li>
     <li><b>4</b><span>partial</span></li>
     <li><b>0</b><span>not built</span></li>
-    <li><b>227</b><span>with an end-to-end case</span></li>
-    <li><b>202</b><span>ours only</span></li>
+    <li><b>229</b><span>with an end-to-end case</span></li>
+    <li><b>204</b><span>ours only</span></li>
     <li><b>0</b><span>competitor only</span></li>
   </ul>
 </header>
 <nav>
-  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">227</span></button>
+  <button data-filter="all" aria-pressed="true">All <span style="opacity:.6">229</span></button>
   <button data-filter="NONE" aria-pressed="false">Not built <span style="opacity:.6">0</span></button>
   <button data-filter="PART" aria-pressed="false">Partial <span style="opacity:.6">4</span></button>
-  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">223</span></button>
+  <button data-filter="DONE" aria-pressed="false">Done <span style="opacity:.6">225</span></button>
   <button data-filter="C" aria-pressed="false">Competitor only <span style="opacity:.6">0</span></button>
   <button data-filter="no-e2e" aria-pressed="false">No end-to-end case <span style="opacity:.6">0</span></button>
   <input id="q" type="search" placeholder="filter by capability, file or surface" aria-label="filter">
@@ -1606,7 +1606,7 @@
         <td class="proof"><code>architecture-viewport (17 cases), architecture-browser-gate (5 cases)</code></td>
         <td class="proof"><code>a-architecture-map-survives-four-viewports-in-a-real-browser — drives the shipped G5 gate in Chromium, asserts four viewport observations, geometry within tolerance, zero overlaps, zero console errors, zero external requests, depth-4 drill-down and equality with the committed record; CI runs pnpm arch:browser-gate</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§317) — R-283. architecture-viewport.ts owns the four-viewport matrix (1440x900, 1024x768, 768x1024, 390x844), pure observation evaluation and summarizeBrowserGate, which returns pass only with a browser and complete clean coverage and skipped with a reason when no Chromium exists. The DevTools-protocol driver uses only Node 22 built-ins, measures page and panel overflow, node overlap, console errors, requests beyond the document, and clicks through the drill-down with real mouse events to depth 4. It found a real renderer bug: a hidden #scope-title span inside #inspector was destroyed by renderInspector before assignment, raising an uncaught TypeError on every render; the dead span and assignment were removed and the frozen HTML moved to 388823 bytes and sha256 91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab. Frozen reading: Chrome 144.0.7559.132, 4 viewports, 0 issues, drillDepthMin 4, 0 overlaps, 0 console errors. ¥0, no LLM, no network, no new dependency.</td>
+        <td class="why">DONE (§317) — R-283. architecture-viewport.ts owns the four-viewport matrix (1440x900, 1024x768, 768x1024, 390x844), pure observation evaluation and summarizeBrowserGate, which returns pass only with a browser and complete clean coverage and skipped with a reason when no Chromium exists. The DevTools-protocol driver uses only Node 22 built-ins, measures page and panel overflow, node overlap, console errors, requests beyond the document, and clicks through the drill-down with real mouse events to depth 4. It found a real renderer bug: a hidden #scope-title span inside #inspector was destroyed by renderInspector before assignment, raising an uncaught TypeError on every render; the dead span and assignment were removed and the frozen HTML moved to 388823 bytes and sha256 91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab. Frozen reading at that round: Chrome 144.0.7559.132, 4 viewports, 0 issues, drillDepthMin 4, 0 overlaps, 0 console errors (the frozen HTML moved again in R-395 to 395,934 bytes / 360afde6e7d7098abd360f7767bff0f2c4fdd5d092ac960ca819457b7c653386, rows 228–229, and the committed record now reads Chrome 156.0.8078.79 with the same 0 issues). ¥0, no LLM, no network, no new dependency.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">141</td>
@@ -2107,9 +2107,9 @@
     </table>
   </section>
   <section>
-    <h2>newcomer, I want the codebase explained and drawn for me, with every claim cited<span class="count">12</span></h2>
+    <h2>newcomer, I want the codebase explained and drawn for me, with every claim cited<span class="count">14</span></h2>
     <p class="mix">
-      <span class="mine">ours-only 10</span>
+      <span class="mine">ours-only 12</span>
       <span class="public">public 2</span>
       <span class="rival">competitor-only 0</span>
       <span class="ok">every row has an end-to-end case</span>
@@ -2161,7 +2161,7 @@
         <td class="proof"><code>learn (8), diagram-viewer (12)</code></td>
         <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7), a-viewer-answers-every-control-in-a-real-browser (4)</code></td>
         <td><span class="state DONE">DONE</span></td>
-        <td class="why">DONE (§453, §460) — R-393 + R-394. Report is self-contained: viewer fragment, one inline script (20,098 bytes ≤ 22 KB), no external request; browser gate 25/25 checks in Chromium.</td>
+        <td class="why">DONE (§453, §460) — R-393 + R-394. Report is self-contained: viewer fragment, one inline script (20,550 bytes ≤ 22 KB after the R-395 hash/scoping changes), no external request; browser gate 25/25 checks in Chromium.</td>
       </tr>
       <tr data-state="DONE" data-who="O" data-e2e="true">
         <td class="id">221</td>
@@ -2225,6 +2225,24 @@
         <td class="proof"><code>a-tour-is-planned-and-drawn-without-a-model (7), the-landing-screen-holds-up-in-a-real-browser (90 checks, 31 screenshots)</code></td>
         <td><span class="state DONE">DONE</span></td>
         <td class="why">DONE (§453) — R-393. renderDiagramSvg carries its theme tokens inline and styles itself with a &lt;style&gt; element, so the frame works inside the CLI report and the web panel with no external stylesheet; citations are relative to the indexed checkout.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">228</td>
+        <td class="cap">One workspace is one scene read in five stages — L0 System, L1 Repositories, L2 Modules, L3 Files and L4 Symbols share one coordinate space and one node id set, a 640 ms camera tween follows the revealed box, the rail, Prev/Next and ArrowLeft/ArrowRight/Space step it, Play auto-advances at 2.5 s and pauses, #stage= survives a reload while foreign hash parameters are kept, reduced motion cuts without tweening, captions and facts come from the same view compiler (2 repositories · 77 relations · 1 cross-repository edge; check_password_hash calls security.py/check_password_hash), rows over 8 collapse into +N more and the scene stays at or under 48 nodes<span class="surface">CLI, intelligence</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>panorama (17 cases), architecture-explorer-drills-from-system-to-symbol (31 cases)</code></td>
+        <td class="proof"><code>a-five-stage-walkthrough-and-viewer-work-in-a-real-browser — the shipped 18-check gate drives the real architecture explore page in Chromium: five rail stages with caption/facts/visible counts, Prev/Next and disabled ends, keyboard arrows and Space, autoplay advance and pause, 0.64 s camera tween, #stage=3 reload, keep=yes preserved, reduced-motion cut, script ≤ 9,000 B, console 0, external requests 0; CI runs pnpm walkthrough:browser-gate</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§461) — R-395. packages/intelligence/src/diagram/panorama.ts ships buildPanorama / renderDiagramPanorama / panoramaScript / panoramaStylesheet; the inline script is 5,199 B (budget 9,000), has no network, eval or import, and the CSS transition is 640 ms cubic-bezier(.2,.7,.2,1); PANORAMA_ROW_LIMIT 8 × 6 rows equals PANORAMA_NODE_BUDGET 48 and PANORAMA_ELEMENT_BUDGET is 300 SVG elements; prefers-reduced-motion: reduce sets transition none and Play jumps to the last stage; the committed record benchmarks/walkthrough-browser-gate.json is Chrome 156.0.8078.79 pass with 0 console errors and 0 external requests. ¥0, no model call.</td>
+      </tr>
+      <tr data-state="DONE" data-who="O" data-e2e="true">
+        <td class="id">229</td>
+        <td class="cap">The architecture explorer hosts the panorama and the interactive viewer above its drill-down in one self-contained page under 400 KB — architectureDiagram compiles any scope view into the shared DiagramSpec with dependency columns as levels, evidence is pooled in ev and stored by index, fixed 220 × 58 layout boxes are filled back by the page and decodeArchitecturePayload, walkthrough: false still renders the page, and the embedded viewer keeps 14 controls, SVG export without a script and 2× PNG export<span class="surface">CLI, intelligence</span></td>
+        <td><span class="tag O">ours only</span></td>
+        <td class="proof"><code>architecture-diagram (5 cases), architecture-explorer-drills-from-system-to-symbol (31 cases)</code></td>
+        <td class="proof"><code>a-five-stage-walkthrough-and-viewer-work-in-a-real-browser — same Chromium gate checks 14 viewer actions, next step, SVG export parses with zero &lt;script&gt;, PNG raster, page ≤ 400,000 B (391,708 B measured) and zero console/network; a-workspace-map-drills-from-repositories-to-symbols (10 cases) pins payload decoding, byte determinism and self-contained page</code></td>
+        <td><span class="state DONE">DONE</span></td>
+        <td class="why">DONE (§461) — R-395. ARCHITECTURE_EXPLORER_HTML_BUDGET is 400,000 bytes; fidelity fixture 395,934 B / 360afde6e7d7098abd360f7767bff0f2c4fdd5d092ac960ca819457b7c653386, walkthrough fixture 391,708 B / 74c1fdb7eeb2f9b24932fc512f158b04215bf0bf8ecb890d2cbc9da86d243042; viewer script 20,550 B ≤ 22,000; architectureDiagram returns null for an unknown or childless scope and applyBudget collapses views over 16 nodes with warnings; page budget asserted in unit suite and browser gate. ¥0, no model call.</td>
       </tr>
       </tbody>
     </table>

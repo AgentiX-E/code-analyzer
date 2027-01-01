@@ -16,6 +16,11 @@
 
 import { createHash } from 'node:crypto';
 
+import { architectureDiagram } from '../diagram/architecture.js';
+import { renderDiagramPanorama } from '../diagram/panorama.js';
+import { THEMES } from '../diagram/svg.js';
+import { renderDiagramViewer } from '../diagram/viewer.js';
+
 import type {
   CrossRepoDependencyEdge,
   CrossRepoDependencyKind,
@@ -27,6 +32,10 @@ import type {
 // ---------------------------------------------------------------------------
 
 export const ARCHITECTURE_LEVELS = ['system', 'repository', 'package', 'file', 'symbol'] as const;
+
+/** The one box size every layout node uses, filled back by the page and by `decodeArchitecturePayload`. */
+export const ARCHITECTURE_LAYOUT_NODE_WIDTH = 220;
+export const ARCHITECTURE_LAYOUT_NODE_HEIGHT = 58;
 export type ArchitectureLevel = (typeof ARCHITECTURE_LEVELS)[number];
 
 export const ARCHITECTURE_LEVEL_LABELS = [
@@ -1050,8 +1059,8 @@ export function layoutArchitectureView(
   view: DrillDownView,
   options: ArchitectureLayoutOptions = {},
 ): ArchitectureLayout {
-  const nodeWidth = options.nodeWidth ?? 220;
-  const nodeHeight = options.nodeHeight ?? 58;
+  const nodeWidth = options.nodeWidth ?? ARCHITECTURE_LAYOUT_NODE_WIDTH;
+  const nodeHeight = options.nodeHeight ?? ARCHITECTURE_LAYOUT_NODE_HEIGHT;
   const columnGap = options.columnGap ?? 170;
   const rowGap = options.rowGap ?? 36;
   const padding = options.padding ?? 32;
@@ -1113,8 +1122,89 @@ export function layoutArchitectureView(
 // Self-contained HTML SPA
 // ---------------------------------------------------------------------------
 
+/** The most bytes the self-contained explorer page may weigh, inline viewer and panorama included. */
+export const ARCHITECTURE_EXPLORER_HTML_BUDGET = 400_000;
+
 export interface RenderArchitectureHtmlOptions {
   readonly title?: string;
+  /** Include the five-stage panorama and the interactive diagram viewer above the drill-down; defaults to true. */
+  readonly walkthrough?: boolean;
+}
+
+/** The payload shape the page embeds: evidence is pooled so the same locator is stored once. */
+export interface ArchitectureExplorerPayload {
+  readonly explorer: {
+    readonly title: string;
+    readonly version: string;
+    readonly root: string;
+    readonly commit: string | null;
+    readonly specification: ArchitectureExplorer['specification'];
+    readonly nodeCount: number;
+    readonly relationCount: number;
+    readonly validationIssues: number;
+    readonly issues: readonly ArchitectureIssue[];
+  };
+  readonly ev: readonly ArchitectureEvidence[];
+  readonly views: Readonly<Record<string, { readonly view: unknown; readonly layout: unknown }>>;
+}
+
+/** A payload with every evidence index resolved back into the locator it names. */
+export interface ExpandedArchitecturePayload {
+  readonly explorer: ArchitectureExplorerPayload['explorer'];
+  readonly views: Record<
+    string,
+    { readonly view: DrillDownView; readonly layout: ArchitectureLayout }
+  >;
+}
+
+/** Resolve the pooled evidence indices of the embedded payload, leaving the stored payload untouched. */
+export function decodeArchitecturePayload(
+  payload: ArchitectureExplorerPayload,
+): ExpandedArchitecturePayload {
+  const evidenceAt = (indices: readonly number[]): ArchitectureEvidence[] =>
+    indices
+      .map((index) => payload.ev[index])
+      .filter((entry): entry is ArchitectureEvidence => entry !== undefined);
+  const views: Record<string, { view: DrillDownView; layout: ArchitectureLayout }> = {};
+  for (const [scope, entry] of Object.entries(payload.views)) {
+    const view = entry.view as DrillDownView;
+    const packed = entry.layout as {
+      readonly width: number;
+      readonly height: number;
+      readonly columns: number;
+      readonly nodes: readonly {
+        readonly fqn: string;
+        readonly x: number;
+        readonly y: number;
+        readonly column: number;
+      }[];
+    };
+    const layout: ArchitectureLayout = {
+      width: packed.width,
+      height: packed.height,
+      columns: packed.columns,
+      nodes: packed.nodes.map((node) => ({
+        ...node,
+        width: ARCHITECTURE_LAYOUT_NODE_WIDTH,
+        height: ARCHITECTURE_LAYOUT_NODE_HEIGHT,
+      })),
+    };
+    views[scope] = {
+      layout,
+      view: {
+        ...view,
+        edges: view.edges.map((edge) => ({
+          ...edge,
+          evidence: evidenceAt(edge.evidence as unknown as readonly number[]),
+        })),
+        incident: view.incident.map((item) => ({
+          ...item,
+          evidence: evidenceAt(item.evidence as unknown as readonly number[]),
+        })),
+      },
+    };
+  }
+  return { explorer: payload.explorer, views };
 }
 
 function escapeHtml(value: string): string {
@@ -1156,6 +1246,51 @@ export function renderArchitectureExplorerHtml(
   }
 
   const title = options.title ?? model.title;
+
+  // **Evidence is pooled, not repeated.** One locator (`repo`, `path`, `line`, `commit`, 64-hex content hash) is
+  // shared by every view that folds the same relation or names the same node; storing it once as `ev` and pointing
+  // at its index keeps the single-file page under the 400 KB budget while the viewer and the panorama ride inside
+  // it. `decodeArchitecturePayload` expands the indices back to locators for any consumer of the JSON.
+  const evidencePool: ArchitectureEvidence[] = [];
+  const evidenceIndex = new Map<string, number>();
+  const intern = (entry: ArchitectureEvidence): number => {
+    const key = `${entry.repo}\u0000${entry.path}\u0000${typeof entry.line === 'number' ? String(entry.line) : ''}\u0000${entry.commit ?? ''}\u0000${entry.contentSha256 ?? ''}`;
+    const found = evidenceIndex.get(key);
+    if (found !== undefined) return found;
+    const index = evidencePool.length;
+    evidenceIndex.set(key, index);
+    evidencePool.push(entry);
+    return index;
+  };
+  // Layout boxes keep their position and column; the shared constants are filled back by the page and the decoder.
+  const packedLayout = (layout: ArchitectureLayout): unknown => ({
+    width: layout.width,
+    height: layout.height,
+    columns: layout.columns,
+    nodes: layout.nodes.map((node) => ({
+      fqn: node.fqn,
+      x: node.x,
+      y: node.y,
+      column: node.column,
+    })),
+  });
+  const packedViews: Record<string, { view: unknown; layout: unknown }> = {};
+  for (const [scope, entry] of Object.entries(views)) {
+    packedViews[scope] = {
+      layout: packedLayout(entry.layout),
+      view: {
+        ...entry.view,
+        edges: entry.view.edges.map((edge) => ({
+          ...edge,
+          evidence: edge.evidence.map((item) => intern(item)),
+        })),
+        incident: entry.view.incident.map((item) => ({
+          ...item,
+          evidence: item.evidence.map((entry) => intern(entry)),
+        })),
+      },
+    };
+  }
   const payload = {
     explorer: {
       title,
@@ -1168,7 +1303,8 @@ export function renderArchitectureExplorerHtml(
       validationIssues: issues.length,
       issues,
     },
-    views,
+    ev: evidencePool,
+    views: packedViews,
   };
 
   const repositories = model.nodes.filter((node) => node.level === 'repository').length;
@@ -1182,6 +1318,7 @@ const REL = ${escapeJsonForScript(ARCHITECTURE_RELATION_LABELS)};
 let current = DATA.explorer.root;
 let selectedEdge = null;
 const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const evOf = (list) => (list || []).map((index) => DATA.ev[index]).filter(Boolean);
 function renderBreadcrumb(view) {
   const nav = document.getElementById('breadcrumb');
   nav.innerHTML = view.breadcrumb.map((crumb, index) => {
@@ -1202,7 +1339,7 @@ function nodeMeta(node, view) {
 }
 function renderDiagram(view, layout) {
   const svg = document.getElementById('diagram');
-  const pos = new Map(layout.nodes.map((node) => [node.fqn, node]));
+  const pos = new Map(layout.nodes.map((node) => [node.fqn, Object.assign({ width: ${ARCHITECTURE_LAYOUT_NODE_WIDTH}, height: ${ARCHITECTURE_LAYOUT_NODE_HEIGHT} }, node)]));
   const nodeMap = new Map(view.nodes.map((node) => [node.fqn, node]));
   const marker = '<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#8b9bb4"></path></marker></defs>';
   let edges = '';
@@ -1293,12 +1430,12 @@ function renderInspector(view) {
   if (selected) {
     html += '<div class="panel-card"><div class="eyebrow">Relationship evidence</div><h3>' + esc(selected.label) + '</h3>' +
       '<div class="muted">' + esc(selected.kind) + ' · ' + selected.count + ' fact(s)' + (selected.external ? ' · external boundary' : '') + '</div>' +
-      '<ul class="evidence">' + selected.evidence.map((e) => '<li><code>' + esc(evidenceLabel(e)) + '</code></li>').join('') + '</ul></div>';
+      '<ul class="evidence">' + evOf(selected.evidence).map((e) => '<li><code>' + esc(evidenceLabel(e)) + '</code></li>').join('') + '</ul></div>';
   }
   if (view.incident.length > 0) {
     html += '<div class="panel-card"><div class="eyebrow">Incident facts</div>' + view.incident.map((entry) =>
       '<div class="incident"><div><span class="badge ' + entry.direction + '">' + entry.direction + '</span> <b>' + esc(entry.label) + '</b> ' + esc(entry.otherName) + '</div>' +
-      '<ul class="evidence">' + entry.evidence.slice(0, 6).map((e) => '<li><code>' + esc(evidenceLabel(e)) + '</code></li>').join('') + '</ul></div>'
+      '<ul class="evidence">' + evOf(entry.evidence).slice(0, 6).map((e) => '<li><code>' + esc(evidenceLabel(e)) + '</code></li>').join('') + '</ul></div>'
     ).join('') + '</div>';
   }
   if (view.edges.length > 0) {
@@ -1349,6 +1486,42 @@ document.addEventListener('click', (event) => {
 });
 render();`;
 
+  // **The page carries the walkthrough**: the five-stage panorama and the interactive viewer draw the same model
+  // above the drill-down, so a reader can watch the project open up level by level and then click for evidence.
+  const panorama =
+    options.walkthrough === false
+      ? null
+      : renderDiagramPanorama(model, { theme: 'ink', title: `${title} — panorama` });
+  const systemDiagram =
+    options.walkthrough === false
+      ? null
+      : architectureDiagram(model, { title: `${title} — system` });
+  const viewer =
+    systemDiagram === null
+      ? null
+      : renderDiagramViewer(systemDiagram.spec, systemDiagram.layout, {
+          theme: 'ink',
+          caption: `${String(systemDiagram.spec.nodes.length)} boxes and ${String(systemDiagram.spec.edges.length)} edges from the system view · step through its layers, or click a box for a passport`,
+        });
+  const inkTokens = (Object.keys(THEMES.ink) as (keyof typeof THEMES.ink)[])
+    .map((key) => `--${key}:${THEMES.ink[key]}`)
+    .join(';');
+  const walkthroughCss = [panorama?.css ?? '', viewer?.css ?? '']
+    .filter((chunk) => chunk !== '')
+    .join('\n');
+  const walkthroughHtml = [
+    panorama === null
+      ? ''
+      : `<section class="walkthrough-section" aria-label="Panorama"><h2>Panorama — the same workspace in five stages</h2>${panorama.html}</section>`,
+    viewer === null
+      ? ''
+      : `<section class="walkthrough-section" aria-label="Interactive diagram"><h2>The workspace as an interactive diagram</h2>${viewer.html}</section>`,
+  ].join('');
+  const walkthroughScripts = [
+    panorama === null ? '' : `<script>${panorama.script}</script>`,
+    viewer === null ? '' : `<script>${viewer.script}</script>`,
+  ].join('');
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1389,6 +1562,10 @@ svg .edge-label{font-size:9px;fill:#c9d4e3;pointer-events:none}svg .edge-label-b
 svg .node rect{fill:#161b22;stroke:#3b4859;stroke-width:1.4}svg .node.expandable{cursor:pointer}svg .node.expandable:hover rect{stroke:#58a6ff;stroke-width:2}svg .node.external rect{stroke:var(--external);stroke-dasharray:5 4;fill:#171426}
 svg .node.kind-repository rect{fill:#132238;stroke:#58a6ff}svg .node.kind-package rect{fill:#13261a;stroke:#3fb950}svg .node.kind-file rect{fill:#2a2212;stroke:#d29922}svg .node.kind-symbol rect{fill:#221a33;stroke:#a371f7}
 svg .node-focused{outline:0}svg .node-name{font-size:13px;fill:#e6edf3;font-weight:600}svg .node-meta{font-size:10px;fill:#8b9bb4}svg .drill-hint{font-size:9px;fill:#58a6ff}
+:root{${inkTokens}}
+.walkthrough{padding:18px 28px 0;display:grid;gap:18px}
+.walkthrough-section h2{font-size:1rem;margin:0 0 8px;color:var(--muted);font-weight:600}
+${walkthroughCss}
 @media(max-width:900px){main{grid-template-columns:1fr}#inspector{border-left:0;border-top:1px solid var(--line);max-height:none}}
 </style>
 </head>
@@ -1397,6 +1574,7 @@ svg .node-focused{outline:0}svg .node-name{font-size:13px;fill:#e6edf3;font-weig
 <div><h1>Architecture explorer</h1><div class="sub">${escapeHtml(title)} · system → repositories → modules → files → symbols, each view backed by file evidence</div></div>
 <div class="chips"><span class="chip">${repositories} repositories</span><span class="chip">${modules} modules</span><span class="chip">${files} files</span><span class="chip">${symbols} symbols</span><span class="chip">${model.relations.length} facts</span><span class="chip">${issues.length === 0 ? 'G0 valid' : String(issues.length) + ' issues'}</span></div>
 </header>
+<div class="walkthrough">${walkthroughHtml}</div>
 <div class="toolbar"><button id="up" type="button">↑ Up</button><nav id="breadcrumb" aria-label="Breadcrumb"></nav><span class="level-pill" id="level"></span></div>
 <main>
 <section class="canvas"><svg id="diagram" role="img" aria-label="architecture diagram"></svg></section>
@@ -1405,6 +1583,7 @@ svg .node-focused{outline:0}svg .node-name{font-size:13px;fill:#e6edf3;font-weig
 <script>
 ${script}
 </script>
+${walkthroughScripts}
 </body>
 </html>
 `;

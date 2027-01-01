@@ -27,8 +27,8 @@
     "layoutOverlaps": 0,
     "deterministic": true,
     "externalUrls": 0,
-    "htmlBytes": 388823,
-    "htmlSha256": "91c259922695701c3a4ef3e6334e969f1fe76cdbdb0d89c0f6782d32460779ab"
+    "htmlBytes": 395934,
+    "htmlSha256": "360afde6e7d7098abd360f7767bff0f2c4fdd5d092ac960ca819457b7c653386"
   },
   "evidence": {
     "fixture": "tests/fixtures/architecture-workspace/topology.json",

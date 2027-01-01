@@ -159,6 +159,8 @@
     "hitl:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/hitl-browser-gate.ts",
     "overview:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/overview-browser-gate.ts",
     "viewer:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/viewer-browser-gate.ts",
+    "walkthrough:browser-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/walkthrough-browser-gate.ts",
+    "walkthrough:browser-gate:write": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/walkthrough-browser-gate.ts --write",
     "hitl:cli-gate": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/hitl-cli-gate.mjs",
     "conformance:context-economy": "TSX_TSCONFIG_PATH=tsconfig.tests.json tsx scripts/context-economy-conformance.ts",
     "docs:context-economy": "node scripts/context-economy-page.mjs",

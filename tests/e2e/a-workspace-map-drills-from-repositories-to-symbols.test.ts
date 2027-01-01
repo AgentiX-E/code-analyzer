@@ -18,8 +18,10 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { measureArchitectureExplorer } from '../../scripts/architecture-explorer-fidelity.js';
 import {
   ARCHITECTURE_LEVELS,
+  decodeArchitecturePayload,
   validateArchitectureExplorer,
   type ArchitectureExplorer,
+  type ArchitectureExplorerPayload,
 } from '@code-analyzer/intelligence';
 
 const ROOT = join(__dirname, '..', '..');
@@ -124,7 +126,10 @@ interface ExplorerPayload {
 function embeddedPayload(html: string): ExplorerPayload {
   const match = /^const DATA = (.*);$/m.exec(html);
   if (match?.[1] === undefined) throw new Error('html has no embedded DATA');
-  return JSON.parse(match[1]) as ExplorerPayload;
+  // The embedded table pools evidence by index and omits the layout box constants; decode restores both.
+  return decodeArchitecturePayload(
+    JSON.parse(match[1]) as ArchitectureExplorerPayload,
+  ) as unknown as ExplorerPayload;
 }
 
 describe('a workspace map that drills from repositories down to symbols', () => {
@@ -171,11 +176,14 @@ describe('a workspace map that drills from repositories down to symbols', () => 
     const b = readFileSync(secondHtml, 'utf8');
     expect(a).toBe(b);
     expect(a).toMatch(/^<!DOCTYPE html>/);
-    expect(a).not.toMatch(/https?:\/\//);
+    // Only the SVG namespace identifier carries a URL; the page itself requests nothing.
+    expect(a.replaceAll('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:\/\//);
     expect(a).not.toMatch(/<script[^>]+src=/i);
     expect(a).not.toMatch(/<link[^>]+href=/i);
     expect(a).toContain('<svg');
     expect(a).toContain('id="up"');
+    expect(a).toContain('data-panorama');
+    expect(a).toContain('data-viewer');
   });
 
   it('opens on the semantic system map: repository nodes plus upstream and downstream roles', () => {
