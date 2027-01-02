@@ -61,6 +61,8 @@
     "gate:wiring": "node scripts/gate-wiring.js",
     "learn:golden": "node scripts/learn-golden-corpus.mjs",
     "learn:golden:check": "node scripts/learn-golden-corpus.mjs --check benchmarks/learn-golden-corpus.json",
+    "learn:judge": "tsx scripts/learn-judge.ts",
+    "learn:judge:check": "tsx scripts/learn-judge.ts --check benchmarks/learn-judge-run.json",
     "gate:node-version": "node scripts/node-version-gate.js",
     "gate:actions": "node scripts/action-pin-gate.js",
     "gate:permissions": "node scripts/workflow-permission-gate.js",
