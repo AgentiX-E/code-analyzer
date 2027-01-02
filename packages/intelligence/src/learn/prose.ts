@@ -193,20 +193,56 @@ function unsupportedCapability(text: string, pack: FactPack): string | null {
 }
 
 /**
+ * One name as an inline code span. **A name is data, and a backtick inside it would close the span it is quoted in**:
+ * a Markdown heading in a repository's index is named ``\`architecture-delta\`: what a change adds``, and quoting that
+ * name in single backticks left two spans unbalanced and turned the rest of the sentence into code. The characters
+ * that would end the span are dropped from the quoted form, and the prose verifier compares identifiers the same way.
+ */
+export function plainQuoted(name: string): string {
+  return name.split('`').join('');
+}
+
+/** A name wrapped in inline code with its quote characters neutralised. */
+export function codeSpan(name: string): string {
+  return `\`${plainQuoted(name)}\``;
+}
+
+/**
+ * **The longest neighbour name a template sentence quotes.** A Markdown heading is a node in the graph, so a
+ * repository whose README carries paragraph-length headings produced a second sentence 140 words long and a
+ * three-neighbour list of 300 characters: the fact was true and the prose was unreadable. A name longer than this is
+ * clipped to a single flat line and an ellipsis, so the sentence keeps its shape and still names the neighbour.
+ */
+export const TEMPLATE_NAME_LIMIT = 32;
+
+/**
+ * The display form of a quoted name: one flat line, and a **sentence-like** name clipped to the template limit with an
+ * ellipsis. An identifier or a path carries no spaces and is never clipped — its length is not what made the sentence
+ * unreadable, and a truncated identifier is a different identifier.
+ */
+export function quoteName(name: string): string {
+  const flat = plainQuoted(name).replace(/\s+/g, ' ').trim();
+  if (flat.includes(' ') && flat.length > TEMPLATE_NAME_LIMIT) {
+    return `${flat.slice(0, TEMPLATE_NAME_LIMIT - 1)}…`;
+  }
+  return flat;
+}
+
+/**
  * R6: the deterministic three-sentence template. It is what a reader sees when no prose was asked for and what
  * survives when every claim was dropped, so it must stand on its own and cite what the graph actually holds.
  */
 export function renderTemplate(pack: FactPack): string {
-  const where = pack.filePath === null ? '' : ` in \`${pack.filePath}\``;
-  const first = `What it is: ${pack.kind.toLowerCase()} \`${pack.subject}\`${where}.`;
-  const shown = pack.neighbors.slice(0, 3).map((name) => `\`${name}\``);
+  const where = pack.filePath === null ? '' : ` in ${codeSpan(pack.filePath)}`;
+  const first = `What it is: ${pack.kind.toLowerCase()} ${codeSpan(pack.subject)}${where}.`;
+  const shown = [...new Set(pack.neighbors)].slice(0, 3).map((name) => `\`${quoteName(name)}\``);
   const including = shown.length === 0 ? '' : `, including ${shown.join(', ')}`;
   const second = `What it connects to: ${pack.fanIn} inbound and ${pack.fanOut} outbound edges${including}.`;
   const fact = pack.facts[0];
   const third =
     fact === undefined
       ? 'Where to look: no line evidence in the graph.'
-      : `Where to look: \`${fact.filePath}\` line ${fact.line}.`;
+      : `Where to look: ${codeSpan(fact.filePath)} line ${fact.line}.`;
   return `${first} ${second} ${third}`;
 }
 

@@ -220,4 +220,46 @@ describe('CssProvider', () => {
       expect(provider.isExported('anything', 'any')).toBe(false);
     });
   });
+
+  describe('line numbers of rules and declarations that follow a line break', () => {
+    // **The offset of the match was the newline, not the selector.** Both scan patterns begin with `\s+`, so a rule
+    // or declaration on the line after another one was recorded one line early (the find in R-398: a citation of
+    // `body` opened the closing brace of `:root`), and every teaching surface that cites the node pointed a line
+    // above it. The line of a capture is the line its first non-whitespace character is on.
+    const CSS = [
+      ':root {',
+      '  --paper: #fff;',
+      '}',
+      'body { color: red; }',
+      '.card {',
+      '  color: blue;',
+      '}',
+    ].join('\n');
+
+    it('records a selector on its own line after a closing brace', () => {
+      const captures = provider.parse(CSS, 'test.css');
+      const body = captures.find((c) => c.name === 'body');
+      expect(body?.startLine).toBe(4);
+      const card = captures.find((c) => c.name === '.card');
+      expect(card?.startLine).toBe(5);
+    });
+
+    it('records a declaration on the line its property is written on', () => {
+      const captures = provider.parse(CSS, 'test.css');
+      const paper = captures.find((c) => c.name === '--paper');
+      expect(paper?.startLine).toBe(2);
+      const color = captures.find((c) => c.name === 'color' && c.text.startsWith('color: blue'));
+      expect(color?.startLine).toBe(6);
+    });
+
+    it('keeps a single-line rule on line one and a byte offset that points at the selector', () => {
+      const captures = provider.parse('body { color: red; }', 'test.css');
+      const body = captures.find((c) => c.name === 'body');
+      expect(body?.startLine).toBe(1);
+      expect(body?.startByte).toBe(0);
+      const color = captures.find((c) => c.name === 'color');
+      expect(color?.startLine).toBe(1);
+      expect(color?.startByte).toBe(7);
+    });
+  });
 });

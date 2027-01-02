@@ -73,6 +73,33 @@ describe('fact pack and deterministic template', () => {
     );
   });
 
+  it('neutralises a backtick inside a quoted name so the spans stay balanced', () => {
+    // **A name is data.** A Markdown heading named ``\`architecture-delta\`: what a change adds`` closed the span it
+    // was quoted in and turned the rest of the sentence into code (found by the S14 judge on seecode's INDEX.md).
+    const text = renderTemplate(
+      pack({
+        neighbors: ['`architecture-delta`: what a change adds', 'plain'],
+      }),
+    );
+    expect(text).toContain('including `architecture-delta: what a chan…`, `plain`');
+    expect((text.match(/`/g) ?? []).length % 2).toBe(0);
+  });
+
+  it('quotes a neighbour name once, however many edges reach it', () => {
+    const text = renderTemplate(
+      pack({ neighbors: ['1. Correction', '1. Correction', '2. Warning', '3. Ban'] }),
+    );
+    expect(text).toContain('including `1. Correction`, `2. Warning`, `3. Ban`');
+  });
+
+  it('clips a paragraph-length neighbour name to one flat line with an ellipsis', () => {
+    const long =
+      '**Editorial by default.** One accent colour for what matters most, hairline borders';
+    const text = renderTemplate(pack({ neighbors: [long, 'short'] }));
+    expect(text).toContain('including `**Editorial by default.** One a…`, `short`');
+    expect(text).not.toContain('hairline borders');
+  });
+
   it('renders the template without a file, without neighbours and without evidence', () => {
     const bare = pack({ filePath: null, facts: [], neighbors: [] });
     expect(renderTemplate(bare)).toBe(

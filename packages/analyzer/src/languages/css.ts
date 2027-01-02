@@ -20,6 +20,17 @@ const CSS_GLOBS = ['**/*.css', '**/*.scss', '**/*.less'];
 /** Regexes that flag CSS-injection sinks (expression() and behavior:). */
 const CSS_SINK_PATTERNS = [/expression\s*\(/gi, /behavior\s*:/gi];
 
+/**
+ * **A leading newline belongs to the previous line, not to the declaration.** Both scan patterns start with `\s+`,
+ * so a rule or a declaration that follows a line break has `match.index` on the newline that ends the line above:
+ * `body {` on line 7 was recorded as line 6 and ``.btn-primary`` on line 9 as line 8, and every citation that
+ * pointed at the selector opened the closing brace of the rule before it. The offset of the first non-whitespace
+ * character is the only offset that names the line a reader would open.
+ */
+function contentStart(match: RegExpExecArray): number {
+  return match.index + (match[0].length - match[0].trimStart().length);
+}
+
 export class CssProvider implements LanguageProvider {
   readonly language = 'css';
   readonly displayName = 'CSS';
@@ -38,12 +49,13 @@ export class CssProvider implements LanguageProvider {
     while ((m = ruleRx.exec(sanitized)) !== null) {
       const selector = m[1]!.trim();
       if (selector.length > 0 && selector !== '}' && !selector.startsWith('@')) {
+        const start = contentStart(m);
         captures.push({
           tag: CAPTURE_TAGS.CLASS_DEF,
           text: selector,
-          startLine: ln(m.index),
+          startLine: ln(start),
           endLine: ln(m.index + m[0].length),
-          startByte: m.index,
+          startByte: start,
           endByte: m.index + m[0].length,
           name: selector,
           properties: { filePath },
@@ -54,12 +66,13 @@ export class CssProvider implements LanguageProvider {
     // Declarations: property: value;
     const propRx = /\s+([\w-]+)\s*:\s*([^;]+);/g;
     while ((m = propRx.exec(sanitized)) !== null) {
+      const start = contentStart(m);
       captures.push({
         tag: CAPTURE_TAGS.VARIABLE_DEF,
         text: `${m[1]!}: ${m[2]?.trim()}`,
-        startLine: ln(m.index),
+        startLine: ln(start),
         endLine: ln(m.index + m[0].length),
-        startByte: m.index,
+        startByte: start,
         endByte: m.index + m[0].length,
         name: m[1]!,
         properties: { value: m[2]!.trim(), filePath },
